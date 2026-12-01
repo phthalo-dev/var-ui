@@ -211,10 +211,10 @@ exports[`@var-ui/core public exports > matches the export inventory snapshot 1`]
     "runtimeByCategory": {
       "constant": 2,
       "fonts": 4,
-      "helper": 65,
+      "helper": 67,
       "icons": 1,
       "layout": 5,
-      "object": 6,
+      "object": 4,
       "recipe": 62,
       "recipe-adjacent": 6,
       "runtime": 1,
@@ -222,13 +222,13 @@ exports[`@var-ui/core public exports > matches the export inventory snapshot 1`]
       "tokens": 16,
     },
     "runtimeByKind": {
-      "function": 152,
+      "function": 154,
       "number": 4,
       "object": 18,
       "string": 5,
     },
     "runtimeExports": 181,
-    "typeOnlyExports": 155,
+    "typeOnlyExports": 156,
   },
   "typeOnlyExports": [
     "AccordionGroupVariant",
