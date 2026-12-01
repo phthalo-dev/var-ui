@@ -283,6 +283,7 @@ export {
   useToast,
   type ImperativeToast,
   type Toaster,
+  type ToastAction,
   type ToastContentData,
   type ToastOffset,
   type ToastPlacement,
