@@ -2,17 +2,18 @@ import type { ThemePlaygroundState } from './themePlaygroundState';
 import type { ShowcaseThemeId } from '@/themes/presets';
 import { buildExportTokens, formatTokensLiteral, hasTokenOverrides } from './themePlaygroundTokens';
 
+/** Each showcase preset's exported theme (a `defaultTheme.override` in `docs/src/themes/`). */
 const PRESET_EXPORTS: Record<
   Exclude<ShowcaseThemeId, 'default'>,
   { preset: string; name: string }
 > = {
-  forest: { preset: 'forestPreset', name: 'forest' },
-  rose: { preset: 'rosePreset', name: 'rose' },
-  amber: { preset: 'amberPreset', name: 'amber' },
-  'ai-glow': { preset: 'aiGlowPreset', name: 'ai-glow' },
-  'new-wave': { preset: 'newWavePreset', name: 'new-wave' },
-  'windows-95': { preset: 'windows95Preset', name: 'windows-95' },
-  'classic-system': { preset: 'classicSystemPreset', name: 'classic-system' },
+  forest: { preset: 'forestTheme', name: 'forest' },
+  rose: { preset: 'roseTheme', name: 'rose' },
+  amber: { preset: 'amberTheme', name: 'amber' },
+  'ai-glow': { preset: 'aiGlowTheme', name: 'ai-glow' },
+  'new-wave': { preset: 'newWaveTheme', name: 'new-wave' },
+  'windows-95': { preset: 'windows95Theme', name: 'windows-95' },
+  'classic-system': { preset: 'classicSystemTheme', name: 'classic-system' },
 };
 
 function exportThemeName(presetId: ShowcaseThemeId): string {
@@ -21,8 +22,9 @@ function exportThemeName(presetId: ShowcaseThemeId): string {
 }
 
 function exportConstName(presetId: ShowcaseThemeId): string {
-  const name = exportThemeName(presetId);
-  return `${name.replace(/-/g, '')}Theme`;
+  if (presetId === 'default') return 'myTheme';
+  const camel = PRESET_EXPORTS[presetId].preset.replace(/Theme$/, '');
+  return `my${camel[0]!.toUpperCase()}${camel.slice(1)}Theme`;
 }
 
 export function generateThemeCode(state: ThemePlaygroundState): {
@@ -64,17 +66,22 @@ export const ${constName} = createDesignTheme({
 
   const entry = PRESET_EXPORTS[state.presetId];
   const importPath = `./themes/${entry.name}`;
-  const configLines = [`  name: '${entry.name}',`, `  from: ${entry.preset},`];
-  if (tokens) {
-    configLines.push(`  tokens: ${formatTokensLiteral(tokens)},`);
+  if (!tokens) {
+    return {
+      code: `// Copy docs/src/themes/${entry.name}.ts from the var-ui repo into ./themes/.
+export { ${entry.preset} } from '${importPath}';`,
+      language: 'ts',
+      filename: 'theme.ts',
+    };
   }
 
+  // Fork the preset: its tokens and recipe restyles, plus the playground's edits.
   return {
-    code: `import { createDesignTheme } from '@var-ui/core';
-import { ${entry.preset} } from '${importPath}';
+    code: `import { ${entry.preset} } from '${importPath}';
 
-export const ${constName} = createDesignTheme({
-${configLines.join('\n')}
+export const ${constName} = ${entry.preset}.override({
+  name: 'my-${themeName}',
+  tokens: ${formatTokensLiteral(tokens)},
 });`,
     language: 'ts',
     filename: 'theme.ts',
