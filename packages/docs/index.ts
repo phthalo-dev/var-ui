@@ -12,8 +12,10 @@ export {
 export type {
   DocsBrand,
   DocsSearchIndexEntry,
+  DocsGuideLayoutProps,
   DocsSearchItem,
   SidebarItem,
   SidebarSection,
   TopNavItem,
+  VarDocsRoute,
 } from './src/types';
