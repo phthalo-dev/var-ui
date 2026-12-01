@@ -18,6 +18,7 @@ import {
 import { Button } from './Button';
 import { Dialog, type DialogRootProps } from './Dialog';
 import { Select } from './Select';
+import { TextField } from './TextField';
 
 // The core recipes inject their CSS when first called; register the default theme so tokens
 // (spacing, colours, durations) resolve, and slow the motion token so the exit is observable.
@@ -240,6 +241,50 @@ describe('focus, inertness, scroll lock', () => {
     await userEvent.keyboard('{Escape}');
     await raf();
     expect(document.activeElement).toBe(q('trigger'));
+  });
+
+  // #322: React applies `autoFocus` with `.focus()` while the content commits, not as an attribute.
+  // The dialog must already be shown by then, or `showModal()` focuses the first focusable.
+  test('a React autoFocus in the content wins over showModal() initial focus', async () => {
+    render(
+      <TestDialog>
+        <input data-testid="auto" aria-label="Rename" autoFocus />
+      </TestDialog>,
+    );
+    await userEvent.click(q('trigger'));
+    await raf();
+    expect(document.activeElement).toBe(q('auto'));
+  });
+
+  test('autoFocus also wins in an initially open dialog', async () => {
+    render(
+      <TestDialog defaultOpen>
+        <input data-testid="auto" aria-label="Rename" autoFocus />
+      </TestDialog>,
+    );
+    await raf();
+    expect(modal()).toBe(true);
+    expect(document.activeElement).toBe(q('auto'));
+  });
+
+  test('autoFocus on a TextField in the title shorthand beats the header close button', async () => {
+    render(
+      <DesignSystemProvider>
+        <IconProvider icons={{}}>
+          <Dialog title="Rename" defaultOpen>
+            <TextField label="Name" autoFocus />
+          </Dialog>
+        </IconProvider>
+      </DesignSystemProvider>,
+    );
+    await raf();
+    expect(document.activeElement).toBe(document.querySelector('dialog input'));
+  });
+
+  test('without autoFocus, showModal() still focuses the first focusable', async () => {
+    render(<TestDialog defaultOpen />);
+    await raf();
+    expect(document.activeElement).toBe(q('input'));
   });
 
   test('Tab is trapped: the page outside is inert', async () => {
