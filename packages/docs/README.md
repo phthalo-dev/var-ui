@@ -56,7 +56,7 @@ import * as mdxComponents from '../../lib/guide-mdx-components';
 `varDocs()` wires:
 
 - Config validation (`title`, `theme` incl. optional `presets`, `typestyles`, free-form `routes`, `components`)
-- `@typestyles/vite` extraction for the configured entry
+- `@typestyles/vite` extraction for the configured entry (turn it off with `typestyles: { entry, extract: false }` when the site runs its own extractor, such as `@typestyles/astro`; that extractor must emit `typestyles.css`, the file `DocsPage` links, and its entry must import `@var-ui/docs/styles`)
 - Design-token Shiki theme for MDX fenced code (theme-owned `color.code.*`)
 - Lazy showcase theme CSS in dev + `astro:build:start` extract when `theme.presets` includes `lazyCss` entries
 - `@astrojs/mdx` + `rehype-slug` when MDX is not already registered
@@ -158,6 +158,24 @@ const topNav = [
   },
 ];
 ```
+
+### Install commands (`PackageInstall`, `packageInstallMarkup`)
+
+`<PackageInstall packages="@var-ui/core typestyles" />` renders one code block with a tab per package manager (`dev` for dev dependencies); pass `commands={[{ id: 'pnpm', command: '…' }, …]}` instead when the commands come from content. Sites that build HTML strings (a markdown pipeline) get the same markup from `@var-ui/docs/package-install`:
+
+```ts
+import {
+  initPackageInstall,
+  packageInstallCommands,
+  packageInstallMarkup,
+  PACKAGE_MANAGER_STORAGE_KEY,
+} from '@var-ui/docs/package-install';
+
+const html = packageInstallMarkup({ commands: packageInstallCommands('@var-ui/core') });
+// On the client: initPackageInstall() for the tabs, initCodeBlockCopy() (@var-ui/astro) for copy.
+```
+
+The chosen manager is shared by every block and remembered under `PACKAGE_MANAGER_STORAGE_KEY` in `localStorage`. Copy buttons copy the visible `pre code`, so the command is not repeated in an attribute.
 
 ### Examples + source (`CodeBlock`)
 
