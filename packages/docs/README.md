@@ -150,6 +150,8 @@ export async function GET() {
   const entries: DocsSearchIndexEntry[] = pages.map((page) => ({ id: page.url, body: page.text }));
   return new Response(JSON.stringify(entries), { headers: { 'Content-Type': 'application/json' } });
 }
+```
+
 `topNav` items are `{ text, link, match?, external?, icon?, iconOnly? }`. `match` is the path
 prefix that selects the item; when several match, only the longest is selected, so
 `{ match: '/docs' }` and `{ match: '/docs/changelog' }` select just `Changelog` on
