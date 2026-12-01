@@ -41,7 +41,7 @@ export function findScrollContainer(element: HTMLElement): HTMLElement | null {
 function isScrolledToBottom(scrollContainer: HTMLElement | null): boolean {
   if (!scrollContainer) return false;
   const { scrollTop, clientHeight, scrollHeight } = scrollContainer;
-  return scrollTop + clientHeight >= scrollHeight - 4;
+  return scrollHeight > clientHeight && scrollTop + clientHeight >= scrollHeight - 4;
 }
 
 /** Pick the last heading that has scrolled past the active zone top. */
