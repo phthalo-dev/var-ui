@@ -94,6 +94,7 @@ export {
   initToastRegion,
   initToastRegions,
   toast,
+  type ToastAction,
   type ToastController,
   type ToastShowInput,
 } from './src/scripts/toast';

@@ -178,4 +178,61 @@ describe('popover region', () => {
     expect(region.inert).toBe(false);
     expect(region.querySelectorAll('.var-ui-toast__item')).toHaveLength(1);
   });
+
+  it('announces politely unless the toast is urgent (danger by default)', () => {
+    const region = mountRegion();
+    const controller = initToastRegion(region);
+    const roleOf = (id: string) =>
+      region.querySelector(`[data-var-ui-toast-id="${id}"]`)?.getAttribute('role');
+    const saved = controller.show({ title: 'Saved', tone: 'success', durationMs: 0 });
+    const failed = controller.show({ title: 'Failed', tone: 'danger', durationMs: 0 });
+    const offline = controller.show({
+      title: 'Offline',
+      tone: 'warning',
+      urgent: true,
+      durationMs: 0,
+    });
+    expect(roleOf(saved)).toBe('status');
+    expect(roleOf(failed)).toBe('alert');
+    expect(roleOf(offline)).toBe('alert');
+    controller.update(saved, { tone: 'danger' });
+    expect(roleOf(saved)).toBe('alert');
+    controller.update(failed, { urgent: false });
+    expect(roleOf(failed)).toBe('status');
+    controller.update(offline, { tone: 'info' });
+    expect(roleOf(offline)).toBe('alert');
+  });
+
+  it('runs the action, then dismisses the toast', () => {
+    const region = mountRegion();
+    const controller = initToastRegion(region);
+    const onAction = vi.fn();
+    controller.show({ title: 'Deleted', action: { label: 'Undo', onAction }, durationMs: 0 });
+    const action = region.querySelector<HTMLButtonElement>('.var-ui-toast__action')!;
+    expect(action.textContent).toBe('Undo');
+    expect(action.type).toBe('button');
+    action.click();
+    expect(onAction).toHaveBeenCalledOnce();
+    expect(region.querySelector('.var-ui-toast__item')).toBeNull();
+  });
+
+  it('pauses auto-dismiss while hovered or focused, then resumes with the time left', () => {
+    vi.useFakeTimers();
+    const region = mountRegion();
+    const controller = initToastRegion(region);
+    controller.show({ title: 'Deleted', action: { label: 'Undo', onAction: () => {} } });
+    vi.advanceTimersByTime(3000);
+    region.dispatchEvent(new Event('pointerenter'));
+    vi.advanceTimersByTime(10_000);
+    expect(region.querySelector('.var-ui-toast__item')).toBeTruthy();
+    region.dispatchEvent(new Event('pointerleave'));
+    region.querySelector<HTMLButtonElement>('.var-ui-toast__action')!.focus();
+    vi.advanceTimersByTime(10_000);
+    expect(region.querySelector('.var-ui-toast__item')).toBeTruthy();
+    region.querySelector<HTMLButtonElement>('.var-ui-toast__action')!.blur();
+    vi.advanceTimersByTime(900);
+    expect(region.querySelector('.var-ui-toast__item')).toBeTruthy();
+    vi.advanceTimersByTime(200);
+    expect(region.querySelector('.var-ui-toast__item')).toBeNull();
+  });
 });
