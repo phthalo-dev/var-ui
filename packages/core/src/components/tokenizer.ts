@@ -6,7 +6,7 @@ import { border } from '../internal/border';
 import { atForcedColors } from '../theme/conditions';
 import { forced } from '../internal/forcedColors';
 import { focusRing } from '../internal/focusRing';
-import { fieldChrome } from '../internal/fieldChrome';
+import { fieldChrome, invalidControl } from '../internal/fieldChrome';
 import {
   compactPaddingInline,
   controlSecondaryFontSize,
@@ -116,6 +116,7 @@ export const tokenizer = typestyles.recipe({
             opacity: t.opacity.muted.var,
             cursor: 'not-allowed',
           },
+          ...invalidControl(vars.groupBorder),
         },
         tokenList: {
           display: 'contents',

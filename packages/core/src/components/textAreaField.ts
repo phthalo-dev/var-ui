@@ -3,7 +3,7 @@ import { typestyles } from '../runtime';
 import { designTokens as t } from '../tokens';
 import { border } from '../internal/border';
 import { focusRing } from '../internal/focusRing';
-import { fieldChrome } from '../internal/fieldChrome';
+import { fieldChrome, invalidControl } from '../internal/fieldChrome';
 import {
   compactPaddingInline,
   controlPaddingBlock,
@@ -81,6 +81,7 @@ export const textAreaField = typestyles.recipe({
           '&::placeholder': {
             color: vars.placeholderColor.var,
           },
+          ...invalidControl(vars.inputBorder),
         },
       },
       variants: {

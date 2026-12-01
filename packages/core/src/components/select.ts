@@ -3,7 +3,12 @@ import { designTokens as t } from '../tokens';
 import { focusRing } from '../internal/focusRing';
 import { border } from '../internal/border';
 import { controlSizeVariants, controlSurfaceSize } from '../internal/controlSize';
-import { fieldChrome, dropdownPopoverChrome, dropdownSelectedCheck } from '../internal/fieldChrome';
+import {
+  dropdownPopoverChrome,
+  dropdownSelectedCheck,
+  fieldChrome,
+  invalidControl,
+} from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
 import { atProperty, type RecipeVariants } from 'typestyles';
 
@@ -121,6 +126,7 @@ export const select = typestyles.recipe({
           '&[data-pressed]': {
             borderColor: t.color.border.focus.var,
           },
+          ...invalidControl(vars.triggerBorder),
         },
         selectValue: {
           flex: 1,
