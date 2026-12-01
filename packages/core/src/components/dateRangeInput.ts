@@ -4,7 +4,12 @@ import { designTokens as t } from '../tokens';
 import { controlSizeVariants } from '../internal/controlSize';
 import { controlSize } from '../shared/variantAxes';
 import { anchored, popupSurface } from '../shared/anchored';
-import { dateFieldChrome, calendarGridChrome, dateFieldSize } from '../internal/fieldChrome';
+import {
+  calendarGridChrome,
+  dateFieldChrome,
+  dateFieldSize,
+  fieldMinWidth,
+} from '../internal/fieldChrome';
 
 /** Calendar trigger square, one control step below the field so it fits inside the group. */
 const triggerSize = {
@@ -139,7 +144,7 @@ export const dateRangeInput = typestyles.recipe({
         segment: fieldChromeSlots.segment,
         root: {
           ...fieldChromeSlots.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         separator: {
           color: vars.descriptionColor.var,

@@ -33,6 +33,20 @@ Compose parts for full control over item content. `textValue` is the string used
 
 <Demo id="select.parts" />
 
+### Width
+
+Fields fill the width their container gives them, with a minimum of `size.field.minWidth` (15rem) that never exceeds the container. To make one narrower, size a wrapper (a toolbar cell, a grid column); the field shrinks with it. To set the width on the field itself, drop the minimum by setting the token to `0px` there:
+
+```tsx
+<Select
+  aria-label="Sort"
+  options={sortOptions}
+  style={{ width: 160, '--var-ui-size-field-minWidth': '0px' }}
+/>
+```
+
+Setting the token in your theme (`size.field.minWidth`) changes it for every field.
+
 ## Props
 
 <PropsTable slug="select" />

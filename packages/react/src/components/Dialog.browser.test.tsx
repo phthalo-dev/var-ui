@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import '../../../core/src/theme/base-styles';
 import '../../../core/src/theme/register-default';
@@ -18,6 +18,7 @@ import {
 import { Button } from './Button';
 import { Dialog, type DialogRootProps } from './Dialog';
 import { Select } from './Select';
+import { TextField } from './TextField';
 
 // The core recipes inject their CSS when first called; register the default theme so tokens
 // (spacing, colours, durations) resolve, and slow the motion token so the exit is observable.
@@ -388,5 +389,51 @@ describe('API surface', () => {
     await userEvent.click(document.querySelector('button')!);
     await raf();
     expect(modal()).toBe(true);
+  });
+});
+
+describe('layout', () => {
+  const within = (inner: DOMRect, outer: DOMRect) =>
+    inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5;
+
+  // #321: the content grid's column is the popup's width, not its widest child's.
+  test('a field in a narrow dialog stays inside the popup, header and actions too', async () => {
+    await page.viewport(360, 640);
+    render(
+      <DesignSystemProvider>
+        <IconProvider icons={{}}>
+          <Dialog title="Rename" size="sm" defaultOpen>
+            <TextField
+              label="Name"
+              style={{ ['--var-ui-size-field-minWidth' as string]: '30rem' }}
+            />
+            <Dialog.Actions>
+              <Button data-testid="primary">Save</Button>
+            </Dialog.Actions>
+          </Dialog>
+        </IconProvider>
+      </DesignSystemProvider>,
+    );
+    await raf();
+    const popup = dlg().getBoundingClientRect();
+    const close = dlg().querySelector('button[aria-label="Close"]')!.getBoundingClientRect();
+    const field = dlg().querySelector('input')!.getBoundingClientRect();
+    expect(within(close, popup)).toBe(true);
+    expect(within(field, popup)).toBe(true);
+    expect(within(q('primary').getBoundingClientRect(), popup)).toBe(true);
+  });
+
+  // #293: the field minimum never exceeds the container.
+  test('a field in a sized wrapper shrinks to the wrapper', async () => {
+    render(
+      <DesignSystemProvider>
+        <div style={{ width: 160 }} data-testid="cell">
+          <TextField label="Code" />
+        </div>
+      </DesignSystemProvider>,
+    );
+    await raf();
+    const field = q('cell').firstElementChild!.getBoundingClientRect();
+    expect(field.width).toBeLessThanOrEqual(160.5);
   });
 });
