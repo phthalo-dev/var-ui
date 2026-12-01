@@ -2102,6 +2102,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "tone",
     ],
     "slots": {
+      "action": "var-ui-toast__action",
       "body": "var-ui-toast__body",
       "close": "var-ui-toast__close",
       "description": "var-ui-toast__description",
