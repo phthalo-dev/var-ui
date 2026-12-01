@@ -23,6 +23,8 @@ type Props = {
   currentPath: string;
   /** Renders the hamburger for `DocsMobileMenu`. @default true */
   mobileNav?: boolean;
+  /** Second line of the search palette's empty state. */
+  searchEmptyHint?: string;
 };
 
 const {
@@ -31,11 +33,18 @@ const {
   brand = { heading: 'Docs', href: '/' },
   currentPath,
   mobileNav = true,
+  searchEmptyHint,
 } = Astro.props;
 
 const nav = docsTopNav();
-const hasBrandSlot = Astro.slots.has('brand');
-const hasToolsSlot = Astro.slots.has('tools');
+const brandSlotHtml = Astro.slots.has('brand')
+  ? (await Astro.slots.render('brand')).trim()
+  : '';
+const hasBrandSlot = brandSlotHtml.length > 0;
+const toolsSlotHtml = Astro.slots.has('tools')
+  ? (await Astro.slots.render('tools')).trim()
+  : '';
+const hasToolsSlot = toolsSlotHtml.length > 0;
 ---
 
 <TopNav
@@ -47,7 +56,7 @@ const hasToolsSlot = Astro.slots.has('tools');
   {
     hasBrandSlot ? (
       <TopNavHeading slot="heading" heading={brand.heading} headingHref={brand.href} aria-label={brand.heading}>
-        <slot name="brand" />
+        <Fragment set:html={brandSlotHtml} />
       </TopNavHeading>
     ) : (
       <TopNavHeading slot="heading" heading={brand.heading} headingHref={brand.href} />
@@ -64,11 +73,11 @@ const hasToolsSlot = Astro.slots.has('tools');
     ))
   }
   <div slot="end" {...combine(nav.tools)}>
-    <DocsSearch items={searchItems} />
+    <DocsSearch items={searchItems} emptyHint={searchEmptyHint} />
     {
       hasToolsSlot ? (
         <div {...combine(nav.toolbarExtra)}>
-          <slot name="tools" />
+          <Fragment set:html={toolsSlotHtml} />
         </div>
       ) : null
     }

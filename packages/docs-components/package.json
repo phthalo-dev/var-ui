@@ -1,6 +1,6 @@
 {
   "name": "@var-ui/docs-components",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Optional Var UI docs plugin for design-system catalogs — demos, props extract, framework switcher, component page chrome",
   "keywords": [
     "astro",
@@ -20,7 +20,8 @@
     "index.ts",
     "schema.ts",
     "src",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "exports": {
