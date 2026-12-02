@@ -26,7 +26,7 @@ export function hiddenStyle(hide?: boolean | HiddenMap): Record<string, unknown>
   return style;
 }
 
-const hiddenAlways = typestyles.style('hidden-always', { display: 'none' }, layer);
+/** Also the class for `hide: true`: one rule for "hidden at every width". */
 const hiddenBaseTrue = typestyles.style('hidden-base-true', { display: 'none' }, layer);
 const hiddenBaseFalse = typestyles.style('hidden-base-false', { display: 'contents' }, layer);
 
@@ -83,7 +83,7 @@ const hiddenAt = {
 
 export function hiddenClassName(options: { hide?: boolean | HiddenMap } = {}): string {
   const hide = options.hide;
-  if (hide === true) return hiddenAlways;
+  if (hide === true) return hiddenBaseTrue;
   if (
     hide === false ||
     hide == null ||

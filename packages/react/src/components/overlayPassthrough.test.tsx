@@ -578,7 +578,7 @@ describe('LoadingOverlay and Hidden passthrough', () => {
     const el = screen.getByTestId('h');
     expect(el.getAttribute('aria-label')).toBe('x');
     expect(el.className).toContain('mine');
-    expect(el.className).toContain('hidden-always');
+    expect(el.className).toContain('hidden-base-true');
     expect(ref.current).toBe(el);
     el.click();
     expect(onClick).toHaveBeenCalled();
