@@ -411,6 +411,7 @@ export function CommandPalette({
       {...mergeProps(cp.root, className)}
       style={style}
     >
+      {dialog.opener}
       {dialog.mounted ? (
         <div {...mergeProps(cp.frame)} data-empty={empty ? '' : undefined}>
           <Autocomplete inputValue={query} onInputChange={setQuery}>

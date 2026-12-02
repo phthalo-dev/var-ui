@@ -67,6 +67,7 @@ export type DialogPopupProps = Omit<
   'children' | 'role' | 'open'
 > & {
   children: ReactNode;
+  /** @default `alertdialog` inside `AlertDialog`, else `dialog` */
   role?: NonNullable<DialogVariantProps['role']>;
   /** Popup width: `sm` | `md` | `lg` | `xl` (panel widths). @default xl */
   size?: NonNullable<DialogVariantProps['size']>;
@@ -82,9 +83,13 @@ export type DialogActionsProps = ComponentPropsWithRef<'div'>;
 
 export type DialogCloseProps = OverlayCloseProps;
 
+type DialogRole = NonNullable<DialogVariantProps['role']>;
+
 type DialogContextValue = {
   root: OverlayRoot;
   dismissable: boolean;
+  /** The popup's default role: `alertdialog` under `AlertDialog`, so its `title` shorthand is one. */
+  role: DialogRole;
   /** Ids shared with `Dialog.Title` / `Dialog.Description` in the same render as the `<dialog>`. */
   titleId: string;
   descriptionId: string;
@@ -93,7 +98,11 @@ type DialogContextValue = {
 const { Context: DialogContext, use: useDialogContext } =
   createOverlayContext<DialogContextValue>('Dialog');
 
-function DialogRoot({
+/**
+ * `Dialog.Root` plus the popup role. Internal: `AlertDialog` passes `alertdialog`, which also
+ * covers the `title` shorthand's popup.
+ */
+export function DialogRootWithRole({
   children,
   open,
   defaultOpen,
@@ -103,7 +112,8 @@ function DialogRoot({
   title,
   description,
   size,
-}: DialogRootProps): JSX.Element {
+  role = 'dialog',
+}: DialogRootProps & { role?: DialogRole }): JSX.Element {
   const root = useOverlayRoot({
     open,
     defaultOpen,
@@ -118,8 +128,8 @@ function DialogRoot({
   const descriptionId = useId();
 
   const context = useMemo<DialogContextValue>(
-    () => ({ root, dismissable, titleId, descriptionId }),
-    [root, dismissable, titleId, descriptionId],
+    () => ({ root, dismissable, role, titleId, descriptionId }),
+    [root, dismissable, role, titleId, descriptionId],
   );
 
   return (
@@ -139,6 +149,8 @@ function DialogRoot({
     </DialogContext.Provider>
   );
 }
+
+const DialogRoot: (props: DialogRootProps) => JSX.Element = DialogRootWithRole;
 
 function DialogTrigger({
   children,
@@ -168,7 +180,7 @@ function DialogTrigger({
 function DialogPopup({
   children,
   className,
-  role = 'dialog',
+  role: roleProp,
   size,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
@@ -178,6 +190,7 @@ function DialogPopup({
 }: DialogPopupProps): JSX.Element {
   const ctx = useDialogContext();
   const { root } = ctx;
+  const role = roleProp ?? ctx.role;
   const d = dialog({ role, size });
   const native = useDialogElement(root, { dismissable: ctx.dismissable });
   const setRef = useMergedRef<HTMLDialogElement>(native.ref, ref);
@@ -198,6 +211,7 @@ function DialogPopup({
       data-closed={root.open ? undefined : ''}
       ref={setRef}
     >
+      {native.opener}
       {native.mounted ? (
         <OverlayCloseContext.Provider value={root.close}>
           <div {...mergeProps(d.content)}>{children}</div>
