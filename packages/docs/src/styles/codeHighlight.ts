@@ -2,8 +2,12 @@ import { designTokens as t, typestyles } from '@var-ui/core';
 
 const c = t.color.code;
 
-/** `& .a, & .b` for a comma-separated list of highlight.js token classes. */
-const tokens = (list: string) =>
+/**
+ * `& .a, & .b` for a comma-separated list of highlight.js token classes. TypeStyles needs `&` on
+ * every item of a nested list (`'& .a, .b'` would leave `.b` global); drop this once nested lists
+ * are relative selectors (phthalo-dev/typestyles#392).
+ */
+const descendants = (list: string) =>
   list
     .split(',')
     .map((selector) => `& ${selector.trim()}`)
@@ -21,31 +25,31 @@ export const codeHighlight = typestyles.recipe({
     base: {
       color: c.base.var,
       background: 'transparent',
-      [tokens(
+      [descendants(
         '.hljs-keyword, .hljs-meta .hljs-keyword, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-variable.language_',
       )]: { color: c.keyword.var },
-      [tokens(
+      [descendants(
         '.hljs-title, .hljs-title.class_, .hljs-title.class_.inherited__, .hljs-title.function_',
       )]: { color: c.title.var },
-      [tokens(
+      [descendants(
         '.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-variable, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id',
       )]: { color: c.attr.var },
-      [tokens('.hljs-regexp, .hljs-string, .hljs-meta .hljs-string')]: { color: c.string.var },
-      [tokens('.hljs-built_in, .hljs-symbol')]: { color: c.builtIn.var },
-      [tokens('.hljs-comment, .hljs-code, .hljs-formula')]: { color: c.comment.var },
-      [tokens('.hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo')]: {
+      [descendants('.hljs-regexp, .hljs-string, .hljs-meta .hljs-string')]: { color: c.string.var },
+      [descendants('.hljs-built_in, .hljs-symbol')]: { color: c.builtIn.var },
+      [descendants('.hljs-comment, .hljs-code, .hljs-formula')]: { color: c.comment.var },
+      [descendants('.hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo')]: {
         color: c.name.var,
       },
-      [tokens('.hljs-subst')]: { color: c.base.var },
-      [tokens('.hljs-section')]: { color: c.section.var, fontWeight: 'bold' },
-      [tokens('.hljs-bullet')]: { color: c.bullet.var },
-      [tokens('.hljs-emphasis')]: { color: c.base.var, fontStyle: 'italic' },
-      [tokens('.hljs-strong')]: { color: c.base.var, fontWeight: 'bold' },
-      [tokens('.hljs-addition')]: {
+      [descendants('.hljs-subst')]: { color: c.base.var },
+      [descendants('.hljs-section')]: { color: c.section.var, fontWeight: 'bold' },
+      [descendants('.hljs-bullet')]: { color: c.bullet.var },
+      [descendants('.hljs-emphasis')]: { color: c.base.var, fontStyle: 'italic' },
+      [descendants('.hljs-strong')]: { color: c.base.var, fontWeight: 'bold' },
+      [descendants('.hljs-addition')]: {
         color: c.addition.var,
         backgroundColor: c.additionBackground.var,
       },
-      [tokens('.hljs-deletion')]: {
+      [descendants('.hljs-deletion')]: {
         color: c.deletion.var,
         backgroundColor: c.deletionBackground.var,
       },
