@@ -7,6 +7,7 @@ import {
   dropdownPopoverChrome,
   dropdownSelectedCheck,
   fieldChrome,
+  fieldMinWidth,
   invalidControl,
 } from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
@@ -95,7 +96,7 @@ export const combobox = typestyles.recipe({
       base: {
         root: {
           ...chrome.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         label: chrome.label,
         description: chrome.description,

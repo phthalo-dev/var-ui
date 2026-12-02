@@ -5,8 +5,8 @@ description: Create and apply custom var-ui themes with createDesignTheme.
 
 # Themes
 
-A theme is a named TypeStyles surface: light/dark token values (via `tokens` +
-`colorMode`), optional `data-color-mode` pins, optional custom token
+A theme is a named TypeStyles surface: light/dark token values (`{ light, dark }` leaves in
+`tokens`), optional `data-color-mode` pins, optional custom token
 namespaces (`tokens.brand`, …), and optional typed recipe restyles via
 `components` on `createDesignTheme` (see Customize).
 
@@ -25,33 +25,35 @@ Additional palette and style themes (forest, rose, AI Glow, Windows 95, …) liv
 as copyable examples in the docs repo under `docs/src/themes/`.
 
 ```ts
-import { createDesignTheme, type DesignThemePreset } from '@var-ui/core';
-
-// Reusable preset — spread into createDesignTheme
-export const forestPreset: DesignThemePreset = {
-  tokens: {
-    color: {/* light-face color patches */},
-    shadow: {/* mode-invariant overrides */},
-  },
-  colorMode: {
-    dark: {
-      color: {/* dark-face color patches */},
-    },
-  },
-};
+import { createDesignTheme } from '@var-ui/core';
 
 export const forestTheme = createDesignTheme({
   name: 'forest',
-  ...forestPreset,
+  // Patches, deep-merged onto the default tokens.
   tokens: {
-    /* optional custom namespaces — see Customize */
-    brand: { glow: '…' },
+    color: {
+      tone: {
+        accent: {
+          foreground: { light: 'oklch(48% 0.12 150)', dark: 'oklch(78% 0.12 150)' },
+        },
+      },
+      background: {
+        app: { light: 'oklch(98% 0.01 150)', dark: 'oklch(18% 0.02 150)' },
+      },
+    },
+    // Mode-invariant: a plain string applies to light and dark.
+    radius: { md: '0.5rem' },
+    // Optional custom namespaces (see Customize)
+    brand: { glow: '0 0 0 3px oklch(80% 0.1 150)' },
   },
+  // Optional recipe restyles (see Customize):
+  // components: { button: { styles: ({ tokens: t }) => ({ base: { … } }) } },
 });
-
-// Optional recipe restyles — see Customize
-// components: { button: ({ tokens: t }) => ({ base: { … } }) },
 ```
+
+To build several related themes, fork `defaultTheme` instead:
+`defaultTheme.override({ name: 'forest', tokens: { … } })` returns a theme you can `override`
+again.
 
 For a full working forest theme, see `docs/src/themes/forest.ts` in the var-ui repo.
 
@@ -134,4 +136,4 @@ renders it:
 ## Next
 
 - [Customize](/theming/customize) — custom `tokens`, `components`, `styles.override`
-- [Design tokens](/theming/tokens) — what `tokens` / `colorMode` override
+- [Design tokens](/theming/tokens) — what `tokens` can override

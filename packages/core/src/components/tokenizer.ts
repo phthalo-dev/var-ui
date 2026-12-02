@@ -6,7 +6,7 @@ import { border } from '../internal/border';
 import { atForcedColors } from '../theme/conditions';
 import { forced } from '../internal/forcedColors';
 import { focusRing } from '../internal/focusRing';
-import { fieldChrome, invalidControl } from '../internal/fieldChrome';
+import { fieldChrome, fieldMinWidth, invalidControl } from '../internal/fieldChrome';
 import {
   compactPaddingInline,
   controlSecondaryFontSize,
@@ -93,7 +93,7 @@ export const tokenizer = typestyles.recipe({
       base: {
         root: {
           ...chrome.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         label: chrome.label,
         description: chrome.description,

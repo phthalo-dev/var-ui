@@ -51,6 +51,9 @@ export const dialog = typestyles.recipe({
         content: {
           padding: t.space.md.var,
           display: 'grid',
+          // One column as wide as the popup: an implicit `auto` column sizes to the widest child
+          // and pushes the header and actions past the popup edge (#321).
+          gridTemplateColumns: 'minmax(0, 1fr)',
           gap: t.space.sm.var,
         },
         header: {

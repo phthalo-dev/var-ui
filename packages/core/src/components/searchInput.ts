@@ -10,7 +10,7 @@ import {
   controlSurfaceSize,
 } from '../internal/controlSize';
 import { controlSize } from '../shared/variantAxes';
-import { invalidControl } from '../internal/fieldChrome';
+import { fieldMinWidth, invalidControl } from '../internal/fieldChrome';
 
 /** `default` — inline search input; `command` — read-only command-palette trigger. */
 const searchInputVariant = variant.enum(['default', 'command'], { default: 'default' });
@@ -107,7 +107,7 @@ export const searchInput = typestyles.recipe({
           display: 'inline-flex',
           alignItems: 'center',
           gap: t.space.xs.var,
-          minWidth: `min(${t.size.field.minWidth.var}, 100%)`,
+          minWidth: fieldMinWidth,
           maxWidth: '100%',
           boxSizing: 'border-box',
           ...border(vars.border.var),
