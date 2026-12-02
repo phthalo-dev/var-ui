@@ -40,7 +40,7 @@
     "dev": "vp pack --watch"
   },
   "dependencies": {
-    "typestyles": "catalog:"
+    "react-aria": "catalog:"
   },
   "devDependencies": {
     "@hookform/resolvers": "catalog:",
@@ -58,6 +58,7 @@
     "react-aria-components": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
+    "typestyles": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "zod": "catalog:"
@@ -68,7 +69,8 @@
     "@var-ui/icons": "workspace:>=0.1.0 <1.0.0",
     "react": "catalog:",
     "react-aria-components": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "typestyles": "catalog:"
   },
   "peerDependenciesMeta": {
     "@var-ui/icons": {

@@ -1,7 +1,8 @@
-import type { CreateTokenValues } from 'typestyles';
+import { mergeThemeOverrides, type CreateTokenValues, type ThemeOverrides } from 'typestyles';
 import { registerFontFace } from '../fonts/register-font-face';
 import { typestyles } from '../runtime';
 import { designTokens } from '../tokens';
+import { defaultTokens } from '../tokens/preset';
 import type { ThemeTokenTree, ThemeTokensOf } from './token-tree';
 import { REDUCED_MOTION_MODE_ID, reducedMotionMode } from './reduced-motion';
 import type { DesignTheme, DesignThemeComponentPatch, DesignThemeCreateConfig } from './types';
@@ -11,9 +12,15 @@ type DesignThemeComponents<T extends Record<string, unknown>> = Record<
   DesignThemeComponentPatch<T>
 >;
 
+/** Re-exported from `@var-ui/core`: deep-merge theme token trees (objects recurse, leaves replace). */
+export { mergeThemeOverrides };
+
 /**
  * Compile a TypeStyles theme surface (`tokens`, `modes`, optional `components`).
- * Light/dark values belong on mode-aware token leaves (`{ light, dark }`).
+ * `tokens` is a partial patch, deep-merged onto the built-in default tokens, so the theme's class
+ * carries the whole token tree and can replace the default theme class (`customTheme`) without
+ * leaving spacing, sizes or radii undefined (#301). Light/dark values belong on mode-aware token
+ * leaves (`{ light, dark }`); a `{ light }` or `{ dark }` patch keeps the default's other mode.
  * Fork child themes with {@link DesignTheme.override} on a parent theme (e.g. `defaultTheme`).
  */
 export function createDesignTheme<const T extends Record<string, unknown> = Record<string, never>>(
@@ -31,7 +38,10 @@ export function createDesignTheme<const T extends Record<string, unknown> = Reco
   const surface = typestyles.tokens.createTheme({
     name,
     replace: replace ?? true,
-    tokens: tokenOverrides,
+    tokens: mergeThemeOverrides(
+      defaultTokens as unknown as ThemeOverrides,
+      tokenOverrides as ThemeOverrides | undefined,
+    ),
     // Every theme zeroes durations under prefers-reduced-motion unless it supplies its own mode.
     modes: modes?.some((mode) => mode.id === REDUCED_MOTION_MODE_ID)
       ? modes

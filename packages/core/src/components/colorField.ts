@@ -5,7 +5,7 @@ import { border } from '../internal/border';
 import { forced } from '../internal/forcedColors';
 import { atForcedColors } from '../theme/conditions';
 import { controlSizeVariants, controlSurfaceSize } from '../internal/controlSize';
-import { fieldChrome } from '../internal/fieldChrome';
+import { fieldChrome, fieldMinWidth, invalidControl } from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
 import { atProperty, variant, type RecipeVariants } from 'typestyles';
 
@@ -77,7 +77,7 @@ export const colorField = typestyles.recipe({
       base: {
         root: {
           ...chrome.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         label: chrome.label,
         description: chrome.description,
@@ -101,6 +101,7 @@ export const colorField = typestyles.recipe({
             cursor: 'not-allowed',
             ...atForcedColors(forced.disabled),
           },
+          ...invalidControl(vars.inputBorder),
         },
         swatchButton: {
           position: 'relative',

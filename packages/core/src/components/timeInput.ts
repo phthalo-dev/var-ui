@@ -3,7 +3,7 @@ import { typestyles } from '../runtime';
 import { designTokens as t } from '../tokens';
 import { controlSizeVariants } from '../internal/controlSize';
 import { controlSize } from '../shared/variantAxes';
-import { dateFieldChrome, dateFieldSize } from '../internal/fieldChrome';
+import { dateFieldChrome, dateFieldSize, fieldMinWidthCompact } from '../internal/fieldChrome';
 
 /**
  * Segmented time-only field — hour/minute/AM-PM entered as individually
@@ -56,7 +56,7 @@ export const timeInput = typestyles.recipe({
     });
     return {
       base: {
-        root: { ...chrome.root, minWidth: t.size.field.minWidthCompact.var },
+        root: { ...chrome.root, minWidth: fieldMinWidthCompact },
         label: chrome.label,
         description: chrome.description,
         error: chrome.error,

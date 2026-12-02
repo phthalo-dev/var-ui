@@ -12,6 +12,41 @@ export type FieldChromeColors = {
   error: string;
 };
 
+/** A recipe var (or token) as `c.vars()` gives it: the property name and its `var()` reference. */
+export type CssVarRef = { name: string; var: string };
+
+/**
+ * Invalid state for a field's bordered control (#320). Spread it **last** into the control slot,
+ * with the var that holds the control's border colour. The border turns danger, also over hover
+ * and press, and so does the focus colour on the control (its focus ring, and the focus border its
+ * `:focus` rule sets), so focusing an invalid field doesn't paint it back to the accent.
+ *
+ * Matches React Aria's `data-invalid` (on the control or on the field root above it), and
+ * `aria-invalid="true"` on the control or on its direct child (PinInput, ColorInput, FileInput, a
+ * wrapper around an input, plain HTML). The focus override is set on the control only, so a
+ * popover next to it (a DateInput's calendar) keeps the normal focus ring.
+ */
+export function invalidControl(border: CssVarRef) {
+  const danger = t.color.tone.danger.foreground.var;
+  return {
+    '&[data-invalid], &[aria-invalid="true"], &:has(> [aria-invalid="true"]), [data-invalid] &': {
+      [border.name]: danger,
+      borderColor: border.var,
+      [t.color.border.focus.name]: danger,
+    },
+  };
+}
+
+/**
+ * A field's minimum width: the `size.field.minWidth` token, but never wider than its container, so
+ * a field in a narrow dialog, toolbar cell or sized wrapper shrinks instead of overflowing (#293,
+ * #321). Set the token to `0px` on a field or wrapper to drop the minimum entirely.
+ */
+export const fieldMinWidth = `min(${t.size.field.minWidth.var}, 100%)`;
+
+/** `fieldMinWidth` for compact fields (time input, meter, progress bar). */
+export const fieldMinWidthCompact = `min(${t.size.field.minWidthCompact.var}, 100%)`;
+
 /**
  * Shared label/description/error declarations composed by every field-shaped
  * recipe (textField, textAreaField, select, and the standalone `field`).
@@ -172,6 +207,7 @@ export function dateFieldChrome(colors: DateFieldChromeColors) {
         opacity: 0.6,
         cursor: 'not-allowed',
       },
+      ...invalidControl({ name: colors.groupFocusBorder, var: colors.groupBorder }),
     },
     segment: {
       fontVariantNumeric: 'tabular-nums',

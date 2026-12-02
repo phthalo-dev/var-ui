@@ -28,7 +28,7 @@ const centered = { insetInline: 0, marginInline: 'auto', width: 'fit-content' } 
 export const toast = typestyles.recipe({
   name: 'toast',
   layer: 'components',
-  slots: ['region', 'item', 'icon', 'body', 'title', 'description', 'close'],
+  slots: ['region', 'item', 'icon', 'body', 'title', 'description', 'action', 'close'],
   variants: {
     tone: toneWithDefault('info'),
     appearance: surfaceAppearance,
@@ -114,6 +114,28 @@ export const toast = typestyles.recipe({
           fontSize: t.fontSize.sm.var,
           color: vars.descriptionColor.var,
         },
+        // Text button for the toast's one action (Undo, Retry, View).
+        action: {
+          flexShrink: 0,
+          alignSelf: 'center',
+          appearance: 'none',
+          border: 'none',
+          background: 'transparent',
+          color: vars.semantic.var,
+          cursor: 'pointer',
+          font: 'inherit',
+          fontSize: t.fontSize.sm.var,
+          fontWeight: t.fontWeight.semibold.var,
+          paddingBlock: t.space.xxs.var,
+          paddingInline: t.space.xs.var,
+          borderRadius: t.radius.sm.var,
+          '&:hover': {
+            backgroundColor: t.color.background.subtle.var,
+          },
+          '&:focus-visible': {
+            ...focusRing,
+          },
+        },
         close: {
           flexShrink: 0,
           appearance: 'none',
@@ -141,6 +163,7 @@ export const toast = typestyles.recipe({
             item: appearanceSurface(vars, 'solid'),
             icon: { color: 'inherit' },
             title: { color: 'inherit' },
+            action: { color: 'inherit', textDecoration: 'underline' },
           },
           outline: { item: appearanceSurface(vars, 'outline') },
         },
