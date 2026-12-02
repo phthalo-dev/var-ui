@@ -10,7 +10,7 @@ import {
   controlSurfaceSize,
 } from '../internal/controlSize';
 import { controlSize } from '../shared/variantAxes';
-import { fieldMinWidth } from '../internal/fieldChrome';
+import { fieldMinWidth, invalidControl } from '../internal/fieldChrome';
 
 /** `default` — inline search input; `command` — read-only command-palette trigger. */
 const searchInputVariant = variant.enum(['default', 'command'], { default: 'default' });
@@ -120,6 +120,7 @@ export const searchInput = typestyles.recipe({
           },
           // One ring on the field: the inner input/trigger draws none of its own.
           '&:has(:focus-visible)': focusRing,
+          ...invalidControl(vars.border),
         },
         icon: {
           flexShrink: 0,

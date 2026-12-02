@@ -144,7 +144,7 @@ export function Tokenizer({
       className={className}
       style={style}
     >
-      <Group {...mergeProps(tk.group)} isDisabled={disabled}>
+      <Group {...mergeProps(tk.group)} isDisabled={disabled} isInvalid={frame.invalid || undefined}>
         <TagGroup
           aria-label={labelText(label) ?? tokensLabel}
           {...mergeProps(tk.tokenList)}

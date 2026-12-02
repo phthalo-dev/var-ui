@@ -8,6 +8,7 @@ import {
   dropdownSelectedCheck,
   fieldChrome,
   fieldMinWidth,
+  invalidControl,
 } from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
 import { atProperty, type RecipeVariants } from 'typestyles';
@@ -126,6 +127,7 @@ export const select = typestyles.recipe({
           '&[data-pressed]': {
             borderColor: t.color.border.focus.var,
           },
+          ...invalidControl(vars.triggerBorder),
         },
         selectValue: {
           flex: 1,

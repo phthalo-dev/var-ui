@@ -2,7 +2,7 @@ import { atProperty, type RecipeVariants } from 'typestyles';
 import { typestyles } from '../runtime';
 import { designTokens as t } from '../tokens';
 import { focusRing } from '../internal/focusRing';
-import { fieldChrome, fieldMinWidth } from '../internal/fieldChrome';
+import { fieldChrome, fieldMinWidth, invalidControl } from '../internal/fieldChrome';
 import { controlSecondaryFontSize, controlSizeVariants } from '../internal/controlSize';
 import { controlSize, type ControlSize } from '../shared/variantAxes';
 
@@ -122,6 +122,7 @@ export const fileInput = typestyles.recipe({
             ...focusRing,
             [vars.dropzoneBorder.name]: t.color.border.focus.var,
           },
+          ...invalidControl(vars.dropzoneBorder),
         },
         placeholderText: {
           color: vars.placeholderColor.var,

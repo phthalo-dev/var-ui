@@ -8,6 +8,7 @@ import {
   dropdownSelectedCheck,
   fieldChrome,
   fieldMinWidth,
+  invalidControl,
 } from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
 import { atProperty, type RecipeVariants } from 'typestyles';
@@ -114,6 +115,7 @@ export const combobox = typestyles.recipe({
             borderColor: t.color.border.strong.var,
           },
           '&:focus-within': focusRing,
+          ...invalidControl(vars.inputBorder),
         },
         input: {
           border: 'none',

@@ -3,7 +3,7 @@ import { designTokens as t } from '../tokens';
 import { focusRing } from '../internal/focusRing';
 import { border } from '../internal/border';
 import { controlSizeVariants, controlSurfaceSize } from '../internal/controlSize';
-import { fieldChrome, fieldMinWidth } from '../internal/fieldChrome';
+import { fieldChrome, fieldMinWidth, invalidControl } from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
 import { atProperty, type RecipeVariants } from 'typestyles';
 
@@ -78,6 +78,7 @@ export const numberInput = typestyles.recipe({
             ...focusRing,
             [vars.inputBorder.name]: t.color.border.focus.var,
           },
+          ...invalidControl(vars.inputBorder),
         },
         stepper: {
           display: 'flex',
@@ -110,6 +111,7 @@ export const numberInput = typestyles.recipe({
               ...focusRing,
             },
           },
+          ...invalidControl(vars.inputBorder),
         },
         description: chrome.description,
         error: chrome.error,
