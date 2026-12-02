@@ -19,6 +19,11 @@ import { selectedTopNavMatch, topNavLinkAttributes } from '../utils/top-nav';
 type Props = {
   topNav: readonly TopNavItemType[];
   searchItems?: readonly DocsSearchItem[];
+  /**
+   * URL of a JSON array of `{ id, body }` (each page's full text), fetched when search first
+   * opens and searched after titles, descriptions, keywords and headings.
+   */
+  searchIndexUrl?: string;
   brand?: DocsBrand;
   /** Normalized current path (without base) used for the selected link. */
   currentPath: string;
@@ -31,6 +36,7 @@ type Props = {
 const {
   topNav,
   searchItems = [],
+  searchIndexUrl,
   brand = { heading: 'Docs', href: '/' },
   currentPath,
   mobileNav = true,
@@ -82,7 +88,7 @@ const selectedMatch = selectedTopNavMatch(
     ))
   }
   <div slot="end" {...combine(nav.tools)}>
-    <DocsSearch items={searchItems} emptyHint={searchEmptyHint} />
+    <DocsSearch items={searchItems} searchIndexUrl={searchIndexUrl} />
     {
       hasToolsSlot ? (
         <div {...combine(nav.toolbarExtra)}>

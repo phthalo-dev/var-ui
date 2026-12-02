@@ -29,6 +29,14 @@ export type TopNavItem = {
   iconOnly?: boolean;
 };
 
+/** One entry of a lazily loaded full-text search index (`searchIndexUrl`). */
+export type DocsSearchIndexEntry = {
+  /** The `DocsSearchItem` `id` (its URL). */
+  id: string;
+  /** The page's plain text. */
+  body: string;
+};
+
 export type DocsSearchItem = {
   /** Destination URL. Also used as the stable item id when `href` is not provided. */
   id: string;
