@@ -62,4 +62,25 @@ describe('TopNav on a narrow screen (#231)', () => {
     const start = document.querySelector<HTMLElement>('[data-var-ui-top-nav-start]')!;
     expect(start.scrollWidth).toBeLessThanOrEqual(start.clientWidth);
   });
+
+  test('an open mega panel is not clipped by the scrolling start zone', async () => {
+    render(
+      <DesignSystemProvider>
+        <IconProvider icons={{}}>
+          <TopNav>
+            <TopNav.MegaMenu
+              label="Solutions"
+              items={[{ id: 's', title: 'For startups', href: '#' }]}
+            />
+          </TopNav>
+        </IconProvider>
+      </DesignSystemProvider>,
+    );
+    (document.querySelector('[aria-haspopup="true"]') as HTMLElement).click();
+    await raf();
+    const panel = document.querySelector<HTMLElement>('.var-ui-top-nav__megaPanel')!;
+    const r = panel.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    expect(panel.contains(hit)).toBe(true);
+  });
 });

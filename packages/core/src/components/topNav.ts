@@ -195,6 +195,12 @@ export const topNav = typestyles.recipe({
             start: vars.scrollFadeStart,
             end: vars.scrollFadeEnd,
           }),
+          // An open mega panel is positioned off this zone (`top: 100%`); the scroller and its
+          // edge-fade mask would both clip it, so the zone stops scrolling while one is open.
+          '&:has([aria-haspopup="true"][aria-expanded="true"])': {
+            overflowX: 'visible',
+            maskImage: 'none',
+          },
           // The selected pill: one shape that slides between items (`observeTopNavIndicator`).
           // Without the script, the selected item paints its own fill instead.
           '&::before': {
