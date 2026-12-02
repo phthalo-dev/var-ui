@@ -38,9 +38,15 @@ export function findScrollContainer(element: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/** True once the scroller (the document's, for a window-scrolled page) has reached its end. */
 function isScrolledToBottom(scrollContainer: HTMLElement | null): boolean {
-  if (!scrollContainer) return false;
-  const { scrollTop, clientHeight, scrollHeight } = scrollContainer;
+  const scroller =
+    scrollContainer ??
+    (typeof document === 'undefined'
+      ? null
+      : (document.scrollingElement ?? document.documentElement));
+  if (!scroller) return false;
+  const { scrollTop, clientHeight, scrollHeight } = scroller;
   return scrollHeight > clientHeight && scrollTop + clientHeight >= scrollHeight - 4;
 }
 
@@ -84,6 +90,9 @@ export function resolveActiveHeading(
   intersecting: ReadonlyMap<string, boolean>,
   scrollContainer: HTMLElement | null,
 ): string | null {
+  // A short final section never reaches the band, and the heading before it is still in it, so
+  // the end of the page wins over intersection (#314).
+  if (ids.length > 0 && isScrolledToBottom(scrollContainer)) return ids[ids.length - 1] ?? null;
   const visible = ids.filter((id) => intersecting.get(id));
   if (visible.length > 0) {
     return visible[visible.length - 1] ?? null;

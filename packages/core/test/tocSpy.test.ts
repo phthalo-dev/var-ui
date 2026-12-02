@@ -36,4 +36,40 @@ describe('resolveActiveHeading', () => {
       'default',
     );
   });
+
+  it('selects the last heading at the bottom even while an earlier one is in the band (#314)', () => {
+    const container = scrolled({ clientHeight: 100, scrollHeight: 200, scrollTop: 100 });
+    const intersecting = new Map([
+      ['default', true],
+      ['props', false],
+    ]);
+    expect(resolveActiveHeading(['default', 'props'], intersecting, container)).toBe('props');
+  });
+
+  it('detects the bottom of a window-scrolled page (no scroll container)', () => {
+    const root = document.documentElement;
+    Object.defineProperties(root, {
+      clientHeight: { value: 100, configurable: true },
+      scrollHeight: { value: 200, configurable: true },
+      scrollTop: { value: 100, configurable: true },
+    });
+    try {
+      expect(resolveActiveHeading(['default', 'props'], new Map([['default', true]]), null)).toBe(
+        'props',
+      );
+    } finally {
+      for (const key of ['clientHeight', 'scrollHeight', 'scrollTop'])
+        Reflect.deleteProperty(root, key);
+    }
+  });
 });
+
+function scrolled(metrics: { clientHeight: number; scrollHeight: number; scrollTop: number }) {
+  const container = document.createElement('div');
+  Object.defineProperties(container, {
+    clientHeight: { value: metrics.clientHeight },
+    scrollHeight: { value: metrics.scrollHeight },
+    scrollTop: { value: metrics.scrollTop },
+  });
+  return container;
+}
