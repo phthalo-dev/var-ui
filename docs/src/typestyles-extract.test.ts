@@ -3,6 +3,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runTypestylesBuild } from '@typestyles/build-runner';
+import { codeHighlight } from '@var-ui/docs/styles';
 import { extractFontFaces, extractThemeOnlyCss } from '@var-ui/docs/utils';
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -23,7 +24,7 @@ describe('typestyles extraction', () => {
     );
     expect(css).toContain('.var-ui-docs-top-nav');
     expect(css).toContain('[data-var-ui-mobile-nav-toggle]');
-    expect(css).toContain('.var-ui-code-block .hljs-keyword');
+    expect(css).toContain(`.${codeHighlight().className} .hljs-keyword`);
   });
 
   it('omits base @font-face rules from lazy theme CSS', async () => {

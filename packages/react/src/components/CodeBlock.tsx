@@ -161,7 +161,10 @@ export function CodeBlock({
       <div {...reactProps(m.body)} style={styleVars([[codeBlockVars.maxHeight, maxHeight]])}>
         <pre {...reactProps(m.pre)} data-wrap={wrapLongLines || undefined}>
           {showLineNumbers ? (
-            <code {...mergeProps(cb.code)} data-line-numbers={showLineNumbers || undefined}>
+            <code
+              {...mergeProps(cb.code, lineHtml ? highlightedCodeClassName : undefined)}
+              data-line-numbers={showLineNumbers || undefined}
+            >
               {lines.map((line, index) => {
                 const lineNumber = index + 1;
                 const lineContentHtml = lineHtml?.[index];

@@ -6,6 +6,7 @@ import json from 'highlight.js/lib/languages/json';
 import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
+import { codeHighlight } from '../styles/codeHighlight';
 
 hljs.registerLanguage('bash', bash);
 hljs.registerLanguage('css', css);
@@ -85,10 +86,14 @@ export function highlightCode(code: string, language?: string): string {
   }
 }
 
+/**
+ * Classes for the `<code>` element around `highlightCode()` output: highlight.js's own
+ * `hljs language-*`, plus the `codeHighlight` recipe that colours its tokens with the theme.
+ */
 export function highlightCodeClassName(language?: string): string {
   if (!language) return '';
   const resolved = resolveLanguage(language);
-  if (resolved === 'astro') return 'hljs language-astro';
-  if (hljs.getLanguage(resolved)) return `hljs language-${resolved}`;
-  return 'hljs';
+  const hljsClass =
+    resolved === 'astro' || hljs.getLanguage(resolved) ? `hljs language-${resolved}` : 'hljs';
+  return `${hljsClass} ${codeHighlight().className}`;
 }

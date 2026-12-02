@@ -1,9 +1,8 @@
 import { highlightCode, highlightCodeClassName } from './highlightCode';
 
 /**
- * Sync highlight.js highlighting. The `hljs-*` classes it emits are coloured with the theme's
- * `color.code.*` tokens by `@var-ui/docs/styles` (inside a `CodeBlock`), the same palette as the
- * design-token Shiki theme on MDX fences.
+ * Sync highlight.js highlighting. Put `highlightCodeClassName(lang)` on the `<code>` element: it
+ * adds the `codeHighlight` recipe, which colours the tokens with the theme's `color.code.*`.
  */
 export { highlightCode, highlightCodeClassName };
 
@@ -23,7 +22,10 @@ export function highlightCodeBlockContent(
 
   if (options?.showLineNumbers) {
     const lines = code.replace(/\n$/, '').split('\n');
-    return { lineHtml: lines.map((line) => highlightCode(line, language) || '&nbsp;') };
+    return {
+      lineHtml: lines.map((line) => highlightCode(line, language) || '&nbsp;'),
+      codeClassName: highlightCodeClassName(language),
+    };
   }
 
   return {

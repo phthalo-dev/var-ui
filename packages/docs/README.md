@@ -230,9 +230,10 @@ plain highlighted `@var-ui/astro` `CodeBlock` without the docs card chrome.
 Outside MDX (marked, scripts, your own Astro components), highlight synchronously with
 `@var-ui/docs/highlight`: `highlightCode(code, lang)` returns highlight.js HTML and
 `highlightCodeBlockContent(code, lang)` returns `CodeBlock`'s `codeHtml` / `codeClassName`.
-`@var-ui/docs/styles` colours the `hljs-*` classes inside a `CodeBlock` (`.var-ui-code-block`)
-with the theme's `color.code.*` tokens, the palette the design-token Shiki theme gives MDX
-fences, so no extra stylesheet is needed.
+`highlightCodeClassName(lang)` (the `codeClassName`) includes the `codeHighlight` recipe, which
+colours the `hljs-*` tokens with the theme's `color.code.*`, the palette the design-token Shiki
+theme gives MDX fences. Its CSS is emitted with `@var-ui/docs/styles`, so no extra stylesheet
+is needed.
 
 See `docs/superpowers/specs/2026-08-11-var-docs-kit-design.md`.
 

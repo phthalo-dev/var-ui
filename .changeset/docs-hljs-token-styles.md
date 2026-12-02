@@ -1,5 +1,9 @@
 ---
 '@var-ui/docs': minor
+'@var-ui/react': patch
+'@var-ui/astro': patch
 ---
 
-`@var-ui/docs/styles` now colours highlight.js output (`hljs-*` classes inside a `CodeBlock`) with the theme's `color.code.*` tokens, so `@var-ui/docs/highlight` output is styled outside the kit's own site, in the same palette as the design-token Shiki theme. `@var-ui/docs/highlight` also exports `highlightCode(code, lang)` and `highlightCodeClassName(lang)` (#335).
+highlight.js output from `@var-ui/docs/highlight` is coloured with the theme's `color.code.*` tokens, the same palette as the design-token Shiki theme (#335). `highlightCodeClassName(lang)` now adds the new `codeHighlight` recipe (exported from `@var-ui/docs/styles`) next to `hljs language-*`, and `highlightCodeBlockContent` returns that `codeClassName` for line-numbered blocks too. `@var-ui/docs/highlight` also exports `highlightCode(code, lang)` and `highlightCodeClassName(lang)`.
+
+`CodeBlock` (React and Astro) applies `codeClassName` to the `<code>` element when `showLineNumbers` renders highlighted `lineHtml`, not only for `codeHtml`.

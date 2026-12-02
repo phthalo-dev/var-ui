@@ -6,6 +6,20 @@ import { CodeBlock } from './CodeBlock';
 import { CopyButton } from './CopyButton';
 
 describe('CodeBlock', () => {
+  it('puts codeClassName on <code> for highlighted line-numbered blocks too', () => {
+    const { container } = render(
+      <CodeBlock
+        code={'const a = 1;'}
+        showLineNumbers
+        lineHtml={['<span class="hljs-keyword">const</span> a = 1;']}
+        codeClassName="hljs language-typescript"
+      />,
+    );
+    const code = container.querySelector('code[data-line-numbers]');
+    expect(code?.classList.contains('hljs')).toBe(true);
+    expect(code?.querySelector('.hljs-keyword')).not.toBeNull();
+  });
+
   // Must run before any other render in this file: typestyles dev warnings are
   // emitted once per call site, so the first render is the only chance to catch them.
   it('renders without typestyles dev warnings', () => {
