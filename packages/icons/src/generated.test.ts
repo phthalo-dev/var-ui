@@ -48,4 +48,20 @@ describe('generated icon entries are up to date', () => {
     ].sort();
     expect(subpaths.sort(), FIX).toEqual(expected);
   });
+
+  it('every glyph subpath resolves to source under the @var-ui/source condition', () => {
+    const pkg = JSON.parse(readFileSync(join(src, '../package.json'), 'utf8')) as {
+      exports: Record<string, Record<string, string>>;
+    };
+    for (const name of glyphs) {
+      for (const [subpath, file] of [
+        [`./${name}`, `./src/icons/${name}.tsx`],
+        [`./glyphs/${name}`, `./src/glyph-data/${name}.ts`],
+      ]) {
+        const entry = pkg.exports[subpath];
+        expect(Object.keys(entry ?? {})[0], `${subpath}: ${FIX}`).toBe('@var-ui/source');
+        expect(entry?.['@var-ui/source'], `${subpath}: ${FIX}`).toBe(file);
+      }
+    }
+  });
 });

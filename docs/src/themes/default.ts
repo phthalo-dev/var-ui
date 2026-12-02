@@ -1,10 +1,13 @@
 import {
   createDesignTheme,
-  figtreeGrotesk,
+  alloGrotesk,
   tokenValues,
   type DesignThemeTokenValues,
 } from '@var-ui/core';
 import type { CreateTokenValues } from 'typestyles';
+
+// Allo body, Space Grotesk display, JetBrains Mono code; the files are in `public/fonts/`.
+const fonts = alloGrotesk();
 
 /**
  * Ensures the default theme surface CSS is extracted into `typestyles.css`.
@@ -12,12 +15,11 @@ import type { CreateTokenValues } from 'typestyles';
  */
 const docsDefaultTokens = {
   ...tokenValues,
-  // Figtree body, Space Grotesk display, JetBrains Mono code.
-  fontFamily: { ...tokenValues.fontFamily, ...figtreeGrotesk.tokens.fontFamily },
+  fontFamily: { ...tokenValues.fontFamily, ...fonts.tokens.fontFamily },
 } satisfies DesignThemeTokenValues;
 
 export const defaultTheme = createDesignTheme({
   name: 'default',
   tokens: docsDefaultTokens as DesignThemeTokenValues as Record<string, CreateTokenValues>,
-  fonts: figtreeGrotesk.fonts,
+  fonts: fonts.fonts,
 });

@@ -50,6 +50,7 @@ export { default as AccordionItem } from './src/components/AccordionItem.astro';
 export { default as AccordionTrigger } from './src/components/AccordionTrigger.astro';
 export { default as AccordionPanel } from './src/components/AccordionPanel.astro';
 export { default as Tabs } from './src/components/Tabs.astro';
+export { default as TabPanel } from './src/components/TabPanel.astro';
 export { default as SegmentedControl } from './src/components/SegmentedControl.astro';
 export { default as ToggleButton } from './src/components/ToggleButton.astro';
 export { default as Toolbar } from './src/components/Toolbar.astro';
@@ -93,11 +94,12 @@ export {
   initToastRegion,
   initToastRegions,
   toast,
+  type ToastAction,
   type ToastController,
   type ToastShowInput,
 } from './src/scripts/toast';
 export { createResizeHandle } from './src/scripts/resizeHandle';
-export { initCodeBlockCopy } from './src/scripts/codeBlockCopy';
+export { codeBlockCopyText, initCodeBlockCopy } from './src/scripts/codeBlockCopy';
 export { COPIED_EVENT, COPY_ERROR_EVENT, copyText, type CopyEventDetail } from './src/scripts/copy';
 export {
   applyColorModeToDocument,
@@ -121,9 +123,11 @@ export {
   flattenCommandPaletteGroups,
   groupCommandPaletteResults,
   matchCommandPaletteItem,
+  mergeCommandPaletteSearchIndex,
   moveCommandPaletteActiveIndex,
   type CommandPaletteGroup,
   type CommandPaletteItem,
+  type CommandPaletteSearchIndexEntry,
 } from './src/scripts/commandPaletteUtils';
 export { initSearchInput, initSearchInputs } from './src/scripts/searchInput';
 export {

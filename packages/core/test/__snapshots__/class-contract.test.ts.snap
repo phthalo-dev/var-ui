@@ -106,7 +106,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   "badge": {
     "axes": [
       "appearance",
+      "color",
       "data-appearance",
+      "data-color",
       "data-tone",
       "tone",
     ],
@@ -178,7 +180,6 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-button-background",
       "--var-ui-button-border",
       "--var-ui-button-foreground",
-      "--var-ui-button-ghosthover",
       "--var-ui-button-semantic",
       "--var-ui-button-solidbg",
       "--var-ui-button-solidfg",
@@ -217,8 +218,11 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   "card": {
     "axes": [],
     "slots": {
+      "action": "var-ui-card__action",
       "body": "var-ui-card__body",
+      "description": "var-ui-card__description",
       "grid": "var-ui-card__grid",
+      "header": "var-ui-card__header",
       "linkDescription": "var-ui-card__linkDescription",
       "linkHint": "var-ui-card__linkHint",
       "linkRoot": "var-ui-card__linkRoot",
@@ -226,6 +230,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "media": "var-ui-card__media",
       "root": "var-ui-card",
       "title": "var-ui-card__title",
+      "titleEnd": "var-ui-card__titleEnd",
     },
     "vars": [
       "--var-ui-card-background",
@@ -1448,6 +1453,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-prose-h2size",
       "--var-ui-prose-h3size",
       "--var-ui-prose-headinggap",
+      "--var-ui-prose-lineheight",
       "--var-ui-prose-secondarycolor",
     ],
   },
@@ -1805,7 +1811,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   "status-dot": {
     "axes": [
       "appearance",
+      "color",
       "data-appearance",
+      "data-color",
       "data-tone",
       "pulse",
       "tone",
@@ -1885,11 +1893,13 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "data-density",
       "data-dividers",
       "data-layout",
+      "data-overflow",
       "data-text-overflow",
       "density",
       "dividers",
       "highlightOnHover",
       "layout",
+      "overflow",
       "stickyHeader",
       "striped",
       "textOverflow",
@@ -1953,6 +1963,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   },
   "text-area-field": {
     "axes": [
+      "autosize",
       "data-size",
       "size",
     ],
@@ -1970,6 +1981,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-text-area-field-inputborder",
       "--var-ui-text-area-field-inputforeground",
       "--var-ui-text-area-field-labelcolor",
+      "--var-ui-text-area-field-maxrows",
+      "--var-ui-text-area-field-minrows",
+      "--var-ui-text-area-field-paddingblock",
       "--var-ui-text-area-field-placeholdercolor",
     ],
   },
@@ -2090,6 +2104,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "tone",
     ],
     "slots": {
+      "action": "var-ui-toast__action",
       "body": "var-ui-toast__body",
       "close": "var-ui-toast__close",
       "description": "var-ui-toast__description",

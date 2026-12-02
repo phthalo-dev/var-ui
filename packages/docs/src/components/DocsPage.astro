@@ -37,8 +37,10 @@ const {
   topNav,
   sidebarSections = null,
   searchItems = [],
+  searchIndexUrl,
   brand = { heading: 'Docs', href: '/' },
   htmlAttributes = {},
+  searchEmptyHint,
 } = Astro.props as {
   title?: string;
   contentWidth?: 'default' | 'full';
@@ -53,7 +55,14 @@ const {
   topNav: readonly TopNavItemType[];
   sidebarSections?: readonly SidebarSection[] | null;
   searchItems?: readonly DocsSearchItem[];
+  /**
+   * URL of a JSON array of `{ id, body }` (each page's full text), fetched when search first
+   * opens and searched after titles, descriptions, keywords and headings.
+   */
+  searchIndexUrl?: string;
   brand?: DocsBrand;
+  /** Second line of the search palette's empty state. */
+  searchEmptyHint?: string;
   /** Extra attributes on `<html>` (e.g. `data-framework`). */
   htmlAttributes?: Record<string, string | undefined>;
 };
@@ -103,12 +112,14 @@ const pageBodyContent = docsPageContent({
 });
 const pageBodyDefaultContent = docsPageContent({ placement: 'inPageBody' });
 const defaultContent = docsPageContent();
+// Fallback size for when the stylesheet has not loaded (the recipe sizes it to 0.875rem).
+const markdownGlyph = markdownSvg.replace('<svg ', '<svg width="16" height="16" ');
 ---
 
 <html lang="en" class={themeClassName} {...htmlAttributes}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <DocsFavicon />
     <ThemeScript themeClass={themeClassName} />
@@ -128,9 +139,11 @@ const defaultContent = docsPageContent();
         slot="topNav"
         topNav={topNav}
         searchItems={searchItems}
+        searchIndexUrl={searchIndexUrl}
         brand={brand}
         currentPath={currentPath}
         mobileNav={showMobileNav}
+        searchEmptyHint={searchEmptyHint}
       >
         {hasBrandSlot ? <slot name="brand" slot="brand" /> : null}
         {hasToolsSlot ? <slot name="tools" slot="tools" /> : null}
@@ -164,7 +177,7 @@ const defaultContent = docsPageContent();
               scrollable={false}
               {...mergeProps(page.sidebar)}
             >
-              <SideNav label="Section navigation" collapsible>
+              <SideNav label="Section navigation" collapsible persistKey="var-docs-sidebar-open">
                 <DocsSidebar sections={sidebarSections} isLinkActive={isSidebarLinkActive} />
               </SideNav>
             </LayoutPanel>
@@ -186,7 +199,7 @@ const defaultContent = docsPageContent();
                       {mdHref && !hasTocSlot ? (
                         <div {...mergeProps(page.tocActions)}>
                           <a {...mergeProps(page.tocAction)} href={mdHref}>
-                            <span aria-hidden="true" set:html={markdownSvg} />
+                            <span aria-hidden="true" set:html={markdownGlyph} />
                             View as Markdown
                           </a>
                         </div>
@@ -221,7 +234,7 @@ const defaultContent = docsPageContent();
                       {mdHref && !hasTocSlot ? (
                         <div {...mergeProps(page.tocActions)}>
                           <a {...mergeProps(page.tocAction)} href={mdHref}>
-                            <span aria-hidden="true" set:html={markdownSvg} />
+                            <span aria-hidden="true" set:html={markdownGlyph} />
                             View as Markdown
                           </a>
                         </div>
