@@ -4,24 +4,40 @@ import {
 } from '@var-ui/core/components/indicators/segmented-control';
 
 /**
- * Event dispatched (bubbling) from the control root after the selection changes.
- * `event.detail.id` holds the selected segment's `data-segment-id` value.
+ * Event dispatched (bubbling) from the control root after the user changes the selection.
+ * `event.detail.id` holds the selected segment's `data-var-ui-segment-id` value (the option's
+ * `value`). `setSegmentedControlValue` does not dispatch it.
  */
 export const SEGMENTED_CONTROL_CHANGE_EVENT = 'var-ui:segmented-control-change';
 
-let nameCounter = 0;
+const namesPerRender = new WeakMap<object, number>();
+
+/** FNV-1a, base 36: a short stable tag for a page path. */
+function pathTag(pathname: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < pathname.length; i += 1) {
+    hash ^= pathname.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
 
 /**
- * Unique radio-group `name` for a server-rendered segmented control. The random part keeps names
- * distinct across pages whose elements outlive a view transition (`transition:persist`).
+ * Default radio-group `name` for a server-rendered segmented control: a tag for the page path
+ * plus the control's position in that render (`var-ui-segmented-<path>-<n>`). It is the same on
+ * every build, so static HTML does not change between builds, and differs between pages, so
+ * names stay distinct when elements outlive a view transition (`transition:persist`).
+ *
+ * `render` is any object unique to one page render (Astro's `Astro.request`).
  */
-export function nextSegmentedControlName(): string {
-  nameCounter += 1;
-  return `var-ui-segmented-${Math.random().toString(36).slice(2, 8)}-${nameCounter}`;
+export function segmentedControlName(render: object, pathname: string): string {
+  const index = (namesPerRender.get(render) ?? 0) + 1;
+  namesPerRender.set(render, index);
+  return `var-ui-segmented-${pathTag(pathname)}-${index}`;
 }
 
 function segmentsOf(root: Element): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-segment-id]'));
+  return Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-var-ui-segment-id]'));
 }
 
 function radioOf(segment: Element): HTMLInputElement | null {
@@ -34,7 +50,7 @@ function radioOf(segment: Element): HTMLInputElement | null {
  */
 export function setSegmentedControlValue(root: Element, value: string | null): void {
   segmentsOf(root).forEach((segment) => {
-    const selected = segment.getAttribute('data-segment-id') === value;
+    const selected = segment.getAttribute('data-var-ui-segment-id') === value;
     segment.toggleAttribute('data-selected', selected);
     const radio = radioOf(segment);
     if (radio) radio.checked = selected;
@@ -44,10 +60,10 @@ export function setSegmentedControlValue(root: Element, value: string | null): v
   }
 }
 
-/** Current `data-segment-id` of the checked segment, or `null`. */
+/** Current `data-var-ui-segment-id` of the checked segment, or `null`. */
 export function getSegmentedControlValue(root: Element): string | null {
   const checked = segmentsOf(root).find((segment) => radioOf(segment)?.checked);
-  return checked?.getAttribute('data-segment-id') ?? null;
+  return checked?.getAttribute('data-var-ui-segment-id') ?? null;
 }
 
 export function initSegmentedControl(root: Element): void {
@@ -59,9 +75,9 @@ export function initSegmentedControl(root: Element): void {
   root.addEventListener('change', (event) => {
     const radio = event.target;
     if (!(radio instanceof HTMLInputElement) || radio.type !== 'radio') return;
-    const segment = radio.closest('[data-segment-id]');
+    const segment = radio.closest('[data-var-ui-segment-id]');
     if (!segment || segment.parentElement !== root) return;
-    const id = segment.getAttribute('data-segment-id');
+    const id = segment.getAttribute('data-var-ui-segment-id');
     setSegmentedControlValue(root, id);
     root.dispatchEvent(
       new CustomEvent(SEGMENTED_CONTROL_CHANGE_EVENT, {

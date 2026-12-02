@@ -8,6 +8,8 @@ export const LAYOUT_PANEL_OPEN_CHANGE_EVENT = 'var-ui:layout-panel-open-change';
 
 type Controller = { readonly open: boolean; setOpen: (open: boolean) => void };
 const controllers = new WeakMap<HTMLElement, Controller>();
+/** Teardown for every panel `initLayoutPanels` set up, run before a view-transition swap. */
+const cleanups = new Set<() => void>();
 
 /** The controller of a responsive `LayoutPanel` (the element with `data-var-ui-layout-panel`). */
 function controllerFor(panel: Element | null): Controller | undefined {
@@ -120,9 +122,14 @@ let delegated = false;
 export function initLayoutPanels(): void {
   document
     .querySelectorAll<HTMLElement>('[data-var-ui-layout-panel][data-responsive]')
-    .forEach((panel) => initLayoutPanel(panel));
+    .forEach((panel) => cleanups.add(initLayoutPanel(panel)));
   if (!delegated) {
     delegated = true;
     document.addEventListener('click', onToggleClick);
+    // Drop the outgoing page's media-query listeners, which would otherwise keep its panels alive.
+    document.addEventListener('astro:before-swap', () => {
+      for (const cleanup of cleanups) cleanup();
+      cleanups.clear();
+    });
   }
 }

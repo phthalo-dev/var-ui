@@ -30,6 +30,7 @@ export function NativeSheetPopup({
       data-closed={root.open ? undefined : ''}
       ref={setRef}
     >
+      {native.opener}
       {native.mounted ? (
         <OverlayCloseContext.Provider value={root.close}>{children}</OverlayCloseContext.Provider>
       ) : null}

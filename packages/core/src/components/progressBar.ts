@@ -6,6 +6,7 @@ import { transitionOf } from '../internal/motion';
 import { designTokens as t } from '../tokens';
 import { semanticTone, toneValues, toneWithDefault, type Tone } from '../shared/semanticTone';
 import { controlSize, fillAppearance } from '../shared/variantAxes';
+import { fieldMinWidthCompact } from '../internal/fieldChrome';
 
 const slide = keyframes.create('var-ui-progress-slide', {
   from: { transform: 'translateX(-100%)' },
@@ -50,7 +51,7 @@ export const progressBar = typestyles.recipe({
   styles: ({ vars }) => {
     return {
       base: {
-        root: { display: 'grid', gap: t.space.xxs.var, minWidth: t.size.field.minWidthCompact.var },
+        root: { display: 'grid', gap: t.space.xxs.var, minWidth: fieldMinWidthCompact },
         header: { display: 'flex', justifyContent: 'space-between', gap: t.space.sm.var },
         label: { fontSize: t.fontSize.sm.var, fontWeight: t.fontWeight.medium.var },
         valueText: { fontSize: t.fontSize.sm.var, color: t.color.text.secondary.var },

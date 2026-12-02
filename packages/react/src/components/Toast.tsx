@@ -17,6 +17,7 @@ import {
   UNSTABLE_ToastContent as AriaToastContent,
   UNSTABLE_ToastRegion as AriaToastRegion,
 } from 'react-aria-components';
+import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider';
 import { type VariantOptions } from 'typestyles';
 import { toastPlacement } from '@var-ui/core/shared/variantAxes';
 import { toast as toastRecipe } from '@var-ui/core/components/toast';
@@ -26,7 +27,7 @@ import { Icon } from '../icons';
 import { useMergedRef } from '../overlays/useMergedRef';
 import { useMountedWhileAnimating } from '../overlays/useMountedWhileAnimating';
 import { isPopoverShowing } from '../overlays/usePopoverElement';
-import { keepOnTop } from '../toast/repromote';
+import { followModals, toastRole } from '@var-ui/core/shared/toastHost';
 import { toneIcon } from '../internal/toneIcon';
 import {
   DEFAULT_TOAST_DURATION,
@@ -34,11 +35,11 @@ import {
   unregisterToastQueue,
 } from '../toast/imperativeToast';
 import { frozenToastQueue, ToastQueue } from '../toast/toastQueue';
-import type { ToastContentData } from '../toast/types';
+import type { ToastAction, ToastContentData } from '../toast/types';
 import { mergeProps } from 'typestyles';
 
 export type ToastPlacement = VariantOptions<typeof toastPlacement>;
-export type { ToastContentData } from '../toast/types';
+export type { ToastAction, ToastContentData } from '../toast/types';
 export {
   createToaster,
   toast,
@@ -91,6 +92,13 @@ export type ToastProps = Omit<ComponentPropsWithRef<'div'>, 'title' | 'children'
     onDismiss?: () => void;
     /** Accessible label for the dismiss button. @default Dismiss */
     dismissLabel?: string;
+    /** An action button (Undo, Retry) shown before dismiss. Dismissing after it is up to you. */
+    action?: ToastAction;
+    /**
+     * Announce assertively (`role="alert"`) instead of politely (`role="status"`). Ignored when you
+     * pass `role`. @default true for `tone: 'danger'`, false otherwise
+     */
+    urgent?: boolean;
   };
 
 /**
@@ -107,13 +115,15 @@ export function Toast({
   description,
   onDismiss,
   dismissLabel = 'Dismiss',
+  action,
+  urgent,
   className,
-  role = 'status',
+  role,
   ...rest
 }: ToastProps): JSX.Element {
   const t = toastRecipe({ tone, appearance });
   return (
-    <div {...rest} {...mergeProps(t.item, className)} role={role}>
+    <div {...rest} {...mergeProps(t.item, className)} role={role ?? toastRole(tone, urgent)}>
       <span {...mergeProps(t.icon)}>
         <Icon name={toneIcon[tone]} />
       </span>
@@ -121,6 +131,11 @@ export function Toast({
         <div {...mergeProps(t.title)}>{title}</div>
         {description ? <div {...mergeProps(t.description)}>{description}</div> : null}
       </div>
+      {action ? (
+        <AriaButton {...mergeProps(t.action)} onPress={action.onAction}>
+          {action.label}
+        </AriaButton>
+      ) : null}
       {onDismiss ? (
         <AriaButton {...mergeProps(t.close)} aria-label={dismissLabel} onPress={onDismiss}>
           <Icon name="close" size="sm" />
@@ -144,6 +159,10 @@ export type ToastRegionProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & 
 /**
  * Renders the live queue of toasts anchored to a screen corner. Always bound to a queue —
  * either one owned by `ToastProvider` or one constructed and passed in directly.
+ *
+ * Each toast's content is `role="status"` (polite) unless it is `urgent` (default for `danger`),
+ * which makes it `role="alert"`. While a modal `<dialog>` is open the region moves inside it, so
+ * its toasts (and their actions) stay usable instead of going inert with the rest of the page.
  */
 export function ToastRegion({
   queue,
@@ -181,9 +200,33 @@ export function ToastRegion({
     if (!el) return;
     el.setAttribute('popover', 'manual');
     if (!isPopoverShowing(el)) el.showPopover();
-    return keepOnTop(el);
   }, []);
   const mergedRef = useMergedRef<HTMLDivElement>(ref, popoverRef, elRef);
+
+  // react-aria portals the region into this host (`display: contents`), which `followModals`
+  // moves into the topmost open modal dialog and back. React only ever touches the host's
+  // children, never the host itself. A move hides the popover, so it is shown again here; a
+  // dialog opening without a move re-promotes the region above it in the top layer.
+  const openRef = useRef(open);
+  openRef.current = open;
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const el = document.createElement('div');
+    el.style.display = 'contents';
+    el.setAttribute('data-var-ui-toast-host', '');
+    document.body.append(el);
+    const stop = followModals(el, () => {
+      const region = elRef.current;
+      if (!region) return;
+      if (isPopoverShowing(region)) region.hidePopover();
+      if (openRef.current) region.showPopover();
+    });
+    setHost(el);
+    return () => {
+      stop();
+      el.remove();
+    };
+  }, []);
 
   // Must run before `useMountedWhileAnimating`'s effect: hiding starts the exit it then waits for;
   // showing again (a toast arrived mid-exit) reverses it.
@@ -194,46 +237,59 @@ export function ToastRegion({
     else if (!open && isPopoverShowing(el)) el.hidePopover();
   }, [open]);
   const mounted = useMountedWhileAnimating(elRef, open);
-  if (!mounted && !open) return <></>;
+  if ((!mounted && !open) || !host) return <></>;
 
   return (
-    <AriaToastRegion
-      {...rest}
-      queue={leaving ?? queue}
-      {...mergeProps(region.region, className)}
-      style={{ ...offsetStyle(offset), ...style }}
-      inert={open ? undefined : true}
-      ref={mergedRef}
-    >
-      {({ toast: queued }) => {
-        const tone = queued.content.tone ?? 'info';
-        const t = toastRecipe({ tone });
-        return (
-          <AriaToast toast={queued} {...mergeProps(t.item)}>
-            <span {...mergeProps(t.icon)}>
-              <Icon name={toneIcon[tone]} />
-            </span>
-            <AriaToastContent {...mergeProps(t.body)}>
-              <Text slot="title" {...mergeProps(t.title)}>
-                {queued.content.title}
-              </Text>
-              {queued.content.description ? (
-                <Text slot="description" {...mergeProps(t.description)}>
-                  {queued.content.description}
+    <UNSAFE_PortalProvider getContainer={() => host}>
+      <AriaToastRegion
+        {...rest}
+        queue={leaving ?? queue}
+        {...mergeProps(region.region, className)}
+        style={{ ...offsetStyle(offset), ...style }}
+        inert={open ? undefined : true}
+        ref={mergedRef}
+      >
+        {({ toast: queued }) => {
+          const { tone = 'info', urgent, action } = queued.content;
+          const t = toastRecipe({ tone });
+          return (
+            <AriaToast toast={queued} {...mergeProps(t.item)}>
+              <span {...mergeProps(t.icon)}>
+                <Icon name={toneIcon[tone]} />
+              </span>
+              <AriaToastContent {...mergeProps(t.body)} role={toastRole(tone, urgent)}>
+                <Text slot="title" {...mergeProps(t.title)}>
+                  {queued.content.title}
                 </Text>
+                {queued.content.description ? (
+                  <Text slot="description" {...mergeProps(t.description)}>
+                    {queued.content.description}
+                  </Text>
+                ) : null}
+              </AriaToastContent>
+              {action ? (
+                <AriaButton
+                  {...mergeProps(t.action)}
+                  onPress={() => {
+                    action.onAction();
+                    queue.close(queued.key);
+                  }}
+                >
+                  {action.label}
+                </AriaButton>
               ) : null}
-            </AriaToastContent>
-            <AriaButton
-              {...mergeProps(t.close)}
-              aria-label={dismissLabel}
-              onPress={() => queue.close(queued.key)}
-            >
-              <Icon name="close" size="sm" />
-            </AriaButton>
-          </AriaToast>
-        );
-      }}
-    </AriaToastRegion>
+              <AriaButton
+                {...mergeProps(t.close)}
+                aria-label={dismissLabel}
+                onPress={() => queue.close(queued.key)}
+              >
+                <Icon name="close" size="sm" />
+              </AriaButton>
+            </AriaToast>
+          );
+        }}
+      </AriaToastRegion>
+    </UNSAFE_PortalProvider>
   );
 }
 

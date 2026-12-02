@@ -248,11 +248,6 @@ export const layoutContent = typestyles.recipe({
   },
 });
 
-/**
- * Fixed-width side panel for {@link layout} start/end slots, plus a `popup`
- * slot (native `<dialog>`) for responsive drawer mode. Divider borders target the content-facing
- * edge via `data-side`; negative margins collapse inner padding when seamless.
- */
 /** Breakpoints `LayoutPanel.responsive.below` accepts. */
 const responsiveBreakpoints = ['sm', 'md', 'lg'] as const;
 
@@ -280,6 +275,11 @@ const responsivePanelStyles = Object.fromEntries(
   ]),
 );
 
+/**
+ * Fixed-width side panel for {@link layout} start/end slots, plus a `popup`
+ * slot (native `<dialog>`) for responsive drawer mode. Divider borders target the content-facing
+ * edge via `data-side`; negative margins collapse inner padding when seamless.
+ */
 export const layoutPanel = typestyles.recipe({
   name: 'layout-panel',
   layer: 'components',

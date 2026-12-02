@@ -71,6 +71,7 @@ export const docsProse = typestyles.recipe({
         '& > h1 + p': {
           fontSize: t.fontSize.prose.lead.var,
           lineHeight: t.lineHeight.prose.lead.var,
+          letterSpacing: '-0.005em',
           color: t.color.text.secondary.var,
           marginBottom: t.space.lg.var,
           [belowMd]: {
@@ -90,8 +91,12 @@ export const docsProse = typestyles.recipe({
             marginTop: t.space.xxl.var,
           },
         },
+        // Display face for page and section titles (H1/H2); sub-headings switch to the body
+        // face so the display voice stays a signal, not texture.
         '& h3': {
-          letterSpacing: '-0.01em',
+          fontFamily: t.fontFamily.body.var,
+          fontWeight: 650,
+          letterSpacing: '-0.005em',
           lineHeight: t.lineHeight.prose.h3.var,
           marginTop: t.space.xl.var,
           marginBottom: t.space.xs.var,
@@ -101,6 +106,7 @@ export const docsProse = typestyles.recipe({
           marginTop: t.space.lg.var,
         },
         '& h4, & h5, & h6': {
+          fontFamily: t.fontFamily.body.var,
           lineHeight: '1.5rem',
           marginTop: t.space.lg.var,
           marginBottom: t.space.xxs.var,
@@ -152,7 +158,7 @@ export const docsProse = typestyles.recipe({
         '& a > code': {
           color: 'inherit',
         },
-        '& a[data-alert-action]': {
+        '& a.var-ui-alert__actionLink': {
           color: 'inherit',
           fontWeight: 'inherit',
           textDecoration: 'underline',
@@ -162,7 +168,7 @@ export const docsProse = typestyles.recipe({
             textDecoration: 'none',
           },
         },
-        '& pre:not([data-codeblock-pre])': {
+        '& pre:not(.var-ui-code-block__pre)': {
           fontSize: '0.8125rem',
           lineHeight: '1.375rem',
           backgroundColor: vars.preBackground.var,
@@ -180,16 +186,17 @@ export const docsProse = typestyles.recipe({
           whiteSpace: 'pre',
         },
         // Code blocks and demos sit as siblings of prose: 24px from text, 12px between a pair.
-        '& > :is([data-codeblock], [data-code-block])': {
+        '& > :is(.var-ui-code-block, [data-code-block])': {
           marginBlock: t.space.lg.var,
         },
-        '& > :is([data-codeblock], [data-code-block]) + :is([data-codeblock], [data-code-block])': {
-          marginTop: t.space.sm.var,
-        },
-        '& > :is([data-codeblock], [data-code-block]):first-child': {
+        '& > :is(.var-ui-code-block, [data-code-block]) + :is(.var-ui-code-block, [data-code-block])':
+          {
+            marginTop: t.space.sm.var,
+          },
+        '& > :is(.var-ui-code-block, [data-code-block]):first-child': {
           marginTop: 0,
         },
-        '& > :is([data-codeblock], [data-code-block]):last-child': {
+        '& > :is(.var-ui-code-block, [data-code-block]):last-child': {
           marginBottom: 0,
         },
         '& blockquote': {
@@ -296,14 +303,26 @@ export function docsArticleProse() {
   return [prose(), docsProse()] as const;
 }
 
-/** Scroll container for a wide table inside docs prose (wrap it by hand). */
+/** Scroll container for a wide table inside docs prose. */
 export const docsProseTableWrap = typestyles.recipe({
   name: 'docs-prose-table-wrap',
   layer: 'components',
   styles: () => ({
     base: {
       overflowX: 'auto',
-      marginBottom: t.space.sm.var,
+      marginBlock: `${t.space.md.var} ${t.space.lg.var}`,
+      // Edge shadows hint that the table is scrollable on narrow viewports.
+      backgroundImage: [
+        `linear-gradient(to right, ${t.color.background.app.var}, transparent)`,
+        `linear-gradient(to left, ${t.color.background.app.var}, transparent)`,
+      ].join(', '),
+      backgroundPosition: '0 0, 100% 0',
+      backgroundRepeat: 'no-repeat',
+      backgroundSize: `${t.space.md.var} 100%`,
+      backgroundAttachment: 'local, local',
+      '& table': {
+        marginBlock: 0,
+      },
     },
   }),
 });

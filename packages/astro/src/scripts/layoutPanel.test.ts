@@ -94,4 +94,16 @@ describe('LayoutPanel responsive (Astro, #190)', () => {
     toggle.click();
     expect(panel.hasAttribute('data-open')).toBe(false);
   });
+
+  it("a view-transition swap drops the outgoing panels' media-query listeners", () => {
+    const { panel } = mount('hidden');
+    initLayoutPanels();
+    expect(listeners.size).toBeGreaterThan(0);
+    document.dispatchEvent(new Event('astro:before-swap'));
+    expect(listeners.size).toBe(0);
+    // The controller is gone too, so the next page load sets the panel up again.
+    initLayoutPanels();
+    setLayoutPanelOpen(panel, true);
+    expect(panel.hasAttribute('data-open')).toBe(true);
+  });
 });

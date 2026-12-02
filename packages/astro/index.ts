@@ -101,11 +101,12 @@ export {
   initToastRegion,
   initToastRegions,
   toast,
+  type ToastAction,
   type ToastController,
   type ToastShowInput,
 } from './src/scripts/toast';
 export { createResizeHandle } from './src/scripts/resizeHandle';
-export { initCodeBlockCopy } from './src/scripts/codeBlockCopy';
+export { codeBlockCopyText, initCodeBlockCopy } from './src/scripts/codeBlockCopy';
 export { COPIED_EVENT, COPY_ERROR_EVENT, copyText, type CopyEventDetail } from './src/scripts/copy';
 export {
   applyColorModeToDocument,
@@ -129,9 +130,11 @@ export {
   flattenCommandPaletteGroups,
   groupCommandPaletteResults,
   matchCommandPaletteItem,
+  mergeCommandPaletteSearchIndex,
   moveCommandPaletteActiveIndex,
   type CommandPaletteGroup,
   type CommandPaletteItem,
+  type CommandPaletteSearchIndexEntry,
 } from './src/scripts/commandPaletteUtils';
 export { initSearchInput, initSearchInputs } from './src/scripts/searchInput';
 export {

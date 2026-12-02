@@ -62,7 +62,7 @@ Semantic color tokens compile to `light-dark()` on the theme surface, so a singl
 property responds to the active color mode. Set `color-scheme` and `data-color-mode` on a
 theme wrapper (as `DesignSystemProvider` does) or follow the same pattern in plain HTML.
 
-Override light and dark faces with `createDesignTheme({ tokens, colorMode })` — see
+Override light and dark faces with `{ light, dark }` leaves in `createDesignTheme({ tokens })` — see
 [Customize](/theming/customize). For raw CSS, set the variable on the themed ancestor;
 the compiled value already encodes both faces.
 
