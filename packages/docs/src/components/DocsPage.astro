@@ -35,6 +35,7 @@ const {
   bodyClassName,
   topNav,
   sidebarSections = null,
+  sidebarCollapseThreshold,
   searchItems = [],
   searchIndexUrl,
   brand = { heading: 'Docs', href: '/' },
@@ -53,6 +54,8 @@ const {
   bodyClassName?: string;
   topNav: readonly TopNavItemType[];
   sidebarSections?: readonly SidebarSection[] | null;
+  /** Past this many sidebar links, every group except the current one starts collapsed. @default 40 */
+  sidebarCollapseThreshold?: number;
   searchItems?: readonly DocsSearchItem[];
   /**
    * URL of a JSON array of `{ id, body }` (each page's full text), fetched when search first
@@ -157,7 +160,11 @@ const markdownGlyph =
               <slot name="brand" slot="brand" />
             ) : null}
             {sidebarSections ? (
-              <DocsSidebar sections={sidebarSections} isLinkActive={isSidebarLinkActive} />
+              <DocsSidebar
+                sections={sidebarSections}
+                isLinkActive={isSidebarLinkActive}
+                collapseThreshold={sidebarCollapseThreshold}
+              />
             ) : null}
             {hasDrawerToolsSlot ? <slot name="drawerTools" slot="tools" /> : null}
           </DocsMobileMenu>
@@ -177,7 +184,11 @@ const markdownGlyph =
               {...mergeProps(page.sidebar)}
             >
               <SideNav label="Section navigation" collapsible persistKey="var-docs-sidebar-open">
-                <DocsSidebar sections={sidebarSections} isLinkActive={isSidebarLinkActive} />
+                <DocsSidebar
+                sections={sidebarSections}
+                isLinkActive={isSidebarLinkActive}
+                collapseThreshold={sidebarCollapseThreshold}
+              />
               </SideNav>
             </LayoutPanel>
             <LayoutContent label="Main content" className={page.main.className}>
