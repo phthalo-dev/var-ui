@@ -18,9 +18,15 @@ export const switchStyles = typestyles.recipe({
     trackWidth: { ...atProperty.length, value: md.trackWidth },
     trackHeight: { ...atProperty.length, value: md.trackHeight },
     thumbSize: { ...atProperty.length, value: md.box },
+    /**
+     * The off track. A component boundary needs 3:1 against what it sits on (WCAG 1.4.11), and
+     * `border.default` reached only ~1.3:1, so the track is `text.secondary` mixed toward the
+     * surface: ≥3.2:1 on `app`, `surface` and `subtle` in both default modes, and it follows a
+     * theme's `text.secondary` (#292). The thumb (`surface`) stays ≥3:1 against it too.
+     */
     trackBackground: {
       ...atProperty.color,
-      value: t.color.border.default.var,
+      value: `color-mix(in oklch, ${t.color.text.secondary.var} 70%, ${t.color.background.surface.var})`,
     },
     thumbBackground: {
       ...atProperty.color,

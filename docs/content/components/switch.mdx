@@ -23,4 +23,6 @@ On/off control with label.
 
 ## Accessibility
 
-Built on React Aria Components where applicable.
+Built on React Aria `Switch`: a native checkbox with `role="switch"`, so the label, keyboard toggling and checked state come from the platform.
+
+The off track meets the 3:1 non-text contrast of WCAG 1.4.11 against the page and against `Surface` cards in both color modes, and the thumb meets 3:1 against the track. To restyle the off track, set the recipe variable `--var-ui-switch-trackbackground` (or `switch` → `vars.trackBackground` in a theme's `components`), and keep it at 3:1 against its background.

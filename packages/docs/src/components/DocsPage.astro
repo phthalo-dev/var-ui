@@ -36,8 +36,10 @@ const {
   topNav,
   sidebarSections = null,
   searchItems = [],
+  searchIndexUrl,
   brand = { heading: 'Docs', href: '/' },
   htmlAttributes = {},
+  searchEmptyHint,
 } = Astro.props as {
   title?: string;
   contentWidth?: 'default' | 'full';
@@ -52,7 +54,14 @@ const {
   topNav: readonly TopNavItemType[];
   sidebarSections?: readonly SidebarSection[] | null;
   searchItems?: readonly DocsSearchItem[];
+  /**
+   * URL of a JSON array of `{ id, body }` (each page's full text), fetched when search first
+   * opens and searched after titles, descriptions, keywords and headings.
+   */
+  searchIndexUrl?: string;
   brand?: DocsBrand;
+  /** Second line of the search palette's empty state. */
+  searchEmptyHint?: string;
   /** Extra attributes on `<html>` (e.g. `data-framework`). */
   htmlAttributes?: Record<string, string | undefined>;
 };
@@ -109,7 +118,7 @@ const markdownGlyph =
 <html lang="en" class={themeClassName} {...htmlAttributes}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <DocsFavicon />
     <ThemeScript themeClass={themeClassName} />
@@ -129,9 +138,11 @@ const markdownGlyph =
         slot="topNav"
         topNav={topNav}
         searchItems={searchItems}
+        searchIndexUrl={searchIndexUrl}
         brand={brand}
         currentPath={currentPath}
         mobileNav={showMobileNav}
+        searchEmptyHint={searchEmptyHint}
       >
         {hasBrandSlot ? <slot name="brand" slot="brand" /> : null}
         {hasToolsSlot ? <slot name="tools" slot="tools" /> : null}

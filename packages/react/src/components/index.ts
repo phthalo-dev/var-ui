@@ -5,7 +5,12 @@ export {
   type ButtonAsLinkProps,
   type ButtonProps,
 } from './Button';
-export { IconButton, type IconButtonProps } from './IconButton';
+export {
+  IconButton,
+  type IconButtonAsButtonProps,
+  type IconButtonAsLinkProps,
+  type IconButtonProps,
+} from './IconButton';
 export { ButtonGroup, type ButtonGroupProps } from './ButtonGroup';
 export {
   SegmentedControl,
@@ -283,6 +288,7 @@ export {
   useToast,
   type ImperativeToast,
   type Toaster,
+  type ToastAction,
   type ToastContentData,
   type ToastOffset,
   type ToastPlacement,

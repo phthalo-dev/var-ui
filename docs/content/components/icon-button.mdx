@@ -21,6 +21,14 @@ Use `size` (`xs` / `sm` / `md` / `lg` / `xl`) with the same `tone` and `appearan
 
 <Demo id="icon-button.sizes" />
 
+### Links
+
+Pass `href` to render an `<a>` instead of a `<button>`, as with `Button`: a back arrow in a top bar, an icon link to a repository. It navigates through the `RouterProvider` described in [Getting started](/docs/getting-started#routing).
+
+```tsx
+<IconButton href="/projects" icon="chevronLeft" aria-label="Back to projects" />
+```
+
 ## Props
 
 <PropsTable slug="icon-button" />

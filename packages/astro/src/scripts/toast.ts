@@ -4,11 +4,27 @@ import { svg as errorSvg } from '@var-ui/icons/glyphs/error';
 import { svg as infoSvg } from '@var-ui/icons/glyphs/info';
 import { svg as successSvg } from '@var-ui/icons/glyphs/success';
 import { svg as warningSvg } from '@var-ui/icons/glyphs/warning';
+import { followModals, toastRole } from '@var-ui/core/shared/toastHost';
+
+/** The one button a toast can carry besides dismiss, e.g. Undo. */
+export type ToastAction = {
+  /** Button text. */
+  label: string;
+  /** Runs on click; the toast is dismissed right after. */
+  onAction: () => void;
+};
 
 export type ToastShowInput = {
   title: string;
   description?: string;
   tone?: Tone;
+  /** An action button (Undo, Retry) shown before dismiss. */
+  action?: ToastAction;
+  /**
+   * Announce assertively (`role="alert"`) instead of politely (`role="status"`).
+   * @default true for `tone: 'danger'`, false otherwise
+   */
+  urgent?: boolean;
   /** Auto-dismiss delay in ms. Pass `0` to disable. @default 4000 */
   durationMs?: number;
 };
@@ -25,10 +41,15 @@ type ToastEntry = {
   id: string;
   el: HTMLElement;
   timer?: ReturnType<typeof setTimeout>;
+  /** Auto-dismiss delay still to run (0: never). */
+  remaining: number;
+  /** When the running timer started. */
+  started: number;
 };
 
 const ROOT_SELECTOR = '[data-var-ui-toast-region]';
 const INITIALIZED_ATTR = 'data-var-ui-toast-region-initialized';
+const URGENT_ATTR = 'data-var-ui-toast-urgent';
 const DEFAULT_DURATION = 4000;
 
 const toneIcon: Record<Tone, string> = {
@@ -58,27 +79,14 @@ const isOpen = (el: HTMLElement): boolean => {
   }
 };
 
-// Toast regions are `popover="manual"` and the top layer stacks by insertion order, so a modal
-// <dialog> opened after a region would cover it. One shared observer re-promotes every showing
-// region (`hidePopover(); showPopover()`) when a dialog's `open` attribute is set. The toasts
-// end up above the modal but inert while it is open (a platform limit).
-const regions = new Set<HTMLElement>();
-let observer: MutationObserver | null = null;
-
-function watchDialogs(): void {
-  if (observer || typeof MutationObserver === 'undefined') return;
-  observer = new MutationObserver((records) => {
-    if (!records.some((r) => r.target instanceof HTMLDialogElement && r.target.open)) return;
-    regions.forEach((region) => {
-      if (!region.isConnected) {
-        regions.delete(region);
-      } else if (isOpen(region)) {
-        region.hidePopover();
-        region.showPopover();
-      }
-    });
-  });
-  observer.observe(document, { subtree: true, attributes: true, attributeFilter: ['open'] });
+// Toast regions are `popover="manual"`, and a modal <dialog> makes everything outside it inert.
+// `followModals` moves each region into the topmost open modal dialog (and back to <body>), so
+// its toasts stay usable; moving hides the popover, so it is shown again. A dialog opening without
+// a move re-promotes the region (`hidePopover(); showPopover()`) above it in the top layer.
+function onRegionMove(root: HTMLElement): void {
+  const count = root.childElementCount;
+  if (isOpen(root)) root.hidePopover();
+  if (count > 0 && !root.inert) root.showPopover();
 }
 
 /**
@@ -154,7 +162,8 @@ function createToastElement(
   const item = document.createElement('div');
   item.className = 'var-ui-toast__item';
   applyDataTone(item, tone, appearance);
-  item.setAttribute('role', 'status');
+  item.setAttribute('role', toastRole(tone, content.urgent));
+  if (content.urgent !== undefined) item.setAttribute(URGENT_ATTR, String(content.urgent));
   item.setAttribute('data-var-ui-toast-id', id);
 
   const icon = document.createElement('span');
@@ -190,7 +199,21 @@ function createToastElement(
   close.innerHTML = closeSvg;
   close.addEventListener('click', () => onDismiss(id));
 
-  item.append(icon, body, close);
+  item.append(icon, body);
+  if (content.action) {
+    const { label, onAction } = content.action;
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'var-ui-toast__action';
+    applyDataTone(action, tone, appearance);
+    action.textContent = label;
+    action.addEventListener('click', () => {
+      onAction();
+      onDismiss(id);
+    });
+    item.append(action);
+  }
+  item.append(close);
   return item;
 }
 
@@ -202,6 +225,12 @@ function updateToastElement(el: HTMLElement, patch: Partial<ToastShowInput>): vo
   el.querySelectorAll<HTMLElement>('[data-tone]').forEach((node) => {
     if (node !== el) applyDataTone(node, tone, appearance);
   });
+
+  if (patch.urgent !== undefined) el.setAttribute(URGENT_ATTR, String(patch.urgent));
+  if (patch.tone !== undefined || patch.urgent !== undefined) {
+    const urgent = el.getAttribute(URGENT_ATTR);
+    el.setAttribute('role', toastRole(tone, urgent === null ? undefined : urgent === 'true'));
+  }
 
   if (patch.tone) {
     const icon = el.querySelector<HTMLElement>('.var-ui-toast__icon');
@@ -236,9 +265,58 @@ function createToastController(root: HTMLElement): ToastController {
   const maxVisible = Number(root.dataset.varUiMaxVisible ?? 3);
   const queue: ToastEntry[] = [];
 
+  // Timers pause while the pointer is over the region or focus is inside it, so there is time to
+  // read a toast or reach its action.
+  let hovered = false;
+  let focused = false;
+  const paused = () => hovered || focused;
+
+  /** (Re)starts `entry`'s auto-dismiss with `ms` left; `0` never dismisses. */
+  function arm(entry: ToastEntry, ms: number): void {
+    clearTimeout(entry.timer);
+    entry.timer = undefined;
+    entry.remaining = ms;
+    if (ms === 0 || paused()) return;
+    entry.started = Date.now();
+    entry.timer = setTimeout(() => dismiss(entry.id), ms);
+  }
+
+  function syncTimers(): void {
+    queue.forEach((entry) => {
+      if (paused() && entry.timer) {
+        clearTimeout(entry.timer);
+        entry.timer = undefined;
+        entry.remaining = Math.max(1, entry.remaining - (Date.now() - entry.started));
+      } else if (!paused() && !entry.timer && entry.remaining > 0) {
+        arm(entry, entry.remaining);
+      }
+    });
+  }
+
+  root.addEventListener('pointerenter', () => {
+    hovered = true;
+    syncTimers();
+  });
+  root.addEventListener('pointerleave', () => {
+    hovered = false;
+    syncTimers();
+  });
+  root.addEventListener('focusin', () => {
+    focused = true;
+    syncTimers();
+  });
+  root.addEventListener('focusout', (event) => {
+    if (event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) return;
+    focused = false;
+    syncTimers();
+  });
+
   function render(): void {
     const visible = queue.slice(0, maxVisible);
     if (visible.length === 0) {
+      // Nothing left to hover or focus (removed nodes fire no leave/blur).
+      hovered = false;
+      focused = false;
       // Hide first so the exit transition starts, then drop the old toasts once it is done.
       syncPopover(root, 0);
       finishExit(root);
@@ -253,18 +331,15 @@ function createToastController(root: HTMLElement): ToastController {
     const index = queue.findIndex((entry) => entry.id === id);
     if (index === -1) return;
     const [removed] = queue.splice(index, 1);
-    if (removed.timer) clearTimeout(removed.timer);
+    clearTimeout(removed.timer);
     render();
   }
 
   function show(content: ToastShowInput): string {
     const id = createId();
     const el = createToastElement(id, content, dismiss);
-    const entry: ToastEntry = { id, el };
-    const durationMs = content.durationMs ?? DEFAULT_DURATION;
-    if (durationMs !== 0) {
-      entry.timer = setTimeout(() => dismiss(id), durationMs);
-    }
+    const entry: ToastEntry = { id, el, remaining: 0, started: 0 };
+    arm(entry, content.durationMs ?? DEFAULT_DURATION);
     queue.unshift(entry);
     render();
     return id;
@@ -274,21 +349,12 @@ function createToastController(root: HTMLElement): ToastController {
     const entry = queue.find((item) => item.id === id);
     if (!entry) return false;
     updateToastElement(entry.el, patch);
-    if (patch.durationMs !== undefined) {
-      if (entry.timer) clearTimeout(entry.timer);
-      if (patch.durationMs !== 0) {
-        entry.timer = setTimeout(() => dismiss(id), patch.durationMs);
-      } else {
-        entry.timer = undefined;
-      }
-    }
+    if (patch.durationMs !== undefined) arm(entry, patch.durationMs);
     return true;
   }
 
   function dismissAll(): void {
-    queue.splice(0).forEach((entry) => {
-      if (entry.timer) clearTimeout(entry.timer);
-    });
+    queue.splice(0).forEach((entry) => clearTimeout(entry.timer));
     render();
   }
 
@@ -309,8 +375,7 @@ export function initToastRegion(root: HTMLElement): ToastController {
   root.setAttribute(INITIALIZED_ATTR, '');
   if (hasPopover(root)) {
     if (!root.hasAttribute('popover')) root.setAttribute('popover', 'manual');
-    regions.add(root);
-    watchDialogs();
+    followModals(root, () => onRegionMove(root));
   }
   const controller = createToastController(root);
   controllers.set(root, controller);
