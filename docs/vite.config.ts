@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite-plus';
+import { configDefaults } from 'vite-plus/test/config';
 import { sourceConditions } from '../source-conditions';
 
 const docsRoot = fileURLToPath(new URL('.', import.meta.url));
@@ -42,6 +43,9 @@ export default defineConfig({
     clearMocks: false,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // `e2e/*.spec.ts` are Playwright tests (playwright.config.ts, the test:e2e script), not
+    // Vitest's.
+    exclude: [...configDefaults.exclude, 'e2e/**'],
   },
   // Workspace packages load from source, via their exports' `@var-ui/source` condition.
   ...sourceConditions,
