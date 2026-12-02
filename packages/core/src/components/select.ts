@@ -3,7 +3,12 @@ import { designTokens as t } from '../tokens';
 import { focusRing } from '../internal/focusRing';
 import { border } from '../internal/border';
 import { controlSizeVariants, controlSurfaceSize } from '../internal/controlSize';
-import { fieldChrome, dropdownPopoverChrome, dropdownSelectedCheck } from '../internal/fieldChrome';
+import {
+  dropdownPopoverChrome,
+  dropdownSelectedCheck,
+  fieldChrome,
+  fieldMinWidth,
+} from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
 import { atProperty, type RecipeVariants } from 'typestyles';
 
@@ -91,7 +96,7 @@ export const select = typestyles.recipe({
       base: {
         root: {
           ...chrome.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         label: chrome.label,
         description: chrome.description,

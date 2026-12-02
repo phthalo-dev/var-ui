@@ -1,7 +1,7 @@
 import { atProperty } from 'typestyles';
 import { typestyles } from '../runtime';
 import { designTokens as t } from '../tokens';
-import { fieldChrome } from '../internal/fieldChrome';
+import { fieldChrome, fieldMinWidth } from '../internal/fieldChrome';
 
 /**
  * Standalone field chrome for custom inputs that aren't one of the built-in
@@ -45,7 +45,7 @@ export const field = typestyles.recipe({
         ...chrome,
         root: {
           ...chrome.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
       },
     };
