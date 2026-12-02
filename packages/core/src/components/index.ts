@@ -5,6 +5,7 @@ export * from './aspectRatio';
 export * from './avatar';
 export * from './badge';
 export * from './banner';
+export * from './bleed';
 export * from './breadcrumbs';
 export * from './breakpoints';
 export * from './button';
