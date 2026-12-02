@@ -2,6 +2,8 @@ import { formatComponent, listComponents, unknownComponentMessage } from './comm
 import { formatGuide, listGuides, unknownGuideMessage } from './commands/docs';
 import { initAgentsDocs } from './commands/init';
 import { formatSearchHits } from './commands/search';
+import { catalogTokens, filterTokens, formatTokens, noTokensMessage } from './commands/tokens';
+import { findInstalledReactVersion, staleCatalogWarning } from './catalog-freshness';
 import { loadCatalog } from './load-catalog';
 import { findComponent, findGuide } from './lookup';
 import { parseCliArgs } from './parse-args';
@@ -26,10 +28,12 @@ Commands:
   component [name]     Look up a component or list all
   search <query>       Ranked search across components and guides
   docs [id]            Look up a guide or list all
+  tokens [query]       List design tokens and their CSS variables
 
 Options:
   --json               Print JSON
   --list, -l           List all components or guides
+  --all-props          Include inherited HTML/ARIA/DOM props in the table
 `;
 
 export function runCli(argv: string[], io: CliIo, options?: RunCliOptions): void {
@@ -51,6 +55,17 @@ export function runCli(argv: string[], io: CliIo, options?: RunCliOptions): void
 
     const catalog = options?.catalog ?? loadCatalog();
 
+    // The bundled docs catalog can lag the installed @var-ui/react (#129); say
+    // so on stderr rather than serving stale docs silently. stdout stays clean
+    // for --json consumers.
+    const warning = staleCatalogWarning(
+      catalog,
+      findInstalledReactVersion(options?.cwd ?? process.cwd()),
+    );
+    if (warning) {
+      io.stderr.write(`${warning}\n`);
+    }
+
     if (parsed.command === 'component') {
       if (parsed.list) {
         io.stdout.write(listComponents(catalog));
@@ -64,7 +79,7 @@ export function runCli(argv: string[], io: CliIo, options?: RunCliOptions): void
         io.exit(1);
         return;
       }
-      io.stdout.write(formatComponent(record, parsed.json));
+      io.stdout.write(formatComponent(record, { json: parsed.json, allProps: parsed.allProps }));
       io.exit(0);
       return;
     }
@@ -83,6 +98,18 @@ export function runCli(argv: string[], io: CliIo, options?: RunCliOptions): void
         return;
       }
       io.stdout.write(formatGuide(record, parsed.json));
+      io.exit(0);
+      return;
+    }
+
+    if (parsed.command === 'tokens') {
+      const tokens = filterTokens(catalogTokens(catalog), parsed.query);
+      if (tokens.length === 0) {
+        io.stderr.write(noTokensMessage(parsed.query ?? ''));
+        io.exit(1);
+        return;
+      }
+      io.stdout.write(formatTokens(tokens, parsed.json));
       io.exit(0);
       return;
     }

@@ -1,21 +1,28 @@
+import { commandMetaSnippet } from '@var-ui/core/shared/commandSearch';
+import { isCoarsePointer } from '@var-ui/core/shared/pointer';
+import { findTextMatch } from '@var-ui/core/shared/textMatch';
 import {
   filterCommandPaletteItems,
   flattenCommandPaletteGroups,
   groupCommandPaletteResults,
+  mergeCommandPaletteSearchIndex,
   moveCommandPaletteActiveIndex,
-  type CommandPaletteItem,
+  readRecentCommandPaletteIds,
+  rememberCommandPaletteId,
+  type CommandPaletteClientItem,
+  type CommandPaletteGroup,
 } from './commandPaletteUtils';
 import { bindBackdropDismiss } from './backdropDismiss';
 
 const ROOT_SELECTOR = '[data-var-ui-command-palette-root]';
 const INITIALIZED_ATTR = 'data-var-ui-command-palette-initialized';
 
-function parseItems(root: HTMLElement): CommandPaletteItem[] {
+function parseItems(root: HTMLElement): CommandPaletteClientItem[] {
   const script = root.querySelector<HTMLScriptElement>('script[data-var-ui-command-palette-items]');
   if (!script?.textContent) return [];
   try {
     const parsed: unknown = JSON.parse(script.textContent);
-    return Array.isArray(parsed) ? (parsed as CommandPaletteItem[]) : [];
+    return Array.isArray(parsed) ? (parsed as CommandPaletteClientItem[]) : [];
   } catch {
     return [];
   }
@@ -31,6 +38,20 @@ function escapeHtml(value: string): string {
 
 function escapeAttr(value: string): string {
   return escapeHtml(value).replaceAll("'", '&#39;');
+}
+
+/** Escaped `text` with the first match of `query` wrapped in `<mark class>`. */
+export function highlightCommandPaletteText(
+  text: string,
+  query: string,
+  markClass: string,
+): string {
+  const match = findTextMatch(text, query);
+  if (!match) return escapeHtml(text);
+  const [start, end] = match;
+  return `${escapeHtml(text.slice(0, start))}<mark class="${markClass}">${escapeHtml(
+    text.slice(start, end),
+  )}</mark>${escapeHtml(text.slice(end))}`;
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -73,21 +94,58 @@ export function initCommandPalette(root: HTMLElement): () => void {
 
   const index = parseItems(root);
   let activeIndex = -1;
-  let flatItems: CommandPaletteItem[] = [];
+  let flatItems: CommandPaletteClientItem[] = [];
 
-  const resultLinkClass = root.dataset.classResultLink ?? 'var-ui-command-palette__resultLink';
+  const resultLinkClass = root.dataset.varUiClassResultLink ?? 'var-ui-command-palette__resultLink';
   const resultLinkActiveClass =
-    root.dataset.classResultLinkActive ?? 'var-ui-command-palette__resultLinkActive';
-  const resultBodyClass = root.dataset.classResultBody ?? 'var-ui-command-palette__resultBody';
-  const resultTitleClass = root.dataset.classResultTitle ?? 'var-ui-command-palette__resultTitle';
-  const resultMetaClass = root.dataset.classResultMeta ?? 'var-ui-command-palette__resultMeta';
-  const emptyClass = root.dataset.classEmpty ?? 'var-ui-command-palette__empty';
-  const groupClass = root.dataset.classGroup ?? 'var-ui-command-palette__group';
-  const groupLabelClass = root.dataset.classGroupLabel ?? 'var-ui-command-palette__groupLabel';
-  const paletteId = root.id || root.dataset.commandPaletteId || '';
+    root.dataset.varUiClassResultLinkActive ?? 'var-ui-command-palette__resultLinkActive';
+  const resultBodyClass = root.dataset.varUiClassResultBody ?? 'var-ui-command-palette__resultBody';
+  const resultTitleClass =
+    root.dataset.varUiClassResultTitle ?? 'var-ui-command-palette__resultTitle';
+  const resultMetaClass = root.dataset.varUiClassResultMeta ?? 'var-ui-command-palette__resultMeta';
+  const emptyClass = root.dataset.varUiClassEmpty ?? 'var-ui-command-palette__empty';
+  const emptyIconClass = root.dataset.varUiClassEmptyIcon ?? 'var-ui-command-palette__emptyIcon';
+  const emptyTitleClass = root.dataset.varUiClassEmptyTitle ?? 'var-ui-command-palette__emptyTitle';
+  const emptyHintClass = root.dataset.varUiClassEmptyHint ?? 'var-ui-command-palette__emptyHint';
+  const emptyHint = root.dataset.varUiEmptyHint || '';
+  const frame = results.parentElement;
+  const searchIconSvg =
+    root.querySelector('[data-var-ui-command-palette-input-icon]')?.innerHTML ?? '';
+  const resultIconClass = root.dataset.varUiClassResultIcon ?? 'var-ui-command-palette__resultIcon';
+  const markClass = root.dataset.varUiClassMark ?? 'var-ui-command-palette__mark';
+  const highlight = root.dataset.varUiHighlightMatches !== 'false';
+  const recentKey = root.dataset.varUiRecentKey || '';
+  const recentLabel = root.dataset.varUiRecentLabel || 'Recent';
+  const emptyLabel = root.dataset.varUiEmptyLabel || 'No results';
+  const groupClass = root.dataset.varUiClassGroup ?? 'var-ui-command-palette__group';
+  const groupHeadingClass =
+    root.dataset.varUiClassGroupHeading ?? 'var-ui-command-palette__groupHeading';
+  const paletteId = root.id || root.dataset.varUiCommandPaletteId || '';
+
+  const searchIndexUrl = root.dataset.varUiSearchIndexUrl || '';
+  let searchIndexRequested = false;
+
+  /** Fetch the full-text index once, on first open, and re-run the current query with it. */
+  function loadSearchIndex(): void {
+    if (!searchIndexUrl || searchIndexRequested || typeof fetch !== 'function') return;
+    searchIndexRequested = true;
+    root.setAttribute('data-var-ui-search-index', 'loading');
+    fetch(searchIndexUrl)
+      .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+      .then((entries: unknown) => {
+        mergeCommandPaletteSearchIndex(index, entries);
+        root.setAttribute('data-var-ui-search-index', 'loaded');
+        if (dialog.open && input.value.trim()) render(input.value);
+      })
+      .catch(() => {
+        // Search keeps working on the inline fields; a later open does not retry.
+        root.setAttribute('data-var-ui-search-index', 'error');
+      });
+  }
 
   function setOpen(open: boolean): void {
     if (open) {
+      loadSearchIndex();
       if (!dialog.open) dialog.showModal();
       input.value = '';
       render('');
@@ -103,20 +161,49 @@ export function initCommandPalette(root: HTMLElement): () => void {
     input.setAttribute('aria-expanded', String(open));
     if (!paletteId) return;
     document
-      .querySelectorAll(`[data-command-palette="${paletteId}"] [data-var-ui-search-input-trigger]`)
+      .querySelectorAll(
+        `[data-var-ui-command-palette="${paletteId}"] [data-var-ui-search-input-trigger]`,
+      )
       .forEach((trigger) => trigger.setAttribute('aria-expanded', String(open)));
+  }
+
+  function recentGroup(query: string): CommandPaletteGroup<CommandPaletteClientItem>[] {
+    if (!recentKey || query.trim() !== '') return [];
+    const recent = readRecentCommandPaletteIds(recentKey)
+      .map((id) => index.find((item) => item.id === id))
+      .filter((item): item is CommandPaletteClientItem => item !== undefined);
+    // Out of their own section, titles can be ambiguous ("Overview"): the subtitle names it.
+    const withSection = recent.map((item) =>
+      item.group ? { ...item, meta: [item.group, item.meta].filter(Boolean).join(' · ') } : item,
+    );
+    return recent.length > 0 ? [{ id: 'recent', label: recentLabel, items: withSection }] : [];
   }
 
   function render(query: string): void {
     const filtered = filterCommandPaletteItems(index, query);
-    const groups = groupCommandPaletteResults(filtered);
+    const groups = [...recentGroup(query), ...groupCommandPaletteResults(filtered)];
     flatItems = flattenCommandPaletteGroups(groups);
-    activeIndex = flatItems.length > 0 ? 0 : -1;
+    // The top hit is active so Enter opens it. With no query on a touch-first device there is no
+    // Enter key to aim, and a pre-highlighted row reads as already chosen.
+    const preselect = query.trim() !== '' || !isCoarsePointer();
+    activeIndex = flatItems.length > 0 && preselect ? 0 : -1;
 
-    if (groups.length === 0 || flatItems.length === 0) {
-      results.innerHTML = `<p class="${emptyClass}" data-var-ui-command-palette-empty>No results</p>`;
+    const empty = groups.length === 0 || flatItems.length === 0;
+    frame?.toggleAttribute('data-empty', empty);
+    if (empty) {
+      const trimmed = query.trim();
+      const title = trimmed ? `${emptyLabel} for “${trimmed}”` : emptyLabel;
+      const icon = searchIconSvg
+        ? `<span class="${emptyIconClass}" aria-hidden="true">${searchIconSvg}</span>`
+        : '';
+      const hint = emptyHint ? `<p class="${emptyHintClass}">${escapeHtml(emptyHint)}</p>` : '';
+      results.innerHTML = `<div class="${emptyClass}" role="status" data-var-ui-command-palette-empty>${icon}<p class="${emptyTitleClass}">${escapeHtml(title)}</p>${hint}</div>`;
+      syncActive();
       return;
     }
+
+    const text = (value: string) =>
+      highlight ? highlightCommandPaletteText(value, query, markClass) : escapeHtml(value);
 
     let flatIdx = 0;
     results.innerHTML = groups
@@ -125,17 +212,24 @@ export function initCommandPalette(root: HTMLElement): () => void {
           .map((item) => {
             const optionIndex = flatIdx++;
             const active = optionIndex === activeIndex ? ` ${resultLinkActiveClass}` : '';
-            const meta = item.meta
-              ? `<span class="${resultMetaClass}">${escapeHtml(item.meta)}</span>`
+            const icon = item.iconSvg
+              ? `<span class="${resultIconClass}" aria-hidden="true">${item.iconSvg}</span>`
               : '';
+            // A description-only match shows the snippet around it, not a truncated start.
+            const metaText = commandMetaSnippet(item, query);
+            const meta = metaText
+              ? `<span class="${resultMetaClass}">${text(metaText)}</span>`
+              : '';
+            const href = escapeAttr(item.href ?? item.id);
             return `<a
                 class="${resultLinkClass}${active}"
-                href="${escapeAttr(item.id)}"
+                href="${href}"
                 role="option"
                 data-var-ui-command-palette-item
-                data-index="${optionIndex}"
+                data-var-ui-item-id="${escapeAttr(item.id)}"
+                data-var-ui-index="${optionIndex}"
                 id="var-ui-command-palette-option-${paletteId || 'default'}-${optionIndex}"
-              ><span class="${resultBodyClass}"><span class="${resultTitleClass}">${escapeHtml(item.title)}</span>${meta}</span></a>`;
+              >${icon}<span class="${resultBodyClass}"><span class="${resultTitleClass}">${text(item.title)}</span>${meta}</span></a>`;
           })
           .join('');
 
@@ -143,10 +237,11 @@ export function initCommandPalette(root: HTMLElement): () => void {
           return `<div class="${groupClass}" data-group="${escapeAttr(group.id)}">${itemsHtml}</div>`;
         }
 
-        return `<section class="${groupClass}" data-group="${escapeAttr(group.id)}">
-            <h2 class="${groupLabelClass}">${escapeHtml(group.label)}</h2>
+        // The heading is presentational: the group's `aria-label` names it for the listbox.
+        return `<div class="${groupClass}" data-group="${escapeAttr(group.id)}">
+            <div class="${groupHeadingClass}" role="presentation" aria-hidden="true">${escapeHtml(group.label)}</div>
             <div role="group" aria-label="${escapeAttr(group.label)}">${itemsHtml}</div>
-          </section>`;
+          </div>`;
       })
       .join('');
 
@@ -155,18 +250,23 @@ export function initCommandPalette(root: HTMLElement): () => void {
 
   function syncActive(): void {
     results.querySelectorAll<HTMLElement>('[data-var-ui-command-palette-item]').forEach((el) => {
-      const idx = Number(el.dataset.index);
+      const idx = Number(el.dataset.varUiIndex);
       const isActive = idx === activeIndex;
       el.classList.toggle(resultLinkActiveClass, isActive);
       el.setAttribute('aria-selected', isActive ? 'true' : 'false');
     });
-    input.setAttribute(
-      'aria-activedescendant',
-      activeIndex >= 0
-        ? `var-ui-command-palette-option-${paletteId || 'default'}-${activeIndex}`
-        : '',
-    );
-    results.querySelector(`[data-index="${activeIndex}"]`)?.scrollIntoView?.({ block: 'nearest' });
+    // No option (e.g. "No results"): drop the reference instead of pointing at a removed node.
+    if (activeIndex >= 0) {
+      input.setAttribute(
+        'aria-activedescendant',
+        `var-ui-command-palette-option-${paletteId || 'default'}-${activeIndex}`,
+      );
+    } else {
+      input.removeAttribute('aria-activedescendant');
+    }
+    results
+      .querySelector(`[data-var-ui-index="${activeIndex}"]`)
+      ?.scrollIntoView?.({ block: 'nearest' });
   }
 
   function activate(direction: 'up' | 'down'): void {
@@ -175,7 +275,7 @@ export function initCommandPalette(root: HTMLElement): () => void {
   }
 
   function selectActive(): void {
-    const link = results.querySelector<HTMLAnchorElement>(`[data-index="${activeIndex}"]`);
+    const link = results.querySelector<HTMLAnchorElement>(`[data-var-ui-index="${activeIndex}"]`);
     if (!link) return;
     setOpen(false);
     link.click();
@@ -192,6 +292,19 @@ export function initCommandPalette(root: HTMLElement): () => void {
 
   controllers.set(root, controller);
 
+  // Remember chosen results (Enter clicks the link too) for the "Recent" group, and close the
+  // palette: with view transitions it can sit in a persisted element (`transition:persist`), so
+  // navigating does not unload it. A modifier click opens a new tab or window: stay open.
+  results.addEventListener('click', (event) => {
+    const link = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      '[data-var-ui-command-palette-item]',
+    );
+    if (!link) return;
+    const id = link.dataset.varUiItemId;
+    if (recentKey && id) rememberCommandPaletteId(recentKey, id);
+    if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) setOpen(false);
+  });
+
   dialog.addEventListener('close', () => {
     activeIndex = -1;
     flatItems = [];
@@ -199,6 +312,10 @@ export function initCommandPalette(root: HTMLElement): () => void {
   });
 
   const unbindBackdrop = bindBackdropDismiss(dialog, () => setOpen(false));
+
+  root.querySelector('[data-var-ui-command-palette-cancel]')?.addEventListener('click', () => {
+    setOpen(false);
+  });
 
   input.addEventListener('input', () => {
     render(input.value);
@@ -225,13 +342,13 @@ export function initCommandPalette(root: HTMLElement): () => void {
       '[data-var-ui-command-palette-item]',
     );
     if (!target || !results.contains(target)) return;
-    const idx = Number(target.dataset.index);
+    const idx = Number(target.dataset.varUiIndex);
     if (!Number.isFinite(idx) || idx === activeIndex) return;
     activeIndex = idx;
     syncActive();
   });
 
-  const hotkey = root.dataset.hotkey !== 'false';
+  const hotkey = root.dataset.varUiHotkey !== 'false';
   if (hotkey) {
     const handleHotkey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {

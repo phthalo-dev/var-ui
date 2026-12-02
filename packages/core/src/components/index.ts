@@ -18,6 +18,7 @@ export * from './checkbox';
 export * from './chip';
 export * from './chipGroup';
 export * from './codeBlock';
+export * from './codeBlockMarkup';
 export * from './collapsible';
 export * from './colorField';
 export * from './colorPicker';
@@ -62,11 +63,12 @@ export * from './pinInput';
 export * from './popover';
 export * from './progressBar';
 export * from './progressCircle';
-export * from './proseContent';
+export * from './prose';
 export * from './radio';
 export * from './rating';
 export * from './resizeHandle';
 export * from './scrollArea';
+export * from './scrollFade';
 export * from './searchInput';
 export * from './section';
 export * from './segmentedControl';
@@ -79,6 +81,7 @@ export * from './splitter';
 export * from './stack';
 export * from './styleVars';
 export * from './statusDot';
+export * from './stage';
 export * from './steps';
 export * from './surface';
 export * from './switch';
@@ -100,6 +103,7 @@ export * from './tooltip';
 export * from './topNav';
 export * from './tree';
 export * from './typography';
+export * from './unstyledButton';
 export * from './visuallyHidden';
 
 /** Public types. The modules also export recipe-authoring helpers that stay off this barrel. */
@@ -110,7 +114,7 @@ export type {
   SurfaceAppearance,
 } from '../shared/semanticTone';
 export {
-  placement,
+  toastPlacement,
   type ControlSize,
   type Density,
   type FillAppearance,

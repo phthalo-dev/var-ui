@@ -1,20 +1,32 @@
 import type { ComponentPropsWithoutRef, JSX, Ref } from 'react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { codeBlock } from '@var-ui/core/components/codeBlock';
+import { codeBlockMarkup, type CodeBlockAttributes } from '@var-ui/core/components/codeBlockMarkup';
 import type { CodeBlockVariantProps } from '@var-ui/core';
+import { recipeVars, styleVars } from '@var-ui/core/components/styleVars';
+import { useCopy } from '../hooks/useCopy';
 import { Icon } from '../icons';
-import { combine, cx, mergeProps } from 'typestyles';
+import { mergeProps } from 'typestyles';
 
 export type { CodeBlockVariant } from '@var-ui/core';
 
-type FeedbackTone = 'success' | 'error' | null;
+const codeBlockVars = recipeVars(codeBlock);
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+const COPY_ICONS = { idle: 'copy', copied: 'check', error: 'error' } as const;
+
+type DiffLineTone = 'added' | 'deleted' | 'hunk';
+
+/** Unified-diff line classification for `variant="diff"` line painting. */
+function classifyDiffLine(line: string): DiffLineTone | undefined {
+  if (line.startsWith('@@')) return 'hunk';
+  if (line.startsWith('+') && !line.startsWith('+++')) return 'added';
+  if (line.startsWith('-') && !line.startsWith('---')) return 'deleted';
+  return undefined;
+}
+
+/** `codeBlockMarkup` attributes as React props (`class` is `className`). */
+function reactProps({ class: className, ...rest }: CodeBlockAttributes): Record<string, unknown> {
+  return { className, ...rest };
 }
 
 export type CodeBlockProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> &
@@ -39,16 +51,18 @@ export type CodeBlockProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> &
     showLineNumbers?: boolean;
     /** 1-based line numbers to highlight. */
     highlightedLines?: number[];
-    /** Accessible label for the copy button. @default Copy code */
+    /** Scroll cap for the code body — any CSS length (`maxLines`-style scrolling). */
+    maxHeight?: string;
+    /** Copy button's accessible name before a copy. Same prop as `CopyButton`. @default Copy code */
     copyLabel?: string;
-    /** Feedback text after a successful copy. @default Copied */
+    /** Name after a successful copy, also announced to screen readers. @default Copied */
     copiedLabel?: string;
-    /** Feedback text when clipboard write fails. @default Copy failed */
-    copyErrorLabel?: string;
-    /** Visible text of the copy button. @default Copy */
-    copyText?: string;
-    /** Visible text of the copy button after a failed copy. @default Error */
-    errorText?: string;
+    /** Name after a failed copy, also shown and announced beside the button. @default Copy failed */
+    errorLabel?: string;
+    /** Called with the code after a successful copy. Same as `CopyButton`'s. */
+    onCopied?: (value: string) => void;
+    /** Called when the clipboard write fails (permission denied, insecure context). */
+    onCopyError?: (error: Error, value: string) => void;
     /** Ref to the root element: a `<div>`, or a `<code>` for the `inline` variant. */
     ref?: Ref<HTMLElement>;
   };
@@ -66,121 +80,97 @@ export function CodeBlock({
   wrapLongLines = false,
   showLineNumbers = false,
   highlightedLines = [],
+  maxHeight,
   copyLabel = 'Copy code',
   copiedLabel = 'Copied',
-  copyErrorLabel = 'Copy failed',
-  copyText = 'Copy',
-  errorText = 'Error',
+  errorLabel = 'Copy failed',
+  onCopied,
+  onCopyError,
   ref,
   ...rest
 }: CodeBlockProps): JSX.Element {
   const cb = codeBlock({ variant });
 
-  const [isCopied, setIsCopied] = useState(false);
-  const [hasError, setHasError] = useState(false);
-  const [feedbackText, setFeedbackText] = useState('');
-  const [feedbackTone, setFeedbackTone] = useState<FeedbackTone>(null);
+  const { copied, error, copy } = useCopy({ onCopied, onCopyError });
+  const copyState = error ? 'error' : copied ? 'copied' : 'idle';
+  const label = { idle: copyLabel, copied: copiedLabel, error: errorLabel }[copyState];
 
   const highlightedSet = useMemo(() => new Set(highlightedLines), [highlightedLines]);
   const lines = useMemo(() => code.replace(/\n$/, '').split('\n'), [code]);
   const terminal = variant === 'terminal';
   const inline = variant === 'inline';
+  const diff = variant === 'diff';
   const useHighlightedHtml = Boolean(codeHtml || lineHtml) && !terminal;
-  const resolvedCodeClassName = cx(cb.code, highlightedCodeClassName);
-
-  const feedbackProps = combine(
-    cb.feedback,
-    cb.feedbackInline,
-    feedbackTone === 'success' && cb.feedbackSuccess,
-    feedbackTone === 'error' && cb.feedbackError,
-  );
-
-  const resetCopyState = () => {
-    setIsCopied(false);
-    setHasError(false);
-    setFeedbackText('');
-    setFeedbackTone(null);
-  };
-
-  const onCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setIsCopied(true);
-      setHasError(false);
-      // Button label already reads "Copied"; skip inline feedback when labels match.
-      setFeedbackText(copiedLabel === 'Copied' ? '' : copiedLabel);
-      setFeedbackTone(copiedLabel === 'Copied' ? null : 'success');
-    } catch {
-      setIsCopied(false);
-      setHasError(true);
-      setFeedbackText(copyErrorLabel);
-      setFeedbackTone('error');
-    }
-
-    setTimeout(resetCopyState, 1200);
-  };
 
   if (inline) {
     return (
       <code
         {...(rest as ComponentPropsWithoutRef<'code'>)}
-        {...mergeProps(cb.root, cx(cb.code, className))}
+        {...mergeProps(cb.root, cb.code.className, className)}
         ref={ref}
-        data-codeblock
       >
         {code}
       </code>
     );
   }
 
+  // Same structure as Astro and the docs Shiki transformer (#194). React drives the copy button
+  // itself, so it takes only its class from the markup, not the script hooks.
+  const m = codeBlockMarkup({ code, language, filename, variant, copyable });
   return (
     <div
       {...rest}
-      {...mergeProps(cb.root, className)}
+      {...reactProps(m.root)}
+      className={mergeProps(m.root.class, className).className}
       ref={ref as Ref<HTMLDivElement>}
-      data-codeblock
     >
-      <div {...mergeProps(cb.header)} data-codeblock-header>
-        <div {...mergeProps(cb.title)}>
-          {filename ? <span {...mergeProps(cb.filename)}>{filename}</span> : null}
-          {language ? <span {...mergeProps(cb.language)}>{language}</span> : null}
+      <div {...reactProps(m.header)}>
+        <div {...reactProps(m.title)}>
+          {m.filename ? (
+            <span {...reactProps(m.filename.attributes)}>{m.filename.text}</span>
+          ) : null}
+          {m.language ? (
+            <span {...reactProps(m.language.attributes)}>{m.language.text}</span>
+          ) : null}
         </div>
-        {copyable ? (
-          <div {...mergeProps(cb.actions)}>
+        {m.actions && m.copyButton && m.feedback ? (
+          <div {...reactProps(m.actions)}>
             <button
               type="button"
-              {...combine(
-                cb.copyButton,
-                !isCopied && !hasError && cb.copyButtonIdle,
-                isCopied && cb.copyButtonCopied,
-                hasError && cb.copyButtonError,
-              )}
-              data-copied={isCopied || undefined}
-              data-error={hasError || undefined}
-              onClick={onCopy}
-              aria-label={isCopied ? copiedLabel : copyLabel}
+              className={m.copyButton.class}
+              data-copied={copied || undefined}
+              data-error={error ? true : undefined}
+              onClick={() => void copy(code)}
+              aria-label={label}
             >
-              <Icon name={isCopied ? 'check' : 'copy'} size="sm" />
-              {isCopied ? copiedLabel : hasError ? errorText : copyText}
+              <span data-codeblock-copy-icon>
+                <Icon name={COPY_ICONS[copyState]} size="sm" />
+              </span>
             </button>
-            <span {...feedbackProps} role="status" aria-live="polite">
-              {feedbackText}
+            {/* Announces the result; the recipe shows it only for errors (success has the check). */}
+            <span
+              {...reactProps(m.feedback)}
+              data-tone={{ idle: undefined, copied: 'success', error: 'error' }[copyState]}
+            >
+              {copyState === 'idle' ? '' : label}
             </span>
           </div>
         ) : null}
       </div>
 
-      <div {...combine(cb.body, cb.bodyScrollable)} data-codeblock-body>
-        <pre {...combine(cb.pre, wrapLongLines ? cb.preWrap : cb.preScrollX)} data-codeblock-pre>
+      <div {...reactProps(m.body)} style={styleVars([[codeBlockVars.maxHeight, maxHeight]])}>
+        <pre {...reactProps(m.pre)} data-wrap={wrapLongLines || undefined}>
           {showLineNumbers ? (
-            <code {...combine(cb.code, cb.lines)}>
+            <code {...mergeProps(cb.code)} data-line-numbers={showLineNumbers || undefined}>
               {lines.map((line, index) => {
                 const lineNumber = index + 1;
                 const lineContentHtml = lineHtml?.[index];
                 return (
                   <span
                     key={lineNumber}
-                    {...combine(cb.line, highlightedSet.has(lineNumber) && cb.lineHighlighted)}
+                    {...mergeProps(cb.line)}
+                    data-highlighted={highlightedSet.has(lineNumber) || undefined}
+                    data-line-tone={diff ? classifyDiffLine(line) : undefined}
                   >
                     <span {...mergeProps(cb.lineNumber)} aria-hidden="true">
                       {lineNumber}
@@ -195,13 +185,22 @@ export function CodeBlock({
                 );
               })}
             </code>
+          ) : diff ? (
+            <code {...mergeProps(cb.code)}>
+              {lines.map((line, index) => (
+                <span key={index} {...mergeProps(cb.line)} data-line-tone={classifyDiffLine(line)}>
+                  <span {...mergeProps(cb.lineContent)}>{line || ' '}</span>
+                </span>
+              ))}
+            </code>
           ) : useHighlightedHtml ? (
             <code
-              {...mergeProps(cb.code, resolvedCodeClassName)}
+              {...mergeProps(cb.code, highlightedCodeClassName)}
               dangerouslySetInnerHTML={{ __html: codeHtml! }}
             />
           ) : (
-            <code {...mergeProps(cb.code)}>{escapeHtml(code)}</code>
+            // React escapes text itself; escaping here too showed `&lt;` instead of `<`.
+            <code {...mergeProps(cb.code)}>{code}</code>
           )}
         </pre>
       </div>

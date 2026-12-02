@@ -1,5 +1,13 @@
 import type { ComponentPropsWithRef, JSX, ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   Autocomplete,
   Header,
@@ -7,10 +15,19 @@ import {
   ListBox,
   ListBoxItem,
   ListBoxSection,
+  ListStateContext,
   TextField,
 } from 'react-aria-components';
 import type { ComponentAttrsResult } from 'typestyles';
 import { commandPalette } from '@var-ui/core/components/commandPalette';
+import {
+  commandMetaSnippet,
+  matchCommandItem,
+  rankCommandItems,
+} from '@var-ui/core/shared/commandSearch';
+import { findTextMatch } from '@var-ui/core/shared/textMatch';
+import { iconNameList } from '@var-ui/core/icons/iconNames';
+import type { IconName } from '@var-ui/core';
 import { Icon } from '../icons';
 import {
   useDialogElement,
@@ -34,13 +51,27 @@ export type CommandPaletteItem = {
   /** Extra search terms matched by the default filter but never rendered. */
   keywords?: string[];
   /**
+   * Section headings inside the item (a page's h2/h3s). Searched by the default filter below the
+   * title and description; when one is the match, it is shown as the subtitle.
+   */
+  headings?: string[];
+  /**
+   * Full text (a page body), searched by the default filter after every other field; when it is
+   * the match, the passage around it is shown as the subtitle.
+   */
+  body?: string;
+  /**
    * Section heading. Consecutive items with the same `group` render together under that heading;
    * keyboard navigation still moves through all items in order. Items without a `group` render
-   * without a heading.
+   * without a heading. While filtering, items sharing a `group` are gathered and groups are ordered
+   * by their best match.
    */
   group?: string;
-  /** Leading icon, rendered in a recipe-sized `Icon` shell. */
-  icon?: ReactNode;
+  /**
+   * Leading type icon (page, component, theme…): an icon registry name or a node, rendered in a
+   * small tile before the title.
+   */
+  icon?: IconName | Exclude<ReactNode, string>;
   /**
    * Shortcut hint shown on the trailing edge. A string renders one key cap; an array renders one
    * per entry (`['⌘', 'K']`). Display only; it does not bind the shortcut.
@@ -74,19 +105,36 @@ export type CommandPaletteProps = Omit<ComponentPropsWithRef<'dialog'>, 'childre
   closeOnAction?: boolean;
   /** Input placeholder. @default 'Search…' */
   placeholder?: string;
-  /** Message shown when no items match the query. @default 'No results' */
+  /** Message shown when no items match the query, followed by the query. @default 'No results' */
   emptyLabel?: string;
+  /** Second line of the empty state, e.g. a suggestion ("Try 'button'"). */
+  emptyHint?: string;
+  /** Label of the Cancel button shown on touch-first devices (no Escape key). @default 'Cancel' */
+  cancelLabel?: string;
   /**
    * Key combo that toggles the palette, e.g. `'mod+k'`, `'ctrl+shift+p'`, or an array of combos.
    * `mod` is ⌘ on Apple platforms and Ctrl elsewhere (either is accepted). `true` uses the default
    * and `false` disables the listener. @default 'mod+k'
    */
   hotkey?: boolean | string | string[];
-  /** Wraps the part of each title and meta that matches the query in a `<mark>`. */
+  /**
+   * Wraps the part of each title and meta that matches the query in a `<mark>`. Pass `false` to
+   * render plain text. @default true
+   */
   highlightMatches?: boolean;
   /**
-   * Overrides the default case-insensitive title/meta/keywords match. Pass `false` to skip
-   * client-side filtering, e.g. when `items` already are the (remote) results for the query.
+   * Remembers chosen items in `localStorage` under this key and lists them under a "Recent"
+   * heading while the query is empty. Omit to keep no history.
+   */
+  recentKey?: string;
+  /** Heading of the recent items group (see `recentKey`). @default 'Recent' */
+  recentLabel?: string;
+  /**
+   * Overrides the default case-insensitive title/meta/keywords match. Matches are ranked by
+   * relevance (exact title > title prefix > title word-start > title substring > keyword >
+   * description), groups by their best hit, and the top hit is active. Pass `false` to skip
+   * client-side filtering and ranking, e.g. when `items` already are the (remote) results for the
+   * query.
    */
   filter?: ((item: CommandPaletteItem, query: string) => boolean) | false;
   /** Called with the input value as it changes, and with `''` when the palette closes. */
@@ -95,53 +143,79 @@ export type CommandPaletteProps = Omit<ComponentPropsWithRef<'dialog'>, 'childre
   loading?: boolean;
   /** Message shown while `loading` and no items are listed. @default 'Loading…' */
   loadingLabel?: string;
+  /** Keyboard hints under the results (↑↓ navigate, ↵ open, esc close). @default true */
+  hints?: boolean;
 };
 
 function defaultFilter(item: CommandPaletteItem, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  if (item.title.toLowerCase().includes(q)) return true;
-  if (item.meta?.toLowerCase().includes(q)) return true;
-  if (item.keywords?.some((keyword) => keyword.toLowerCase().includes(q))) return true;
-  return false;
+  return matchCommandItem(item, query);
 }
 
 const subscribeNever = () => () => {};
 const getFalse = () => false;
 
-/**
- * Lowercases `text` and records, for every UTF-16 unit of the result, the index of the original
- * character it came from. Lowercasing can change length (`İ` → `i̇`), so offsets found in the
- * lowercase string must be mapped back before slicing the original.
- */
-function lowerWithOffsets(text: string): { lower: string; origin: number[] } {
-  let lower = '';
-  const origin: number[] = [];
-  for (let i = 0; i < text.length;) {
-    const char = String.fromCodePoint(text.codePointAt(i)!);
-    const lowered = char.toLowerCase();
-    lower += lowered;
-    for (let j = 0; j < lowered.length; j++) origin.push(i);
-    i += char.length;
-  }
-  return { lower, origin };
-}
-
 function renderHighlighted(text: string, query: string, cp: { mark: ComponentAttrsResult }) {
-  const q = query.trim().toLowerCase();
-  if (!q) return text;
-  const { lower, origin } = lowerWithOffsets(text);
-  const matchStart = lower.indexOf(q);
-  if (matchStart < 0) return text;
-  const start = origin[matchStart]!;
-  const lastOrigin = origin[matchStart + q.length - 1]!;
-  const end = lastOrigin + String.fromCodePoint(text.codePointAt(lastOrigin)!).length;
+  const match = findTextMatch(text, query);
+  if (!match) return text;
+  const [start, end] = match;
   return (
     <>
       {text.slice(0, start)}
       <mark {...mergeProps(cp.mark)}>{text.slice(start, end)}</mark>
       {text.slice(end)}
     </>
+  );
+}
+
+const RECENT_LIMIT = 5;
+const RECENT_PREFIX = 'recent:';
+
+function readRecent(key: string | undefined): string[] {
+  if (!key || typeof localStorage === 'undefined') return [];
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRecent(key: string, ids: string[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(ids));
+  } catch {
+    // Storage unavailable (private mode, quota): history is a convenience only.
+  }
+}
+
+function isIconName(value: unknown): value is IconName {
+  return typeof value === 'string' && (iconNameList as readonly string[]).includes(value);
+}
+
+/**
+ * A result row's content. Moving the pointer over it makes it the active (virtually focused) row,
+ * so keyboard and pointer share one highlight instead of painting two rows.
+ */
+function ResultRow({
+  id,
+  attrs,
+  children,
+}: {
+  id: string;
+  attrs: ReturnType<typeof mergeProps>;
+  children: ReactNode;
+}): JSX.Element {
+  const state = useContext(ListStateContext);
+  const activate = () => {
+    const manager = state?.selectionManager;
+    if (!manager || manager.focusedKey === id) return;
+    manager.setFocused(true);
+    manager.setFocusedKey(id);
+  };
+  return (
+    <span {...attrs} onPointerMove={activate}>
+      {children}
+    </span>
   );
 }
 
@@ -173,12 +247,17 @@ export function CommandPalette({
   closeOnAction = true,
   placeholder = 'Search…',
   emptyLabel = 'No results',
+  emptyHint,
+  cancelLabel = 'Cancel',
   hotkey = true,
-  highlightMatches = false,
+  highlightMatches = true,
+  recentKey,
+  recentLabel = 'Recent',
   filter = defaultFilter,
   onQueryChange,
   loading = false,
   loadingLabel = 'Loading…',
+  hints = true,
   className,
   style,
   'aria-label': ariaLabel,
@@ -229,53 +308,102 @@ export function CommandPalette({
     if (!dialog.mounted) setQuery('');
   }, [dialog.mounted, setQuery]);
 
+  // Ranked so the first item is the top hit, which the Autocomplete focuses as the user types.
   const visibleItems = useMemo(
-    () => (filter ? items.filter((item) => filter(item, query)) : items),
+    () =>
+      filter
+        ? rankCommandItems(items, query, filter === defaultFilter ? undefined : filter)
+        : items,
     [items, filter, query],
   );
 
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+  // Read on open (not during render) so server and client markup match.
+  useEffect(() => {
+    if (dialog.mounted) setRecentIds(readRecent(recentKey));
+  }, [dialog.mounted, recentKey]);
+
+  const recentItems = useMemo(() => {
+    if (!recentKey || query.trim() !== '') return [];
+    return (
+      recentIds
+        .map((id) => items.find((item) => item.id === id))
+        .filter((item): item is CommandPaletteItem => item !== undefined)
+        // Out of their own section, titles can be ambiguous ("Overview"): the subtitle names it.
+        .map((item) =>
+          item.group
+            ? { ...item, meta: [item.group, item.meta].filter(Boolean).join(' · ') }
+            : item,
+        )
+    );
+  }, [recentKey, recentIds, items, query]);
+  const empty = recentItems.length === 0 && visibleItems.length === 0;
+  const trimmedQuery = query.trim();
+
   const blocks = useMemo(() => toBlocks(visibleItems), [visibleItems]);
 
-  const renderItem = (item: CommandPaletteItem) => (
-    <ListBoxItem
-      key={item.id}
-      id={item.id}
-      textValue={item.title}
-      {...mergeProps(cp.result)}
-      onAction={() => {
-        item.onSelect?.();
-        onAction?.(item.id);
-        if (closeOnAction) root.close({ reason: 'trigger-press' });
-      }}
-    >
-      {({ isFocused }) => (
-        <span {...mergeProps(cp.resultLink, cx(isFocused && cp.resultLinkActive))}>
-          {item.icon ? (
-            <span {...mergeProps(cp.resultIcon)}>
-              <Icon>{item.icon}</Icon>
-            </span>
-          ) : null}
-          <span {...mergeProps(cp.resultBody)}>
-            <span {...mergeProps(cp.resultTitle)}>
-              {highlightMatches ? renderHighlighted(item.title, query, cp) : item.title}
-            </span>
-            {item.meta ? (
-              <span {...mergeProps(cp.resultMeta)}>
-                {highlightMatches ? renderHighlighted(item.meta, query, cp) : item.meta}
+  const remember = (id: string) => {
+    if (!recentKey) return;
+    const next = [id, ...readRecent(recentKey).filter((entry) => entry !== id)].slice(
+      0,
+      RECENT_LIMIT,
+    );
+    writeRecent(recentKey, next);
+    setRecentIds(next);
+  };
+
+  const renderItem = (item: CommandPaletteItem, keyPrefix = '') => {
+    // A description-only match shows the snippet around it, not a truncated start.
+    const meta = filter ? commandMetaSnippet(item, query) : item.meta;
+    return (
+      <ListBoxItem
+        key={keyPrefix + item.id}
+        id={keyPrefix + item.id}
+        textValue={item.title}
+        {...mergeProps(cp.result)}
+        onAction={() => {
+          remember(item.id);
+          item.onSelect?.();
+          onAction?.(item.id);
+          if (closeOnAction) root.close({ reason: 'trigger-press' });
+        }}
+      >
+        {({ isFocused }) => (
+          <ResultRow
+            id={keyPrefix + item.id}
+            attrs={mergeProps(cp.resultLink, cx(isFocused && cp.resultLinkActive))}
+          >
+            {item.icon ? (
+              <span {...mergeProps(cp.resultIcon)} aria-hidden="true">
+                {isIconName(item.icon) ? (
+                  <Icon name={item.icon} size="sm" />
+                ) : (
+                  <Icon size="sm">{item.icon}</Icon>
+                )}
               </span>
             ) : null}
-          </span>
-          {item.shortcut ? (
-            <span {...mergeProps(cp.resultShortcut)}>
-              {([] as string[]).concat(item.shortcut).map((key, index) => (
-                <Kbd key={`${index}:${key}`}>{key}</Kbd>
-              ))}
+            <span {...mergeProps(cp.resultBody)}>
+              <span {...mergeProps(cp.resultTitle)}>
+                {highlightMatches ? renderHighlighted(item.title, query, cp) : item.title}
+              </span>
+              {meta ? (
+                <span {...mergeProps(cp.resultMeta)}>
+                  {highlightMatches ? renderHighlighted(meta, query, cp) : meta}
+                </span>
+              ) : null}
             </span>
-          ) : null}
-        </span>
-      )}
-    </ListBoxItem>
-  );
+            {item.shortcut ? (
+              <span {...mergeProps(cp.resultShortcut)}>
+                {([] as string[]).concat(item.shortcut).map((key, index) => (
+                  <Kbd key={`${index}:${key}`}>{key}</Kbd>
+                ))}
+              </span>
+            ) : null}
+          </ResultRow>
+        )}
+      </ListBoxItem>
+    );
+  };
 
   return (
     <dialog
@@ -288,8 +416,9 @@ export function CommandPalette({
       {...mergeProps(cp.root, className)}
       style={style}
     >
+      {dialog.opener}
       {dialog.mounted ? (
-        <div {...mergeProps(cp.frame)}>
+        <div {...mergeProps(cp.frame)} data-empty={empty ? '' : undefined}>
           <Autocomplete inputValue={query} onInputChange={setQuery}>
             <div {...mergeProps(cp.inputRow)}>
               <span {...mergeProps(cp.inputIcon)}>
@@ -298,28 +427,67 @@ export function CommandPalette({
               <TextField aria-label={placeholder}>
                 <Input {...mergeProps(cp.input)} placeholder={placeholder} autoFocus />
               </TextField>
+              <button
+                type="button"
+                {...mergeProps(cp.cancel)}
+                onClick={(event) => root.close({ event: event.nativeEvent, reason: 'close-press' })}
+              >
+                {cancelLabel}
+              </button>
             </div>
             <ListBox
               {...mergeProps(cp.results)}
               aria-label={placeholder}
-              renderEmptyState={() => (
-                <div {...mergeProps(cp.empty)} role={loading ? 'status' : undefined}>
-                  {loading ? loadingLabel : emptyLabel}
-                </div>
-              )}
+              renderEmptyState={() =>
+                loading ? (
+                  <div {...mergeProps(cp.empty)} role="status">
+                    {loadingLabel}
+                  </div>
+                ) : (
+                  <div {...mergeProps(cp.empty)} role="status">
+                    <span {...mergeProps(cp.emptyIcon)} aria-hidden="true">
+                      <Icon name="search" />
+                    </span>
+                    <p {...mergeProps(cp.emptyTitle)}>
+                      {trimmedQuery ? `${emptyLabel} for “${trimmedQuery}”` : emptyLabel}
+                    </p>
+                    {emptyHint ? <p {...mergeProps(cp.emptyHint)}>{emptyHint}</p> : null}
+                  </div>
+                )
+              }
             >
+              {recentItems.length > 0 ? (
+                <ListBoxSection key="recent" {...mergeProps(cp.group)}>
+                  <Header {...mergeProps(cp.groupHeading)}>{recentLabel}</Header>
+                  {recentItems.map((item) => renderItem(item, RECENT_PREFIX))}
+                </ListBoxSection>
+              ) : null}
               {blocks.map((block, index) =>
                 block.group ? (
                   <ListBoxSection key={`${index}:${block.group}`} {...mergeProps(cp.group)}>
                     <Header {...mergeProps(cp.groupHeading)}>{block.group}</Header>
-                    {block.items.map(renderItem)}
+                    {block.items.map((item) => renderItem(item))}
                   </ListBoxSection>
                 ) : (
-                  block.items.map(renderItem)
+                  block.items.map((item) => renderItem(item))
                 ),
               )}
             </ListBox>
           </Autocomplete>
+          {hints ? (
+            <div {...mergeProps(cp.footer)} aria-hidden="true">
+              <span {...mergeProps(cp.footerHint)}>
+                <Kbd>↑</Kbd>
+                <Kbd>↓</Kbd> to navigate
+              </span>
+              <span {...mergeProps(cp.footerHint)}>
+                <Kbd>↵</Kbd> to open
+              </span>
+              <span {...mergeProps(cp.footerHint)}>
+                <Kbd>esc</Kbd> to close
+              </span>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </dialog>

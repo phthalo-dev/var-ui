@@ -1,10 +1,11 @@
 ---
-import { proseContent } from '@var-ui/core';
+import { docsProseTableWrap } from '@var-ui/docs/styles';
 import { PropsTable as ReactPropsTable } from './PropsTable';
 import { getAstroComponentDoc, hasAstroBinding } from '../lib/astro-component-docs';
 import { getHtmlApiDoc } from '../lib/html-api-docs';
 import { loadReactPropsDoc } from '../lib/load-react-props';
 import { mergeProps } from '../lib/mergeProps';
+import { docsPropsTable } from '@var-ui/docs/styles';
 
 type Props = {
   /** Component slug from the docs registry, e.g. `button`. */
@@ -13,7 +14,9 @@ type Props = {
 
 const { slug } = Astro.props;
 const framework = Astro.locals.framework;
-const tableWrap = mergeProps(proseContent().tableWrap);
+const tableWrap = mergeProps(docsProseTableWrap());
+const pt = docsPropsTable();
+const cleanType = (type: string) => type.replace(/\s*\|\s*undefined\b/g, '').trim();
 
 const reactDoc = framework === 'react' ? loadReactPropsDoc(slug) : null;
 const astroDoc = framework === 'astro' ? getAstroComponentDoc(slug) : null;
@@ -22,7 +25,9 @@ const astroBound = framework === 'astro' ? hasAstroBinding(slug) : false;
 ---
 
 {
-  framework === 'react' && <ReactPropsTable slug={slug} doc={reactDoc} />
+  framework === 'react' && (
+    <ReactPropsTable slug={slug} doc={reactDoc} />
+  )
 }
 
 {
@@ -36,27 +41,36 @@ const astroBound = framework === 'astro' ? hasAstroBinding(slug) : false;
       <div>
         {
           astroDoc.props.length > 0 ? (
-            <div {...tableWrap}>
-              <table>
-                <thead>
+            <div {...mergeProps(pt.root)}>
+              <table {...mergeProps(pt.table)}>
+                <colgroup>
+                  <col style="width: 26%" />
+                  <col style="width: 54%" />
+                  <col style="width: 20%" />
+                </colgroup>
+                <thead {...mergeProps(pt.head)}>
                   <tr>
-                    <th>Prop</th>
-                    <th>Type</th>
-                    <th>Default</th>
+                    <th {...mergeProps(pt.headCell)}>Prop</th>
+                    <th {...mergeProps(pt.headCell)}>Type</th>
+                    <th {...mergeProps(pt.headCell)}>Default</th>
                   </tr>
                 </thead>
                 <tbody>
                   {
                     astroDoc.props.map((prop) => (
-                      <tr>
-                        <td>
-                          <code>{prop.name}</code>
-                          {prop.required ? null : <span aria-hidden="true"> ?</span>}
+                      <tr {...mergeProps(pt.row)} id={`prop-${prop.name}`}>
+                        <td {...mergeProps(pt.cell)} data-col="name">
+                          <span {...mergeProps(pt.propName)}>
+                            {prop.name}
+                            {prop.required ? <span {...mergeProps(pt.required)}>Required</span> : null}
+                          </span>
                         </td>
-                        <td>
-                          <code>{prop.type}</code>
+                        <td {...mergeProps(pt.cell)} data-col="type">
+                          <code {...mergeProps(pt.type)}>{cleanType(prop.type)}</code>
                         </td>
-                        <td>{prop.default ? <code>{prop.default}</code> : '—'}</td>
+                        <td {...mergeProps(pt.cell)} data-col="default" data-empty={prop.default ? undefined : ''}>
+                          {prop.default ? <code {...mergeProps(pt.defaultValue)}>{prop.default}</code> : <span {...mergeProps(pt.empty)}>–</span>}
+                        </td>
                       </tr>
                     ))
                   }

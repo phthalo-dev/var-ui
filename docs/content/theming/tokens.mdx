@@ -9,6 +9,8 @@ var-ui exposes semantic tokens for color, spacing, typography, motion, and
 elevation. Components reference tokens (e.g. `t.color.tone.accent.foreground`) instead
 of hard-coded values so themes can swap palettes without touching recipes.
 
+## Using tokens
+
 Import the shared refs from core:
 
 ```ts
@@ -21,6 +23,43 @@ designTokens.fontSize.md;
 
 Default registered values live in `tokenValues` (used as the built-in `from` preset base).
 
+## Listing tokens
+
+`designTokens` is typed from the schema, so editors autocomplete every path. At runtime it has
+no enumerable keys (`Object.keys(designTokens.space)` is `[]`). To list or search tokens, use
+`listDesignTokens()`:
+
+```ts
+import { listDesignTokens } from '@var-ui/core';
+
+listDesignTokens().filter((token) => token.path.startsWith('space.'));
+// [{ path: 'space.md', cssVar: '--var-ui-space-md', ref: 'var(--var-ui-space-md)', value: '1rem' }, …]
+```
+
+Each entry has the dot `path`, the `cssVar` name, the `ref` (`var(--…)`, the same string as
+`designTokens.<path>.var`) and the default `value` (colours carry `{ light, dark }`). The
+[CSS variables](/theming/css-variables) page shows the whole list, searchable.
+
+## Spacing
+
+`designTokens.space.*`: the gap and padding scale, in rem.
+
+<TokenSpecimens group="space" />
+
+## Radius
+
+`designTokens.radius.*`: `sm` and `md` for controls, `lg` and `xl` for surfaces, `full` for pills.
+
+<TokenSpecimens group="radius" />
+
+## Type scale
+
+`designTokens.fontSize.*`: the control and UI text scale (the `display` steps are fluid).
+
+<TokenSpecimens group="fontSize" />
+
+## Theme overrides
+
 Theme overrides use two layers:
 
 - **`tokens`** on `createDesignTheme` — mode-invariant patches; the light `color`
@@ -29,12 +68,28 @@ Theme overrides use two layers:
   overrides; patch the `color` namespace for semantic tokens, compiled to `light-dark()`)
 
 Custom namespaces from `createDesignTheme({ tokens })` appear on the theme's
-`.tokens` object alongside built-in refs.
+`.tokens` object alongside built-in refs, with the same `{ name, var }` leaves:
+`theme.tokens.space.md.var` and `theme.tokens.app.heroCover.var`. The `tokens` passed to
+`components` factories have the same shape.
+
+An app that only needs a few values of its own adds a namespace on a child of the default theme
+(`extend` adds namespaces; `tokens` patches existing ones),
+with no need to rebuild the whole token tree:
+
+```ts
+import { defaultTheme } from '@var-ui/core';
+
+export const libraryTheme = defaultTheme.override({
+  name: 'library',
+  extend: { app: { heroCover: '18rem', heroTitle: 'clamp(2rem, 5vw, 3.5rem)' } },
+});
+export const appTokens = libraryTheme.tokens.app; // appTokens.heroCover.var
+```
 
 Syntax-highlighting colors live under `color.code` (`designTokens.color.code`).
 `lightSyntaxValues` / `darkSyntaxValues` are exported aliases for theme presets.
 
-### Syntax highlighting
+## Syntax highlighting
 
 var-ui defines semantic **code colors** but does not ship highlighter-specific CSS.
 Map `color.code` to your toolchain:
@@ -44,8 +99,8 @@ Map `color.code` to your toolchain:
 - **Shiki** — build a theme object from the token values at compile time
 - **Prism** — map token groups to Prism's theme format
 
-Override defaults via `createDesignTheme({ tokens: { color: { code: … } } })` or
-`colorMode.dark`. Token groups:
+Override defaults via `createDesignTheme({ tokens: { color: { code: … } } })`, with
+`{ light, dark }` leaves for mode-specific values. Token groups:
 
 | Token                             | Typical use                               |
 | --------------------------------- | ----------------------------------------- |

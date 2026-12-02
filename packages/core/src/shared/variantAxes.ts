@@ -37,8 +37,28 @@ export const density = variant.enum(['compact', 'balanced', 'spacious'], {
 
 export type Density = VariantOptions<typeof density>;
 
-/** Spacing scale axis for layout primitives (stack, grid, overflow-list). */
-export const gap = variant.enum(['none', 'xs', 'sm', 'md', 'lg', 'xl'], { default: 'md' });
+/** Spacing scale axis for layout primitives (stack, grid, overflow-list, fieldset). */
+export const gapValues = [
+  'none',
+  'xxs',
+  'xs',
+  'sm',
+  'md',
+  'lg',
+  'xl',
+  'xxl',
+  'xxxl',
+  'xxxxl',
+] as const;
+
+/**
+ * Spacing scale axis for layout primitives (stack, grid, overflow-list,
+ * fieldset). Step names map 1:1 to the `space` tokens — `md` is always
+ * `space.md`, wherever it is used (#133). Recipes whose rendered default used
+ * to be one step smaller pass a local default instead of shrinking their
+ * mapping.
+ */
+export const gap = variant.enum(gapValues, { default: 'md' });
 
 export type Gap = VariantOptions<typeof gap>;
 
@@ -60,7 +80,8 @@ export const sender = variant.enum(['user', 'assistant'], { default: 'assistant'
 
 export type Sender = VariantOptions<typeof sender>;
 
-/** Anchored overlay placement axis for `data-placement`-positioned popovers. */
-export const placement = variant.enum(['top-start', 'top-end', 'bottom-start', 'bottom-end'], {
-  default: 'bottom-end',
-});
+/** Screen edge placement for viewport-anchored regions (toasts): a corner or an edge's center. */
+export const toastPlacement = variant.enum(
+  ['top-start', 'top-center', 'top-end', 'bottom-start', 'bottom-center', 'bottom-end'],
+  { default: 'bottom-end' },
+);

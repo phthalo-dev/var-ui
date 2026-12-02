@@ -2,7 +2,42 @@ import { atProperty, type RecipeVariants, variant, type VariantOptions } from 't
 import { typestyles } from '../runtime';
 import { designTokens as t } from '../tokens';
 import { focusRing } from '../internal/focusRing';
+import { srOnly } from '../internal/srOnly';
 import { border, borderSide } from '../internal/border';
+import { inlineScrollFade } from '../internal/scrollFade';
+
+const LANGUAGE_LABELS: Record<string, string> = {
+  sh: 'Shell',
+  shell: 'Shell',
+  bash: 'Shell',
+  zsh: 'Shell',
+  console: 'Shell',
+  tsx: 'TSX',
+  ts: 'TS',
+  typescript: 'TS',
+  jsx: 'JSX',
+  js: 'JS',
+  javascript: 'JS',
+  css: 'CSS',
+  html: 'HTML',
+  astro: 'Astro',
+  json: 'JSON',
+  md: 'Markdown',
+  mdx: 'MDX',
+  diff: 'Diff',
+  txt: 'Text',
+  text: 'Text',
+  plaintext: 'Text',
+};
+
+/**
+ * Display label for a code block language id (`tsx` → `TSX`, `bash` → `Shell`): one
+ * convention for every code block header. Unknown ids are upper-cased.
+ */
+export function codeLanguageLabel(language: string): string {
+  const id = language.trim().toLowerCase();
+  return LANGUAGE_LABELS[id] ?? id.toUpperCase();
+}
 
 /** Internal CSS variables for theme overrides (`vars` on `createDesignTheme`). */
 const codeBlockVarDefinitions = {
@@ -12,7 +47,7 @@ const codeBlockVarDefinitions = {
   },
   background: {
     ...atProperty.color,
-    value: t.color.background.surface.var,
+    value: t.color.background.code.var,
   },
   backgroundInline: {
     ...atProperty.color,
@@ -20,7 +55,7 @@ const codeBlockVarDefinitions = {
   },
   backgroundHeader: {
     ...atProperty.color,
-    value: t.color.background.subtle.var,
+    value: t.color.background.codeHeader.var,
   },
   filenameColor: {
     ...atProperty.color,
@@ -36,7 +71,7 @@ const codeBlockVarDefinitions = {
   },
   copyButtonHoverBackground: {
     ...atProperty.color,
-    value: t.color.background.subtle.var,
+    value: `color-mix(in oklab, ${t.color.text.primary.var} 7%, transparent)`,
   },
   feedbackColor: {
     ...atProperty.color,
@@ -49,6 +84,22 @@ const codeBlockVarDefinitions = {
   lineHighlightBackground: {
     ...atProperty.color,
     value: t.color.background.subtle.var,
+  },
+  maxHeight: {
+    syntax: '*',
+    initial: 'none',
+    value: 'none',
+  },
+  /** Font size of the code and line numbers (set it to fit long declarations in a narrow column). */
+  fontSize: {
+    syntax: '*',
+    initial: '0.8125rem',
+    value: t.fontSize.sm.var,
+  },
+  /** Width of the right-edge fade on horizontally scrollable code (scroll-driven; 0 at the end). */
+  scrollFade: {
+    ...atProperty.length,
+    value: '0px',
   },
 } as const;
 
@@ -67,31 +118,20 @@ export const codeBlock = typestyles.recipe({
     'root',
     'header',
     'title',
+    'tabs',
+    'tab',
     'filename',
     'language',
     'actions',
     'copyButton',
-    'copyButtonIdle',
-    'copyButtonCopied',
-    'copyButtonError',
     'feedback',
-    'feedbackInline',
     'feedbackToast',
-    'feedbackSuccess',
-    'feedbackError',
     'body',
-    'bodyScrollable',
     'pre',
-    'preWrap',
-    'preScrollX',
     'code',
-    'lines',
     'line',
     'lineNumber',
     'lineContent',
-    'lineHighlighted',
-    'lineAdded',
-    'lineDeleted',
   ],
   variants: { variant: codeBlockVariant },
   vars: codeBlockVarDefinitions,
@@ -103,15 +143,18 @@ export const codeBlock = typestyles.recipe({
           borderRadius: t.radius.lg.var,
           backgroundColor: vars.background.var,
           overflow: 'hidden',
-          boxShadow: t.shadow.lg.var,
         },
+        // 40px header: label on the left, an always-visible icon copy button on the right.
         header: {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: t.space.xs.var,
+          minHeight: '2.5rem',
+          boxSizing: 'border-box',
           paddingBlock: t.space.xxs.var,
-          paddingInline: t.space.sm.var,
+          paddingInlineStart: t.space.md.var,
+          paddingInlineEnd: '0.375rem',
           ...borderSide('block-end', vars.border.var),
           backgroundColor: vars.backgroundHeader.var,
         },
@@ -121,22 +164,61 @@ export const codeBlock = typestyles.recipe({
           gap: t.space.xs.var,
           minWidth: 0,
         },
-        filename: {
+        // Tabbed code blocks (package managers, multiple files): tabs replace the filename.
+        tabs: {
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.125rem',
+          marginInlineStart: `calc(-1 * ${t.space.xs.var})`,
+          minWidth: 0,
+          overflowX: 'auto',
+          scrollbarWidth: 'none',
+        },
+        tab: {
+          appearance: 'none',
+          display: 'inline-flex',
+          alignItems: 'center',
+          height: '1.75rem',
+          paddingInline: t.space.xs.var,
+          border: 'none',
+          borderRadius: t.radius.md.var,
+          backgroundColor: 'transparent',
+          fontFamily: 'inherit',
           fontSize: t.fontSize.sm.var,
           fontWeight: t.fontWeight.medium.var,
-          color: vars.filenameColor.var,
+          color: vars.languageColor.var,
+          cursor: 'pointer',
+          whiteSpace: 'nowrap',
+          transition: t.transition.colorShift.var,
+          '&:hover': {
+            color: vars.filenameColor.var,
+          },
+          '&:focus-visible': {
+            ...focusRing,
+          },
+          '&[aria-selected="true"]': {
+            color: vars.filenameColor.var,
+            backgroundColor: vars.copyButtonHoverBackground.var,
+          },
+        },
+        // Filename and language label share one style: 12px/500 muted.
+        filename: {
+          fontSize: t.fontSize.xs.var,
+          fontWeight: t.fontWeight.medium.var,
+          color: vars.languageColor.var,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
         },
         language: {
           fontSize: t.fontSize.xs.var,
-          fontWeight: t.fontWeight.bold.var,
-          fontFamily: t.fontFamily.mono.var,
-          textTransform: 'uppercase',
-          letterSpacing: '0.06em',
+          fontWeight: t.fontWeight.medium.var,
           color: vars.languageColor.var,
           whiteSpace: 'nowrap',
+          // Next to a filename the language is redundant (the extension says it).
+          '* + &': {
+            display: 'none',
+          },
         },
         actions: {
           display: 'inline-flex',
@@ -145,28 +227,32 @@ export const codeBlock = typestyles.recipe({
           flexShrink: 0,
         },
         /**
-         * Copy button reads as a mono uppercase text action rather than a boxed button. The header
-         * already has its own hairline + toolbar tint; a second bordered chip inside it reads as
-         * double chrome.
+         * Copy button: a 28px ghost icon button. The text label is screen-reader only (the
+         * button also carries `aria-label`); the icon swaps to a check on success.
          */
         copyButton: {
           appearance: 'none',
+          position: 'relative',
           display: 'inline-flex',
           alignItems: 'center',
-          gap: t.space.xxs.var,
+          justifyContent: 'center',
+          flexShrink: 0,
+          width: '1.75rem',
+          height: '1.75rem',
+          padding: 0,
           border: 'none',
           backgroundColor: 'transparent',
           color: vars.copyButtonColor.var,
-          borderRadius: t.radius.sm.var,
-          paddingBlock: t.space.xxs.var,
-          paddingInline: t.space.xs.var,
-          fontFamily: t.fontFamily.mono.var,
-          fontSize: t.fontSize.xs.var,
-          fontWeight: t.fontWeight.semibold.var,
-          letterSpacing: '0.08em',
-          textTransform: 'uppercase',
+          borderRadius: t.radius.md.var,
           cursor: 'pointer',
           transition: t.transition.colorShift.var,
+          '& [data-codeblock-copy-icon]': {
+            display: 'inline-flex',
+          },
+          '& svg': {
+            width: '1rem',
+            height: '1rem',
+          },
           '&:hover': {
             color: vars.filenameColor.var,
             backgroundColor: vars.copyButtonHoverBackground.var,
@@ -181,22 +267,24 @@ export const codeBlock = typestyles.recipe({
             color: t.color.tone.danger.foreground.var,
           },
         },
-        copyButtonIdle: {},
-        copyButtonCopied: {
-          color: t.color.tone.success.foreground.var,
-        },
-        copyButtonError: {
-          color: t.color.tone.danger.foreground.var,
-        },
         feedback: {
+          '&:empty': {
+            display: 'none',
+          },
           fontSize: t.fontSize.sm.var,
           color: vars.feedbackColor.var,
           minHeight: '1lh',
-        },
-        feedbackInline: {
           display: 'inline-flex',
           alignItems: 'center',
           marginInlineStart: t.space.xxs.var,
+          // Success is announced, not shown: the copy icon already turned into a check.
+          '&[data-tone="success"]': {
+            ...srOnly,
+            color: t.color.tone.success.foreground.var,
+          },
+          '&[data-tone="error"]': {
+            color: t.color.tone.danger.foreground.var,
+          },
         },
         feedbackToast: {
           position: 'absolute',
@@ -209,45 +297,42 @@ export const codeBlock = typestyles.recipe({
           padding: `0.125rem ${t.space.xs.var}`,
           boxShadow: t.shadow.sm.var,
         },
-        feedbackSuccess: {
-          color: t.color.tone.success.foreground.var,
-        },
-        feedbackError: {
-          color: t.color.tone.danger.foreground.var,
-        },
         body: {
           padding: 0,
           backgroundColor: vars.background.var,
-        },
-        bodyScrollable: {
           overflowX: 'auto',
+          overflowY: 'auto',
+          maxHeight: vars.maxHeight.var,
         },
         pre: {
+          // Scroll affordance: while more code is off to the right, the edge fades out.
+          // The scroll-driven timeline is inactive when nothing overflows, so short code
+          // keeps a hard edge and browsers without scroll timelines show no fade.
+          ...inlineScrollFade('var-ui-code-block-scroll-fade', { end: vars.scrollFade }),
           margin: 0,
-          padding: t.space.md.var,
+          paddingBlock: t.space.md.var,
+          paddingInline: t.space.md.var,
           fontFamily: t.fontFamily.mono.var,
-          fontSize: t.fontSize.sm.var,
-          lineHeight: 1.6,
+          fontSize: vars.fontSize.var,
+          lineHeight: 1.7,
           overflow: 'auto',
           backgroundColor: 'transparent',
           border: 'none',
           borderRadius: 0,
-        },
-        preWrap: {
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
-          overflowX: 'visible',
-        },
-        preScrollX: {
           whiteSpace: 'pre',
           overflowX: 'auto',
+          '&[data-wrap]': {
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word',
+            overflowX: 'visible',
+          },
         },
         code: {
           display: 'block',
-        },
-        lines: {
-          display: 'grid',
-          gap: '0.125rem',
+          '&[data-line-numbers]': {
+            display: 'grid',
+            gap: '0.125rem',
+          },
         },
         line: {
           display: 'grid',
@@ -256,26 +341,31 @@ export const codeBlock = typestyles.recipe({
           columnGap: t.space.sm.var,
           borderRadius: t.radius.sm.var,
           paddingInline: t.space.xs.var,
+          '&[data-highlighted]': {
+            backgroundColor: vars.lineHighlightBackground.var,
+          },
+          '&[data-line-tone="added"]': {
+            backgroundColor: t.color.code.additionBackground.var,
+            color: t.color.code.addition.var,
+          },
+          '&[data-line-tone="deleted"]': {
+            backgroundColor: t.color.code.deletionBackground.var,
+            color: t.color.code.deletion.var,
+          },
+          '&[data-line-tone="hunk"]': {
+            color: t.color.code.section.var,
+          },
         },
         lineNumber: {
           minWidth: '2ch',
           textAlign: 'end',
-          fontSize: t.fontSize.sm.var,
+          fontSize: vars.fontSize.var,
           color: vars.lineNumberColor.var,
           opacity: 0.8,
           userSelect: 'none',
         },
         lineContent: {
           minWidth: 0,
-        },
-        lineHighlighted: {
-          backgroundColor: vars.lineHighlightBackground.var,
-        },
-        lineAdded: {
-          backgroundColor: t.color.tone.success.subtleBackground.var,
-        },
-        lineDeleted: {
-          backgroundColor: t.color.tone.danger.subtleBackground.var,
         },
       },
       variants: {

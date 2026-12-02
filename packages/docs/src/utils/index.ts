@@ -1,4 +1,11 @@
-export type { DocsBrand, DocsSearchItem, SidebarItem, SidebarSection, TopNavItem } from '../types';
+export type {
+  DocsBrand,
+  DocsSearchIndexEntry,
+  DocsSearchItem,
+  SidebarItem,
+  SidebarSection,
+  TopNavItem,
+} from '../types';
 
 export {
   DOCS_TOC_CONTENT_SELECTOR,
@@ -58,7 +65,11 @@ export {
   type ResolvedDocsThemePreset,
 } from './theme/presets';
 
-export { extractThemeOnlyCss } from './theme/extract-theme-css';
+export {
+  extractFontFaces,
+  extractThemeOnlyCss,
+  type ExtractThemeOnlyCssOptions,
+} from './theme/extract-theme-css';
 
 export { highlightCode, highlightCodeClassName } from './highlightCode';
 export { highlightCodeBlockContent, type HighlightedCodeBlockContent } from './highlightCodeBlock';

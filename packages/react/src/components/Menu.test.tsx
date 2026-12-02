@@ -138,6 +138,60 @@ describe('Menu', () => {
     expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeTruthy();
   });
 
+  it('renders href items as links, opening external ones in a new tab', async () => {
+    wrap(
+      <Menu.FromSections
+        trigger={<Button>Links</Button>}
+        sections={[
+          {
+            items: [
+              { id: 'docs', label: 'Docs', href: '/docs' },
+              { id: 'claude', label: 'Ask Claude', href: 'https://claude.ai/new', external: true },
+            ],
+          },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Links' }));
+    const docs = await screen.findByRole('menuitem', { name: 'Docs' });
+    const claude = screen.getByRole('menuitem', { name: 'Ask Claude' });
+    expect(docs.tagName).toBe('A');
+    expect(docs.getAttribute('href')).toBe('/docs');
+    expect(docs.hasAttribute('target')).toBe(false);
+    expect(claude.getAttribute('href')).toBe('https://claude.ai/new');
+    expect(claude.getAttribute('target')).toBe('_blank');
+    expect(claude.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('preset items reserve a check column only in single-choice sections', async () => {
+    wrap(
+      <Menu.FromSections
+        trigger={<Button>View</Button>}
+        sections={[
+          { items: [{ id: 'edit', label: 'Edit' }] },
+          {
+            defaultValue: 'grid',
+            items: [
+              { id: 'grid', label: 'Grid' },
+              { id: 'list', label: 'List' },
+            ],
+          },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'View' }));
+    await screen.findByText('Edit');
+    const check = (name: string) =>
+      screen
+        .getByText(name)
+        .closest('[role^="menuitem"]')!
+        .querySelector('.var-ui-menu__itemCheck');
+    // A plain action item: no empty column pushing its label in.
+    expect(check('Edit')).toBeNull();
+    expect(check('Grid')).not.toBeNull();
+    expect(check('List')).not.toBeNull();
+  });
+
   it('opens Menu.ContextMenu on contextmenu only', async () => {
     wrap(
       <Menu.ContextMenu sections={[{ items: [{ id: 'copy', label: 'Copy' }] }]}>
@@ -150,7 +204,9 @@ describe('Menu', () => {
 
     fireEvent.contextMenu(host, { clientX: 120, clientY: 240 });
     expect(await screen.findByRole('menuitem', { name: 'Copy' })).toBeTruthy();
-    const anchor = document.querySelector('[data-context-menu-anchor]') as HTMLElement | null;
+    const anchor = document.querySelector(
+      '[data-var-ui-context-menu-anchor]',
+    ) as HTMLElement | null;
     expect(anchor).toBeTruthy();
     expect(anchor?.style.left).toBe('120px');
     expect(anchor?.style.top).toBe('240px');
@@ -207,7 +263,7 @@ describe('Menu', () => {
       }) as DOMRect;
     fireEvent.contextMenu(surface, { clientX: 0, clientY: 0 });
     const anchor = await waitFor(() => {
-      const el = document.querySelector('[data-context-menu-anchor]') as HTMLElement;
+      const el = document.querySelector('[data-var-ui-context-menu-anchor]') as HTMLElement;
       expect(el).toBeTruthy();
       return el;
     });
@@ -412,6 +468,60 @@ describe('Menu single choice (value / defaultValue / onValueChange)', () => {
   });
 });
 
+describe('Menu.FromSections per-section choice (section defaultValue)', () => {
+  it('keeps each section an independent single-choice group', async () => {
+    wrap(
+      <Menu.FromSections
+        trigger={<Button>Appearance</Button>}
+        aria-label="Appearance"
+        sections={[
+          {
+            label: 'Mode',
+            defaultValue: 'dark',
+            items: [
+              { id: 'light', label: 'Light' },
+              { id: 'dark', label: 'Dark' },
+            ],
+          },
+          {
+            label: 'Theme',
+            defaultValue: 'teal',
+            items: [
+              { id: 'teal', label: 'Teal' },
+              { id: 'rose', label: 'Rose' },
+            ],
+          },
+        ]}
+      />,
+    );
+    const openMenu = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Appearance' }));
+      await screen.findByRole('menu', { name: 'Appearance' });
+    };
+    await openMenu();
+    expect(screen.getByRole('group', { name: 'Mode' })).toBeTruthy();
+    expect(screen.getByRole('menuitemradio', { name: 'Dark' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('menuitemradio', { name: 'Teal' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Rose' }));
+    await openMenu();
+    // Choosing a theme leaves the mode group untouched.
+    expect(screen.getByRole('menuitemradio', { name: 'Rose' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('menuitemradio', { name: 'Teal' }).getAttribute('aria-checked')).toBe(
+      'false',
+    );
+    expect(screen.getByRole('menuitemradio', { name: 'Dark' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+  });
+});
+
 describe('Menu.Submenu (API shape)', () => {
   function renderSubmenu(onAction = vi.fn()) {
     return wrap(
@@ -476,5 +586,98 @@ describe('Menu.Submenu (API shape)', () => {
     );
     const item = screen.getByText('Share').closest('[role="menuitem"]')!;
     expect(item.hasAttribute('aria-haspopup')).toBe(true);
+  });
+});
+
+describe('Menu.FromSections row sections, icons and swatches', () => {
+  it('lays a layout="row" section out as labelled icon items, with list items keeping icon/swatch', async () => {
+    wrap(
+      <Menu.FromSections
+        trigger={<Button>Appearance</Button>}
+        aria-label="Appearance"
+        sections={[
+          {
+            label: 'Mode',
+            layout: 'row',
+            defaultValue: 'dark',
+            items: [
+              { id: 'light', label: 'Light', icon: 'colorModeLight' },
+              { id: 'dark', label: 'Dark', icon: 'colorModeDark' },
+            ],
+          },
+          {
+            label: 'Theme',
+            items: [{ id: 'teal', label: 'Teal', swatch: 'teal', icon: 'palette' }],
+          },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Appearance' }));
+    await screen.findByRole('menu', { name: 'Appearance' });
+    const row = screen.getByRole('group', { name: 'Mode' });
+    expect(row.getAttribute('data-layout')).toBe('row');
+    const dark = screen.getByRole('menuitemradio', { name: 'Dark' });
+    expect(dark.getAttribute('aria-checked')).toBe('true');
+    // Icon only: the label is the accessible name, not visible text.
+    expect(dark.textContent).toBe('');
+    expect(screen.getByText('Mode')).toBeTruthy();
+    const teal = screen.getByRole('menuitem', { name: 'Teal' });
+    expect(teal.querySelector('[style*="background-color"]')).not.toBeNull();
+  });
+});
+
+describe('Menu.FromSections closeOnSelect', () => {
+  const sections = (closeOnSelect?: boolean) => [
+    {
+      label: 'Mode',
+      layout: 'row' as const,
+      defaultValue: 'dark',
+      items: [
+        { id: 'light', label: 'Light', icon: 'colorModeLight' as const },
+        { id: 'dark', label: 'Dark', icon: 'colorModeDark' as const },
+      ],
+    },
+    {
+      label: 'Theme',
+      closeOnSelect,
+      defaultValue: 'teal',
+      items: [
+        { id: 'teal', label: 'Teal', swatch: 'teal' },
+        { id: 'rose', label: 'Rose', swatch: 'pink' },
+      ],
+    },
+  ];
+
+  it('keeps the menu open on a row pick and on a closeOnSelect: false section pick', async () => {
+    wrap(
+      <Menu.FromSections
+        trigger={<Button>Appearance</Button>}
+        aria-label="Appearance"
+        sections={sections(false)}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Appearance' }));
+    await screen.findByRole('menu', { name: 'Appearance' });
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Light' }));
+    expect(screen.queryByRole('menu', { name: 'Appearance' })).not.toBeNull();
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Rose' }));
+    expect(screen.queryByRole('menu', { name: 'Appearance' })).not.toBeNull();
+    expect(screen.getByRole('menuitemradio', { name: 'Rose' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+  });
+
+  it('closes on a list section pick by default', async () => {
+    wrap(
+      <Menu.FromSections
+        trigger={<Button>Appearance</Button>}
+        aria-label="Appearance"
+        sections={sections()}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Appearance' }));
+    await screen.findByRole('menu', { name: 'Appearance' });
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Rose' }));
+    await waitFor(() => expect(screen.queryByRole('menu', { name: 'Appearance' })).toBeNull());
   });
 });

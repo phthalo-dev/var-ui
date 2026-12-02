@@ -5,7 +5,7 @@ import { border } from '../internal/border';
 import { forced } from '../internal/forcedColors';
 import { atForcedColors } from '../theme/conditions';
 import { controlSizeVariants, controlSurfaceSize } from '../internal/controlSize';
-import { fieldChrome } from '../internal/fieldChrome';
+import { fieldChrome, fieldMinWidth, invalidControl } from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
 import { atProperty, variant, type RecipeVariants } from 'typestyles';
 
@@ -30,6 +30,8 @@ export const colorField = typestyles.recipe({
   variants: {
     size: controlSize,
     appearance: variant.enum(['field', 'swatch'], { default: 'field' }),
+    /** `hex` upper-cases the typed value; `css` keeps any CSS color (`var()`, `oklch()`) as typed. */
+    format: variant.enum(['hex', 'css'], { default: 'hex' }),
   },
   vars: {
     labelColor: {
@@ -75,7 +77,7 @@ export const colorField = typestyles.recipe({
       base: {
         root: {
           ...chrome.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         label: chrome.label,
         description: chrome.description,
@@ -99,6 +101,7 @@ export const colorField = typestyles.recipe({
             cursor: 'not-allowed',
             ...atForcedColors(forced.disabled),
           },
+          ...invalidControl(vars.inputBorder),
         },
         swatchButton: {
           position: 'relative',
@@ -150,7 +153,8 @@ export const colorField = typestyles.recipe({
           fontFamily: t.fontFamily.mono.var,
           color: vars.inputForeground.var,
           outline: 'none',
-          textTransform: 'uppercase',
+          // Long values (a `var()` or `oklch()` color) end in an ellipsis at rest.
+          textOverflow: 'ellipsis',
           '&:disabled': {
             cursor: 'not-allowed',
           },
@@ -160,6 +164,10 @@ export const colorField = typestyles.recipe({
         size: controlSizeVariants((size) => ({
           inputWrapper: controlSurfaceSize(size, { inset: 'compact' }),
         })),
+        format: {
+          hex: { input: { textTransform: 'uppercase' } },
+          css: {},
+        },
         appearance: {
           field: {},
           swatch: {

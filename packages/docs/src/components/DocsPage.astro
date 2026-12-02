@@ -2,25 +2,16 @@
 import { ClientRouter } from 'astro:transitions';
 import {
   AppShell,
-  ColorModeToggle,
-  cx,
   Layout,
   LayoutContent,
   LayoutPanel,
-  MobileNav,
-  MobileNavToggle,
   mergeProps,
   SideNav,
-  SideNavItem,
-  SideNavSection,
-  ThemeScript,
-  TopNav,
-  TopNavHeading,
-  TopNavItem,
-} from '@var-ui/astro';
-import { docsTopNav } from '../styles/docsTopNav';
+  ThemeScript, combine } from '@var-ui/astro';
 import { docsPage, docsPageContent } from '../styles/docsPage';
-import DocsSearch from './DocsSearch.astro';
+import DocsFavicon from './DocsFavicon.astro';
+import DocsMobileMenu from './DocsMobileMenu.astro';
+import DocsTopBar from './DocsTopBar.astro';
 import DocsSidebar from './DocsSidebar.astro';
 import DocsToc from './DocsToc.astro';
 import type { DocsBrand, DocsSearchItem, SidebarSection, TopNavItem as TopNavItemType } from '../types';
@@ -37,6 +28,7 @@ const {
   title = 'Docs',
   contentWidth = 'default',
   showToc: showTocProp,
+  tocHidden = false,
   tocContentSelector = DOCS_TOC_CONTENT_SELECTOR,
   tocExtraPaths = [],
   themeClassName,
@@ -44,12 +36,16 @@ const {
   topNav,
   sidebarSections = null,
   searchItems = [],
+  searchIndexUrl,
   brand = { heading: 'Docs', href: '/' },
   htmlAttributes = {},
+  searchEmptyHint,
 } = Astro.props as {
   title?: string;
   contentWidth?: 'default' | 'full';
   showToc?: boolean;
+  /** Render the TOC rail hidden at first paint (a script reveals it; e.g. non-default tabs). */
+  tocHidden?: boolean;
   tocContentSelector?: string;
   /** Exact paths that should show auto TOC beyond configured guide prefixes. */
   tocExtraPaths?: readonly string[];
@@ -58,7 +54,14 @@ const {
   topNav: readonly TopNavItemType[];
   sidebarSections?: readonly SidebarSection[] | null;
   searchItems?: readonly DocsSearchItem[];
+  /**
+   * URL of a JSON array of `{ id, body }` (each page's full text), fetched when search first
+   * opens and searched after titles, descriptions, keywords and headings.
+   */
+  searchIndexUrl?: string;
   brand?: DocsBrand;
+  /** Second line of the search palette's empty state. */
+  searchEmptyHint?: string;
   /** Extra attributes on `<html>` (e.g. `data-framework`). */
   htmlAttributes?: Record<string, string | undefined>;
 };
@@ -68,7 +71,9 @@ const currentPath = normalizeDocsPath(pathname);
 const views = resolveMarkdownViews(config.markdownViews);
 const prefixes = markdownPrefixes(config.routes, views.extraPrefixes);
 const mdHref = views.enabled ? markdownHref(currentPath, prefixes) : null;
-const hasTocSlot = Astro.slots.has('toc');
+// Layouts forward `toc` unconditionally, so judge the slot by what it renders, not by presence.
+const tocSlotHtml = Astro.slots.has('toc') ? (await Astro.slots.render('toc')).trim() : '';
+const hasTocSlot = tocSlotHtml.length > 0;
 const guidePrefixes = resolveGuideRouteConfig(config.routes).map((route) => route.prefix);
 const showAutoToc =
   showTocProp === false
@@ -82,7 +87,12 @@ const showAutoToc =
         });
 const showTocPanel = hasTocSlot || showAutoToc;
 const hasToolsSlot = Astro.slots.has('tools');
-const hasThemePickerSlot = Astro.slots.has('themePicker');
+// Extra rail content above the TOC (e.g. a landing page's "Start here" links).
+const hasRailSlot = Astro.slots.has('rail');
+const hasDrawerToolsSlot = Astro.slots.has('drawerTools');
+const hasBrandSlot = Astro.slots.has('brand');
+/** `drawerBrand`: the drawer header's brand (e.g. a full lockup where the bar shows a mark); falls back to `brand`. */
+const hasDrawerBrandSlot = Astro.slots.has('drawerBrand');
 const hasThemeScriptSlot = Astro.slots.has('themeScript');
 const showMobileNav = topNav.length > 0 || Boolean(sidebarSections);
 
@@ -90,7 +100,6 @@ function isSidebarLinkActive(link: string): boolean {
   return currentPath === normalizeDocsPath(link);
 }
 
-const nav = docsTopNav();
 const page = docsPage();
 const sidebarContent = docsPageContent({
   width: contentWidth === 'full' ? 'full' : 'default',
@@ -102,111 +111,102 @@ const pageBodyContent = docsPageContent({
 });
 const pageBodyDefaultContent = docsPageContent({ placement: 'inPageBody' });
 const defaultContent = docsPageContent();
+const markdownGlyph =
+  '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3.5" width="13" height="9" rx="2"/><path d="M4 10V6l2 2 2-2v4M11 6v4m-1.5-1.5L11 10l1.5-1.5"/></svg>';
 ---
 
 <html lang="en" class={themeClassName} {...htmlAttributes}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <DocsFavicon />
     <ThemeScript themeClass={themeClassName} />
     {hasThemeScriptSlot ? <slot name="themeScript" /> : null}
     <link rel="stylesheet" href={`${import.meta.env.BASE_URL}typestyles.css`} />
     <ClientRouter />
     <slot name="head" />
   </head>
-  <body class={cx('docs-body', bodyClassName)}>
-    <AppShell variant="wash" height="fill" contentPadding="none" mobileBreakpoint="md">
-      <TopNav slot="topNav" className={cx(nav.root)}>
-        <TopNavHeading slot="heading" heading={brand.heading} headingHref={brand.href} />
-        {
-          topNav.map((item) => (
-            <TopNavItem
-              label={item.text}
-              href={item.link}
-              selected={currentPath.startsWith(item.match)}
-            />
-          ))
-        }
-        <div slot="end" class={cx(nav.tools)}>
-          <div
-            class={cx(nav.toolsPersist)}
-            transition:persist="docs-top-nav-tools"
-            transition:animate="none"
-          >
-            <DocsSearch items={searchItems} />
-            <div class={cx(nav.toolbar)}>
-              {hasToolsSlot ? (
-                <div class={cx(nav.toolbarExtra)}>
-                  <slot name="tools" />
-                </div>
-              ) : null}
-              {hasThemePickerSlot ? <slot name="themePicker" /> : null}
-              <ColorModeToggle includeSystem size="md" />
-            </div>
-          </div>
-          {
-            showMobileNav ? <MobileNavToggle /> : null
-          }
-        </div>
-      </TopNav>
+  <body {...combine('docs-body', bodyClassName)}>
+    <AppShell
+      variant="wash"
+      height="fill"
+      contentPadding="none"
+      mobileBreakpoint={sidebarSections ? 'lg' : 'md'}
+    >
+      <DocsTopBar
+        slot="topNav"
+        topNav={topNav}
+        searchItems={searchItems}
+        searchIndexUrl={searchIndexUrl}
+        brand={brand}
+        currentPath={currentPath}
+        mobileNav={showMobileNav}
+        searchEmptyHint={searchEmptyHint}
+      >
+        {hasBrandSlot ? <slot name="brand" slot="brand" /> : null}
+        {hasToolsSlot ? <slot name="tools" slot="tools" /> : null}
+      </DocsTopBar>
 
       {
         showMobileNav ? (
-          <MobileNav slot="mobileNav" header="Menu">
-            <div class={cx(nav.mobileNavBody)}>
-              {
-                topNav.length > 0 ? (
-                  <SideNavSection>
-                    {topNav.map((item) => (
-                      <SideNavItem
-                        label={item.text}
-                        href={item.link}
-                        selected={currentPath.startsWith(item.match)}
-                      />
-                    ))}
-                  </SideNavSection>
-                ) : null
-              }
-              {sidebarSections ? (
-                <DocsSidebar sections={sidebarSections} isLinkActive={isSidebarLinkActive} />
-              ) : null}
-            </div>
-          </MobileNav>
+          <DocsMobileMenu slot="mobileNav" topNav={topNav} currentPath={currentPath} brand={brand}>
+            {hasDrawerBrandSlot ? (
+              <slot name="drawerBrand" slot="brand" />
+            ) : hasBrandSlot ? (
+              <slot name="brand" slot="brand" />
+            ) : null}
+            {sidebarSections ? (
+              <DocsSidebar sections={sidebarSections} isLinkActive={isSidebarLinkActive} />
+            ) : null}
+            {hasDrawerToolsSlot ? <slot name="drawerTools" slot="tools" /> : null}
+          </DocsMobileMenu>
         ) : null
       }
 
       {
         sidebarSections ? (
-          <Layout height="fill" padding="none" className={cx(page.siteLayout)}>
-            <LayoutPanel slot="start" side="start" width={280} hasDivider padding="none" scrollable={false}>
-              <SideNav label="Section navigation" collapsible>
+          <Layout height="fill" padding="none" {...combine(page.siteLayout)}>
+            <LayoutPanel
+              slot="start"
+              side="start"
+              width={280}
+              hasDivider
+              padding="none"
+              scrollable={false}
+              {...mergeProps(page.sidebar)}
+            >
+              <SideNav label="Section navigation" collapsible persistKey="var-docs-sidebar-open">
                 <DocsSidebar sections={sidebarSections} isLinkActive={isSidebarLinkActive} />
               </SideNav>
             </LayoutPanel>
-            <LayoutContent label="Main content">
+            <LayoutContent label="Main content" className={page.main.className}>
               {
                 showTocPanel ? (
-                  <div class={cx(page.pageBody)}>
-                    <div {...mergeProps(pageBodyContent)}>
-                      {mdHref ? (
-                        <p>
-                          <a href={mdHref}>Also available as Markdown</a>
-                        </p>
-                      ) : null}
+                  <div {...mergeProps(page.pageBody)}>
+                    <div {...mergeProps(pageBodyContent)} data-docs-content>
                       <slot />
                     </div>
-                    <aside class={cx(page.toc)} aria-label="On this page">
-                      {hasTocSlot ? <slot name="toc" /> : <DocsToc contentSelector={tocContentSelector} />}
+                    <aside
+                      {...mergeProps(page.toc)}
+                      aria-label="On this page"
+                      data-docs-toc-slot
+                      hidden={tocHidden || undefined}
+                    >
+                      {hasRailSlot ? <slot name="rail" /> : null}
+                      {hasTocSlot ? <Fragment set:html={tocSlotHtml} /> : <DocsToc contentSelector={tocContentSelector} />}
+                      {mdHref && !hasTocSlot ? (
+                        <div {...mergeProps(page.tocActions)}>
+                          <a {...mergeProps(page.tocAction)} href={mdHref}>
+                            <span aria-hidden="true" set:html={markdownGlyph} />
+                            View as Markdown
+                          </a>
+                        </div>
+                      ) : null}
                     </aside>
                   </div>
                 ) : (
                   <div {...mergeProps(sidebarContent)}>
-                    {mdHref ? (
-                      <p>
-                        <a href={mdHref}>Also available as Markdown</a>
-                      </p>
-                    ) : null}
                     <slot />
                   </div>
                 )
@@ -214,30 +214,34 @@ const defaultContent = docsPageContent();
             </LayoutContent>
           </Layout>
         ) : (
-          <Layout height="fill" padding={showTocPanel ? 'none' : 'xl'} className={cx(page.siteLayout)}>
-            <LayoutContent label="Main content">
+          <Layout height="fill" padding={showTocPanel ? 'none' : 'xl'} {...combine(page.siteLayout)}>
+            <LayoutContent label="Main content" className={page.main.className}>
               {
                 showTocPanel ? (
-                  <div class={cx(page.pageBody)}>
-                    <div {...mergeProps(pageBodyDefaultContent)}>
-                      {mdHref ? (
-                        <p>
-                          <a href={mdHref}>Also available as Markdown</a>
-                        </p>
-                      ) : null}
+                  <div {...mergeProps(page.pageBody)}>
+                    <div {...mergeProps(pageBodyDefaultContent)} data-docs-content>
                       <slot />
                     </div>
-                    <aside class={cx(page.toc)} aria-label="On this page">
-                      {hasTocSlot ? <slot name="toc" /> : <DocsToc contentSelector={tocContentSelector} />}
+                    <aside
+                      {...mergeProps(page.toc)}
+                      aria-label="On this page"
+                      data-docs-toc-slot
+                      hidden={tocHidden || undefined}
+                    >
+                      {hasRailSlot ? <slot name="rail" /> : null}
+                      {hasTocSlot ? <Fragment set:html={tocSlotHtml} /> : <DocsToc contentSelector={tocContentSelector} />}
+                      {mdHref && !hasTocSlot ? (
+                        <div {...mergeProps(page.tocActions)}>
+                          <a {...mergeProps(page.tocAction)} href={mdHref}>
+                            <span aria-hidden="true" set:html={markdownGlyph} />
+                            View as Markdown
+                          </a>
+                        </div>
+                      ) : null}
                     </aside>
                   </div>
                 ) : (
                   <div {...mergeProps(defaultContent)}>
-                    {mdHref ? (
-                      <p>
-                        <a href={mdHref}>Also available as Markdown</a>
-                      </p>
-                    ) : null}
                     <slot />
                   </div>
                 )

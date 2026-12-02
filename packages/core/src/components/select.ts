@@ -3,7 +3,13 @@ import { designTokens as t } from '../tokens';
 import { focusRing } from '../internal/focusRing';
 import { border } from '../internal/border';
 import { controlSizeVariants, controlSurfaceSize } from '../internal/controlSize';
-import { fieldChrome, dropdownPopoverChrome } from '../internal/fieldChrome';
+import {
+  dropdownPopoverChrome,
+  dropdownSelectedCheck,
+  fieldChrome,
+  fieldMinWidth,
+  invalidControl,
+} from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
 import { atProperty, type RecipeVariants } from 'typestyles';
 
@@ -21,12 +27,18 @@ export const select = typestyles.recipe({
     'popover',
     'listbox',
     'item',
+    'group',
+    'groupHeading',
   ],
   variants: { size: controlSize },
   vars: {
     labelColor: {
       ...atProperty.color,
       value: t.color.text.primary.var,
+    },
+    groupHeadingColor: {
+      ...atProperty.color,
+      value: t.color.text.secondary.var,
     },
     triggerBackground: {
       ...atProperty.color,
@@ -85,7 +97,7 @@ export const select = typestyles.recipe({
       base: {
         root: {
           ...chrome.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         label: chrome.label,
         description: chrome.description,
@@ -115,6 +127,7 @@ export const select = typestyles.recipe({
           '&[data-pressed]': {
             borderColor: t.color.border.focus.var,
           },
+          ...invalidControl(vars.triggerBorder),
         },
         selectValue: {
           flex: 1,
@@ -134,7 +147,16 @@ export const select = typestyles.recipe({
         },
         popover: panel.popover,
         listbox: panel.listbox,
-        item: panel.item,
+        item: { ...panel.item, ...dropdownSelectedCheck },
+        group: { margin: 0, padding: 0 },
+        groupHeading: {
+          padding: `${t.space.xs.var} ${t.space.sm.var} ${t.space.xxs.var}`,
+          fontSize: t.fontSize.xs.var,
+          fontWeight: t.fontWeight.semibold.var,
+          textTransform: 'uppercase',
+          letterSpacing: '0.04em',
+          color: vars.groupHeadingColor.var,
+        },
       },
       variants: {
         size: controlSizeVariants((size) => ({

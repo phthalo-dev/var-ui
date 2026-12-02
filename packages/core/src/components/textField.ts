@@ -3,7 +3,7 @@ import { designTokens as t } from '../tokens';
 import { border } from '../internal/border';
 import { focusRing } from '../internal/focusRing';
 import { controlSizeVariants, controlSurfaceSize } from '../internal/controlSize';
-import { fieldChrome } from '../internal/fieldChrome';
+import { fieldChrome, fieldMinWidth, invalidControl } from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
 import { atProperty, type RecipeVariants } from 'typestyles';
 
@@ -52,7 +52,7 @@ export const textField = typestyles.recipe({
       base: {
         root: {
           ...chrome.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         label: chrome.label,
         description: chrome.description,
@@ -63,6 +63,8 @@ export const textField = typestyles.recipe({
           backgroundColor: vars.inputBackground.var,
           color: vars.inputForeground.var,
           boxSizing: 'border-box',
+          // A value wider than the field ends in an ellipsis at rest (not a hard cut).
+          textOverflow: 'ellipsis',
           '&:focus': {
             ...focusRing,
             [vars.inputBorder.name]: t.color.border.focus.var,
@@ -70,6 +72,7 @@ export const textField = typestyles.recipe({
           '&::placeholder': {
             color: vars.placeholderColor.var,
           },
+          ...invalidControl(vars.inputBorder),
         },
       },
       variants: {

@@ -7,6 +7,8 @@ description: Copies a value to the clipboard with visual feedback.
 
 Copies a value to the clipboard with visual feedback. Defaults to an icon + label button; pass a render-prop `children` function when you need custom chrome.
 
+`CopyButton` from `@var-ui/astro` renders the same button and classes with the same labels, enhanced by a small clipboard script. It takes the same props except the render-prop `children` — custom chrome needs the React component.
+
 ## Examples
 
 ### Default
@@ -20,6 +22,20 @@ Provide the `value` written to the clipboard. Labels default to “Copy” / “
 Override `copyLabel` and `copiedLabel` (and optionally `errorLabel`) for context-specific copy.
 
 <Demo id="copy-button.labels" />
+
+## Reacting to a copy
+
+`onCopied(value)` runs after a successful write and `onCopyError(error, value)` when the write fails (permission denied, an insecure context), so you can show your own toast or log the failure. They have their own names because the native `onCopy` is the element's clipboard event. `useCopy` takes the same two options.
+
+```tsx
+<CopyButton
+  value={url}
+  onCopied={() => toast.success('Link copied')}
+  onCopyError={() => toast.error('Copy failed')}
+/>
+```
+
+In Astro, listen for the bubbling `var-ui:copied` and `var-ui:copy-error` events (`COPIED_EVENT`, `COPY_ERROR_EVENT` from `@var-ui/astro`); `event.detail.value` is the text.
 
 ## Props
 

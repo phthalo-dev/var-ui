@@ -1,5 +1,10 @@
+import { Fragment, type ReactNode } from 'react';
 import type { ComponentPropsDoc } from '@/lib/extract-component-props';
-import { proseContent } from '@var-ui/core';
+import { commonPropDescriptions } from '@/lib/prop-descriptions';
+import { docsPropsTable } from '@var-ui/docs/styles';
+import { mergeProps } from '@var-ui/react';
+
+type PropDoc = ComponentPropsDoc['props'][number];
 
 type PropsTableProps = {
   /** Component slug from the registry, e.g. `button`. */
@@ -8,23 +13,88 @@ type PropsTableProps = {
   doc?: ComponentPropsDoc | null;
 };
 
-function PropRow({ prop }: { prop: ComponentPropsDoc['props'][number] }) {
+/** Types past this length collapse behind a "Show type" disclosure. */
+const LONG_TYPE = 90;
+
+/** Optional props already say so; `| undefined` is noise in a reference table. */
+function cleanType(type: string): string {
+  return type.replace(/\s*\|\s*undefined\b/g, '').trim();
+}
+
+/** Tint string / number / boolean literals; the rest of a type stays neutral. */
+function renderType(type: string, literalClass: string): ReactNode {
+  return type.split(/("[^"]*"|'[^']*'|\b(?:true|false|\d+)\b)/g).map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className={literalClass}>
+        {part}
+      </span>
+    ) : (
+      <Fragment key={index}>{part}</Fragment>
+    ),
+  );
+}
+
+/** Render `backtick` spans in a plain-text description as inline code. */
+function renderInline(text: string): ReactNode {
+  return text
+    .split(/(`[^`]+`)/g)
+    .map((part, index) =>
+      part.startsWith('`') && part.endsWith('`') && part.length > 2 ? (
+        <code key={index}>{part.slice(1, -1)}</code>
+      ) : (
+        <Fragment key={index}>{part}</Fragment>
+      ),
+    );
+}
+
+function PropRow({
+  prop,
+  anchored,
+}: {
+  prop: PropDoc;
+  /** Give the row an `id` (`prop-<name>`) for the rail's jump-list. */
+  anchored?: boolean;
+}) {
+  const s = docsPropsTable();
+  const type = cleanType(prop.type);
+  const defaultValue = prop.default;
+  const description = prop.description ?? commonPropDescriptions[prop.name];
   return (
-    <tr>
-      <td>
-        <code>{prop.name}</code>
-        {prop.required ? null : (
-          <>
-            {' '}
-            <span aria-hidden="true">?</span>
-          </>
+    <tr {...mergeProps(s.row)} id={anchored ? `prop-${prop.name}` : undefined}>
+      <td {...mergeProps(s.cell)} data-col="name">
+        <span {...mergeProps(s.propName)}>
+          {prop.name}
+          {prop.required ? <span {...mergeProps(s.required)}>Required</span> : null}
+        </span>
+      </td>
+      <td {...mergeProps(s.cell)} data-col="type">
+        {type.length > LONG_TYPE ? (
+          <details {...mergeProps(s.typeDetails)}>
+            <summary>Show type</summary>
+            <code {...mergeProps(s.type)}>{renderType(type, s.literal.className)}</code>
+          </details>
+        ) : (
+          <code {...mergeProps(s.type)}>{renderType(type, s.literal.className)}</code>
         )}
       </td>
-      <td>
-        <code>{prop.type}</code>
+      <td {...mergeProps(s.cell)} data-col="default" data-empty={defaultValue ? undefined : ''}>
+        {defaultValue ? (
+          <code {...mergeProps(s.defaultValue)}>
+            {renderType(defaultValue, s.literal.className)}
+          </code>
+        ) : (
+          <span {...mergeProps(s.empty)} aria-label="No default">
+            –
+          </span>
+        )}
       </td>
-      <td>{prop.default ? <code>{prop.default}</code> : '—'}</td>
-      <td>{prop.description ?? '—'}</td>
+      <td className={`${s.cell.className} ${s.description.className}`} data-col="description">
+        {description ? (
+          renderInline(description.replace(/\n/g, ' '))
+        ) : (
+          <span {...mergeProps(s.empty)}>–</span>
+        )}
+      </td>
     </tr>
   );
 }
@@ -33,53 +103,62 @@ function PropsTableSection({
   title,
   props,
   id,
-  tableWrapClass,
-  showTitle = true,
+  footer,
+  anchored = false,
 }: {
-  title: string;
-  props: ComponentPropsDoc['props'];
+  title?: string;
+  props: PropDoc[];
   id?: string;
-  tableWrapClass: string;
-  showTitle?: boolean;
+  footer?: ReactNode;
+  anchored?: boolean;
 }) {
+  const s = docsPropsTable();
   if (props.length === 0) {
     return null;
   }
 
   return (
-    <>
-      {showTitle ? <h3 id={id}>{title}</h3> : null}
-      <div className={tableWrapClass}>
-        <table>
-          <thead>
+    <section>
+      {title ? (
+        <h3 id={id} {...mergeProps(s.heading)}>
+          {title}
+        </h3>
+      ) : null}
+      <div {...mergeProps(s.root)}>
+        <table {...mergeProps(s.table)}>
+          <colgroup>
+            <col style={{ width: '24%' }} />
+            <col style={{ width: '32%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '30%' }} />
+          </colgroup>
+          <thead {...mergeProps(s.head)}>
             <tr>
-              <th>Prop</th>
-              <th>Type</th>
-              <th>Default</th>
-              <th>Description</th>
+              <th {...mergeProps(s.headCell)}>Prop</th>
+              <th {...mergeProps(s.headCell)}>Type</th>
+              <th {...mergeProps(s.headCell)}>Default</th>
+              <th {...mergeProps(s.headCell)}>Description</th>
             </tr>
           </thead>
           <tbody>
             {props.map((prop) => (
-              <PropRow key={prop.name} prop={prop} />
+              <PropRow key={prop.name} prop={prop} anchored={anchored} />
             ))}
           </tbody>
         </table>
       </div>
-    </>
+      {footer}
+    </section>
   );
 }
 
 export function PropsTable({ slug, doc }: PropsTableProps) {
-  const prose = proseContent();
-
+  const s = docsPropsTable();
   if (!doc) {
     return (
       <p>
-        <em>
-          No props data for <code>{slug}</code>. Run the docs dev server to regenerate props from
-          TypeScript.
-        </em>
+        No props data for <code>{slug}</code>. Run the docs dev server to regenerate props from
+        TypeScript.
       </p>
     );
   }
@@ -87,33 +166,28 @@ export function PropsTable({ slug, doc }: PropsTableProps) {
   const varUiProps = doc.props.filter((prop) => prop.source === 'var-ui');
   const reactAriaProps = doc.props.filter((prop) => prop.source === 'react-aria');
   const domProps = doc.props.filter((prop) => prop.source === 'dom' && prop.description);
+  const domDisclosure =
+    domProps.length > 0 ? (
+      <details {...mergeProps(s.more)}>
+        <summary>DOM props ({domProps.length})</summary>
+        <PropsTableSection props={domProps} id="dom-props" />
+      </details>
+    ) : null;
 
   return (
     <>
       <PropsTableSection
-        title="Props"
+        anchored
         props={varUiProps}
-        tableWrapClass={prose.tableWrap.className}
+        footer={reactAriaProps.length > 0 ? null : domDisclosure}
       />
       {reactAriaProps.length > 0 ? (
         <PropsTableSection
           title="React Aria props"
           props={reactAriaProps}
           id="react-aria-props"
-          tableWrapClass={prose.tableWrap.className}
+          footer={domDisclosure}
         />
-      ) : null}
-      {domProps.length > 0 ? (
-        <details>
-          <summary>DOM props ({domProps.length})</summary>
-          <PropsTableSection
-            title="DOM props"
-            props={domProps}
-            id="dom-props"
-            tableWrapClass={prose.tableWrap.className}
-            showTitle={false}
-          />
-        </details>
       ) : null}
     </>
   );

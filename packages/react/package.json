@@ -1,6 +1,6 @@
 {
   "name": "@var-ui/react",
-  "version": "0.10.0",
+  "version": "0.14.0",
   "description": "React components for the var-ui design system",
   "homepage": "https://github.com/phthalo-dev/var-ui/tree/main/packages/react#readme",
   "bugs": "https://github.com/phthalo-dev/var-ui/issues",
@@ -11,7 +11,8 @@
     "directory": "packages/react"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "sideEffects": false,
@@ -19,10 +20,12 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {
+      "@var-ui/source": "./src/index.ts",
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
     },
     "./components/*": {
+      "@var-ui/source": "./src/components/*.tsx",
       "types": "./dist/components/*.d.mts",
       "import": "./dist/components/*.mjs"
     },
@@ -37,9 +40,7 @@
     "dev": "vp pack --watch"
   },
   "dependencies": {
-    "@react-aria/i18n": "^3.13.1",
-    "react-aria": "3.50.0",
-    "typestyles": "catalog:"
+    "react-aria": "catalog:"
   },
   "devDependencies": {
     "@hookform/resolvers": "catalog:",
@@ -57,6 +58,7 @@
     "react-aria-components": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
+    "typestyles": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "zod": "catalog:"
@@ -67,7 +69,8 @@
     "@var-ui/icons": "workspace:>=0.1.0 <1.0.0",
     "react": "catalog:",
     "react-aria-components": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "typestyles": "catalog:"
   },
   "peerDependenciesMeta": {
     "@var-ui/icons": {

@@ -1,7 +1,18 @@
+import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Catalog, ComponentExample, ComponentRecord, GuideRecord, PropRow } from '../types';
+import type {
+  Catalog,
+  CatalogMeta,
+  ComponentExample,
+  ComponentRecord,
+  GuideRecord,
+  PropRow,
+  TokenRecord,
+} from '../types';
+// @ts-expect-error TS5097: the Node generate entry resolves sibling imports with a .ts extension
+import { domPropsNote } from '../props-note.ts';
 
 export type RepoPaths = {
   repoRoot: string;
@@ -70,12 +81,20 @@ export async function buildCatalog(paths: RepoPaths, version: string): Promise<C
 
     const source = readFileSync(filePath, 'utf8');
     const props = loadProps(paths.propsDir, entry.slug);
+    // The inlined markdown table shows only the component's own API (Var UI +
+    // React Aria props). Every inherited HTML/ARIA/DOM attribute stays in
+    // `props` for `var-ui component <name> --all-props` (#130).
+    const ownProps = props.filter((prop) => prop.source !== 'dom');
     const transformed = transformMdx({
       source,
       snippets: snippetIndex,
-      props,
+      props: ownProps,
       filePath,
     });
+    const markdown =
+      ownProps.length < props.length
+        ? `${transformed.markdown}\n\n${domPropsNote(entry.slug)}\n`
+        : transformed.markdown;
 
     components.push({
       slug: entry.slug,
@@ -85,7 +104,7 @@ export async function buildCatalog(paths: RepoPaths, version: string): Promise<C
       importLine: entry.importLine,
       packages: componentPackages(paths.astroComponents, entry.slug),
       docsPath: `/components/${entry.slug}`,
-      markdown: transformed.markdown,
+      markdown,
       examples: demoIdsInPage(source).map((id) => toExample(id, snippetIndex[id]!)),
       props,
     });
@@ -93,9 +112,67 @@ export async function buildCatalog(paths: RepoPaths, version: string): Promise<C
 
   return {
     version,
+    meta: buildCatalogMeta(paths.repoRoot),
     components,
     guides: await loadGuides(paths, transformMdx),
+    tokens: await loadTokens(paths.repoRoot),
   };
+}
+
+/**
+ * Every design token, from `listDesignTokens()` in the built `@var-ui/core`. The generator runs
+ * from TS source under `node --experimental-strip-types`, which can't load core's extensionless
+ * source imports, so it reads `dist`. Core builds first: this package depends on `@var-ui/docs`,
+ * which depends on `@var-ui/core`.
+ */
+export async function loadTokens(repoRoot: string): Promise<TokenRecord[]> {
+  const entry = join(repoRoot, 'packages/core/dist/index.mjs');
+  if (!existsSync(entry)) {
+    throw new Error(
+      `[var-ui cli] ${entry} is missing. Build @var-ui/core first (vp run -F @var-ui/core build).`,
+    );
+  }
+  const { listDesignTokens } = (await import(pathToFileURL(entry).href)) as {
+    listDesignTokens: () => Array<TokenRecord & { ref: string }>;
+  };
+  return listDesignTokens().map(({ path, cssVar, value }) => ({ path, cssVar, value }));
+}
+
+/**
+ * Stamp the catalog with what it was generated from, so the CLI can warn when
+ * the installed @var-ui/react is newer than the docs it ships (#129).
+ */
+export function buildCatalogMeta(repoRoot: string): CatalogMeta {
+  return {
+    generatedAt: new Date().toISOString(),
+    commit: currentCommit(repoRoot),
+    packages: {
+      react: readWorkspaceVersion(repoRoot, 'react'),
+      core: readWorkspaceVersion(repoRoot, 'core'),
+      icons: readWorkspaceVersion(repoRoot, 'icons'),
+      astro: readWorkspaceVersion(repoRoot, 'astro'),
+    },
+  };
+}
+
+function readWorkspaceVersion(repoRoot: string, name: string): string {
+  const filePath = join(repoRoot, 'packages', name, 'package.json');
+  return (JSON.parse(readFileSync(filePath, 'utf8')) as { version: string }).version;
+}
+
+function currentCommit(repoRoot: string): string | undefined {
+  if (!existsSync(join(repoRoot, '.git'))) {
+    return undefined;
+  }
+  try {
+    const output = execSync('git rev-parse HEAD', {
+      cwd: repoRoot,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return output.toString().trim() || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 async function extractComponentProps(paths: RepoPaths): Promise<void> {
@@ -171,6 +248,7 @@ function loadProps(propsDir: string, slug: string): PropRow[] {
       required: boolean;
       default?: string;
       description?: string;
+      source?: PropRow['source'];
     }>;
   };
   return (data.props ?? []).map((prop) => {
@@ -178,6 +256,7 @@ function loadProps(propsDir: string, slug: string): PropRow[] {
       name: prop.name,
       type: prop.type,
       required: prop.required,
+      source: prop.source,
     };
     if (prop.default !== undefined) {
       row.default = prop.default;

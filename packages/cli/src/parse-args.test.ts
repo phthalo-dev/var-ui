@@ -17,11 +17,13 @@ describe('parseCliArgs', () => {
       command: 'component',
       list: true,
       json: false,
+      allProps: false,
     });
     expect(parseCliArgs(['component', '-l'])).toEqual({
       command: 'component',
       list: true,
       json: false,
+      allProps: false,
     });
   });
 
@@ -31,15 +33,24 @@ describe('parseCliArgs', () => {
       list: false,
       query: 'Button',
       json: false,
+      allProps: false,
     });
   });
 
-  it('parses component --json', () => {
+  it('parses component --json and --all-props', () => {
     expect(parseCliArgs(['component', 'Button', '--json'])).toEqual({
       command: 'component',
       list: false,
       query: 'Button',
       json: true,
+      allProps: false,
+    });
+    expect(parseCliArgs(['component', 'Button', '--all-props'])).toEqual({
+      command: 'component',
+      list: false,
+      query: 'Button',
+      json: false,
+      allProps: true,
     });
   });
 
@@ -79,6 +90,20 @@ describe('parseCliArgs', () => {
     expect(parseCliArgs(['generate', '--write'])).toEqual({
       command: 'unknown',
       argv: ['generate', '--write'],
+    });
+  });
+
+  it('parses tokens with an optional query, including a pasted --var-ui- name', () => {
+    expect(parseCliArgs(['tokens'])).toEqual({ command: 'tokens', json: false });
+    expect(parseCliArgs(['tokens', 'space', '--json'])).toEqual({
+      command: 'tokens',
+      query: 'space',
+      json: true,
+    });
+    expect(parseCliArgs(['tokens', '--var-ui-space-md'])).toEqual({
+      command: 'tokens',
+      query: '--var-ui-space-md',
+      json: false,
     });
   });
 });

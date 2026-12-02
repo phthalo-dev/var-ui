@@ -85,7 +85,7 @@ export default defineConfig({
     ],
   },
   staged: {
-    '*.{js,jsx,ts,tsx,json,css,md}': 'vp check --fix',
+    '*.{js,jsx,ts,tsx,json,css,md,mdx}': 'vp check --fix',
   },
   run: {
     cache: true,
@@ -116,14 +116,8 @@ export default defineConfig({
     // https://viteplus.dev/guide/vitest-v5#remove-unneeded-compatibility-settings
     // https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
     clearMocks: false,
-    projects: [
-      'packages/core',
-      'packages/react',
-      'packages/icons',
-      'packages/astro',
-      'packages/docs',
-      'packages/cli',
-      'docs',
-    ],
+    // Every workspace package runs its tests here (and so in `vp run ci`). A glob, not a list,
+    // so a new package can't be left out by accident (#181).
+    projects: ['packages/*', 'docs'],
   },
 });

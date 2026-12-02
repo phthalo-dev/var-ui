@@ -41,7 +41,7 @@ function Confirm({
               <Button
                 data-testid="confirm"
                 tone={destructive ? 'danger' : 'accent'}
-                appearance="filled"
+                appearance="solid"
                 onClick={onConfirm}
               >
                 Delete
@@ -136,8 +136,8 @@ describe('AlertDialog (real Chromium)', () => {
 });
 
 describe('autofocus on a plain button', () => {
-  // React's `autoFocus` calls `focus()` while the dialog is still closed, so it does nothing on a
-  // host element; the native `autofocus` attribute (read by showModal()) is what works.
+  // React's `autoFocus` works too (see Dialog's focus tests); an `autofocus` attribute set from a
+  // ref callback, after the dialog opened, must keep working as well.
   test('the native autofocus attribute wins the initial focus', async () => {
     render(
       <DesignSystemProvider applyToDocument>

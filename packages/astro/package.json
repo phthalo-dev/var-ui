@@ -1,6 +1,6 @@
 {
   "name": "@var-ui/astro",
-  "version": "0.7.0",
+  "version": "0.14.0",
   "description": "Astro components for the var-ui design system",
   "keywords": [
     "astro-component",
@@ -19,7 +19,8 @@
   "files": [
     "index.ts",
     "src",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "exports": {
@@ -34,9 +35,6 @@
     "check": "astro check",
     "test": "vp test run"
   },
-  "dependencies": {
-    "typestyles": "catalog:"
-  },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
     "@var-ui/core": "workspace:*",
@@ -44,12 +42,14 @@
     "astro": "catalog:",
     "jsdom": "^26.0.0",
     "typescript": "catalog:",
+    "typestyles": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@var-ui/core": "workspace:>=0.1.0 <1.0.0",
     "@var-ui/icons": "workspace:>=0.1.0 <1.0.0",
-    "astro": "catalog:"
+    "astro": "catalog:",
+    "typestyles": "catalog:"
   }
 }

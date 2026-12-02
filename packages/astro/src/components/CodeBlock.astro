@@ -1,9 +1,13 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
 import { codeBlock } from '@var-ui/core/components/codeBlock';
+import { codeBlockMarkup } from '@var-ui/core/components/codeBlockMarkup';
 import type { CodeBlockVariantProps } from '@var-ui/core';
+import { recipeVars, styleVars } from '@var-ui/core/components/styleVars';
 import { svg as copySvg } from '@var-ui/icons/glyphs/copy';
-import { combine, cx, mergeProps } from '../utils';
+import { mergeProps } from '../utils';
+
+type DiffLineTone = 'added' | 'deleted' | 'hunk';
 
 interface Props extends Omit<HTMLAttributes<'div'>, 'children'>, CodeBlockVariantProps {
   code: string;
@@ -18,17 +22,21 @@ interface Props extends Omit<HTMLAttributes<'div'>, 'children'>, CodeBlockVarian
   wrapLongLines?: boolean;
   showLineNumbers?: boolean;
   highlightedLines?: number[];
+  /** Scroll cap for the code body — any CSS length. */
+  maxHeight?: string;
+  /** Copy button's accessible name before a copy. Same prop as `CopyButton`. @default Copy code */
   copyLabel?: string;
+  /** Name after a successful copy, also announced to screen readers. @default Copied */
   copiedLabel?: string;
-  copyErrorLabel?: string;
+  /** Name after a failed copy, also shown and announced beside the button. @default Copy failed */
+  errorLabel?: string;
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+function classifyDiffLine(line: string): DiffLineTone | undefined {
+  if (line.startsWith('@@')) return 'hunk';
+  if (line.startsWith('+') && !line.startsWith('+++')) return 'added';
+  if (line.startsWith('-') && !line.startsWith('---')) return 'deleted';
+  return undefined;
 }
 
 const {
@@ -44,83 +52,71 @@ const {
   wrapLongLines = false,
   showLineNumbers = false,
   highlightedLines = [],
+  maxHeight,
   copyLabel = 'Copy code',
   copiedLabel = 'Copied',
-  copyErrorLabel = 'Copy failed',
+  errorLabel = 'Copy failed',
   ...rest
 } = Astro.props as Props;
 
 const cb = codeBlock({ variant });
+const codeBlockVars = recipeVars(codeBlock);
+// Same structure as React and the docs Shiki transformer (#194).
+const m = codeBlockMarkup({
+  code,
+  // Line numbers and diff rows put more than the source in `pre code`.
+  embedCode: showLineNumbers || variant === 'diff',
+  language,
+  filename,
+  variant: variant === 'inline' ? 'default' : variant,
+  copyable,
+  copyLabel,
+  copiedLabel,
+  errorLabel,
+});
 
 const highlightedSet = new Set(highlightedLines);
 const lines = code.replace(/\n$/, '').split('\n');
 const terminal = variant === 'terminal';
 const inline = variant === 'inline';
+const diff = variant === 'diff';
 const useHighlightedHtml = Boolean(codeHtml || lineHtml) && !terminal;
-const resolvedCodeClassName = cx(cb.code, highlightedCodeClassName);
-
-const feedbackProps = combine(cb.feedback, cb.feedbackInline);
 ---
 
 {
   inline ? (
-    <code {...rest} {...mergeProps(cb.root, cx(cb.code, className))} data-codeblock>
+    <code {...rest} {...mergeProps(cb.root, cb.code.className, className)}>
       {code}
     </code>
   ) : (
-    <div {...rest} {...mergeProps(cb.root, className)} data-codeblock>
-      <div {...mergeProps(cb.header)} data-codeblock-header>
-        <div {...mergeProps(cb.title)}>
-          {filename ? <span {...mergeProps(cb.filename)}>{filename}</span> : null}
-          {language ? <span {...mergeProps(cb.language)}>{language}</span> : null}
+    <div {...rest} {...m.root} class={[m.root.class, className].filter(Boolean).join(' ')}>
+      <div {...m.header}>
+        <div {...m.title}>
+          {m.filename ? <span {...m.filename.attributes}>{m.filename.text}</span> : null}
+          {m.language ? <span {...m.language.attributes}>{m.language.text}</span> : null}
         </div>
-        {copyable ? (
-          <div {...mergeProps(cb.actions)}>
-            <button
-              type="button"
-              {...combine(cb.copyButton, cb.copyButtonIdle)}
-              data-var-ui-code-copy
-              data-code={code}
-              data-copy-label={copyLabel}
-              data-copied-label={copiedLabel}
-              data-copy-error-label={copyErrorLabel}
-              data-class-idle={cb.copyButtonIdle.className}
-              data-class-copied={cb.copyButtonCopied.className}
-              data-class-error={cb.copyButtonError.className}
-              aria-label={copyLabel}
-            >
-              <span data-codeblock-copy-icon set:html={copySvg} />
-              <span data-codeblock-copy-text>Copy</span>
+        {m.actions && m.copyButton && m.feedback ? (
+          <div {...m.actions}>
+            <button {...m.copyButton}>
+              <span {...m.copyIcon} set:html={copySvg} />
             </button>
-            <span
-              {...feedbackProps}
-              data-codeblock-feedback
-              data-class-success={cb.feedbackSuccess.className}
-              data-class-error={cb.feedbackError.className}
-              role="status"
-              aria-live="polite"
-            />
+            <span {...m.feedback} />
           </div>
         ) : null}
       </div>
 
-      <div
-        {...combine(cb.body, cb.bodyScrollable)}
-        data-codeblock-body
-      >
-        <pre
-          {...combine(cb.pre, wrapLongLines ? cb.preWrap : cb.preScrollX)}
-          data-codeblock-pre>{showLineNumbers ? (
-            <code {...combine(cb.code, cb.lines)}>
+      <div {...m.body} style={styleVars([[codeBlockVars.maxHeight, maxHeight]])}>
+        <pre {...m.pre} data-wrap={wrapLongLines || undefined}
+        >{showLineNumbers ? (
+            <code {...mergeProps(cb.code)} data-line-numbers={showLineNumbers || undefined}>
               {lines.map((line, index) => {
                 const lineNumber = index + 1;
                 const lineContentHtml = lineHtml?.[index];
                 return (
                   <span
-                    {...combine(
-                      cb.line,
-                      highlightedSet.has(lineNumber) && cb.lineHighlighted,
-                    )}
+                    {...mergeProps(cb.line)}
+                    data-highlighted={highlightedSet.has(lineNumber) || undefined}
+                    data-line-tone={diff ? classifyDiffLine(line) : undefined}
                   >
                     <span {...mergeProps(cb.lineNumber)} aria-hidden="true">
                       {lineNumber}
@@ -137,10 +133,18 @@ const feedbackProps = combine(cb.feedback, cb.feedbackInline);
                 );
               })}
             </code>
+          ) : diff ? (
+            <code {...mergeProps(cb.code)}>
+              {lines.map((line) => (
+                <span {...mergeProps(cb.line)} data-line-tone={classifyDiffLine(line)}>
+                  <span {...mergeProps(cb.lineContent)}>{line || ' '}</span>
+                </span>
+              ))}
+            </code>
           ) : useHighlightedHtml ? (
-            <code {...mergeProps(cb.code, resolvedCodeClassName)} set:html={codeHtml} />
+            <code {...mergeProps(cb.code, highlightedCodeClassName)} set:html={codeHtml} />
           ) : (
-            <code {...mergeProps(cb.code)}>{escapeHtml(code)}</code>
+            <code {...mergeProps(cb.code)}>{code}</code>
           )}</pre>
       </div>
     </div>

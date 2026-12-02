@@ -2,9 +2,10 @@ import { parseArgs } from 'node:util';
 
 export type ParsedCli =
   | { command: 'help' }
-  | { command: 'component'; list: boolean; query?: string; json: boolean }
+  | { command: 'component'; list: boolean; query?: string; json: boolean; allProps: boolean }
   | { command: 'docs'; list: boolean; query?: string; json: boolean }
   | { command: 'search'; query: string; json: boolean }
+  | { command: 'tokens'; query?: string; json: boolean }
   | { command: 'init' }
   | { command: 'unknown'; argv: string[] };
 
@@ -16,6 +17,7 @@ export function parseCliArgs(argv: string[]): ParsedCli {
     options: {
       list: { type: 'boolean', short: 'l' },
       json: { type: 'boolean' },
+      'all-props': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -30,9 +32,10 @@ export function parseCliArgs(argv: string[]): ParsedCli {
 
   if (command === 'component') {
     const query = rest[0];
+    const allProps = Boolean(values['all-props']);
     return query === undefined
-      ? { command: 'component', list, json }
-      : { command: 'component', list, query, json };
+      ? { command: 'component', list, json, allProps }
+      : { command: 'component', list, query, json, allProps };
   }
 
   if (command === 'docs') {
@@ -44,6 +47,14 @@ export function parseCliArgs(argv: string[]): ParsedCli {
 
   if (command === 'search') {
     return { command: 'search', query: rest.join(' '), json };
+  }
+
+  if (command === 'tokens') {
+    // Read the query from the raw args: a pasted variable name (`--var-ui-space-md`) looks like
+    // an option to `parseArgs`.
+    const raw = argv.slice(argv.indexOf('tokens') + 1).filter((arg) => arg !== '--json');
+    const query = raw.join(' ').trim();
+    return query ? { command: 'tokens', query, json } : { command: 'tokens', json };
   }
 
   if (command === 'init') {

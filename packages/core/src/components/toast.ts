@@ -11,7 +11,7 @@ import {
 } from '../shared/semanticTone';
 import { atForcedColors } from '../theme/conditions';
 import { forced } from '../internal/forcedColors';
-import { placement } from '../shared/variantAxes';
+import { toastPlacement } from '../shared/variantAxes';
 import { nativeEnterExit } from '../shared/overlayMotion';
 
 /**
@@ -22,14 +22,17 @@ import { nativeEnterExit } from '../shared/overlayMotion';
  * <div className={t.region}><div className={t.item}>…</div></div>
  * ```
  */
+/** Horizontally centered in the viewport: both inline edges at 0 with auto margins. */
+const centered = { insetInline: 0, marginInline: 'auto', width: 'fit-content' } as const;
+
 export const toast = typestyles.recipe({
   name: 'toast',
   layer: 'components',
-  slots: ['region', 'item', 'icon', 'body', 'title', 'description', 'close'],
+  slots: ['region', 'item', 'icon', 'body', 'title', 'description', 'action', 'close'],
   variants: {
     tone: toneWithDefault('info'),
     appearance: surfaceAppearance,
-    placement,
+    placement: toastPlacement,
   },
   vars: {
     semantic: { ...atProperty.color, value: t.color.tone.accent.foreground.var },
@@ -41,6 +44,14 @@ export const toast = typestyles.recipe({
       value: t.color.text.secondary.var,
     },
     closeColor: { ...atProperty.color, value: t.color.text.secondary.var },
+    /**
+     * Distance of the region from the screen edges it is anchored to, e.g. above a bottom player
+     * bar. `inheritOverride` with no `syntax`: the `0px` default is a `var()` fallback at the read
+     * site, not a declaration on the region, so a value set on any ancestor (even `:root`) reaches
+     * it. `inline` is ignored by the `*-center` placements.
+     */
+    offsetBlock: { value: '0px', inheritOverride: true },
+    offsetInline: { value: '0px', inheritOverride: true },
   },
   styles: ({ vars }) => {
     return {
@@ -62,7 +73,7 @@ export const toast = typestyles.recipe({
           gap: t.space.xs.var,
           padding: t.space.md.var,
           pointerEvents: 'none',
-          maxWidth: 'min(${t.size.panel.lg.var}, calc(100vw - 2rem))',
+          maxWidth: `min(${t.size.panel.lg.var}, calc(100vw - 2rem))`,
         },
         item: {
           pointerEvents: 'auto',
@@ -103,6 +114,28 @@ export const toast = typestyles.recipe({
           fontSize: t.fontSize.sm.var,
           color: vars.descriptionColor.var,
         },
+        // Text button for the toast's one action (Undo, Retry, View).
+        action: {
+          flexShrink: 0,
+          alignSelf: 'center',
+          appearance: 'none',
+          border: 'none',
+          background: 'transparent',
+          color: vars.semantic.var,
+          cursor: 'pointer',
+          font: 'inherit',
+          fontSize: t.fontSize.sm.var,
+          fontWeight: t.fontWeight.semibold.var,
+          paddingBlock: t.space.xxs.var,
+          paddingInline: t.space.xs.var,
+          borderRadius: t.radius.sm.var,
+          '&:hover': {
+            backgroundColor: t.color.background.subtle.var,
+          },
+          '&:focus-visible': {
+            ...focusRing,
+          },
+        },
         close: {
           flexShrink: 0,
           appearance: 'none',
@@ -130,14 +163,25 @@ export const toast = typestyles.recipe({
             item: appearanceSurface(vars, 'solid'),
             icon: { color: 'inherit' },
             title: { color: 'inherit' },
+            action: { color: 'inherit', textDecoration: 'underline' },
           },
           outline: { item: appearanceSurface(vars, 'outline') },
         },
         placement: {
-          'top-end': { region: { top: 0, insetInlineEnd: 0 } },
-          'top-start': { region: { top: 0, insetInlineStart: 0 } },
-          'bottom-end': { region: { bottom: 0, insetInlineEnd: 0 } },
-          'bottom-start': { region: { bottom: 0, insetInlineStart: 0 } },
+          'top-start': {
+            region: { top: vars.offsetBlock.var, insetInlineStart: vars.offsetInline.var },
+          },
+          'top-center': { region: { top: vars.offsetBlock.var, ...centered } },
+          'top-end': {
+            region: { top: vars.offsetBlock.var, insetInlineEnd: vars.offsetInline.var },
+          },
+          'bottom-start': {
+            region: { bottom: vars.offsetBlock.var, insetInlineStart: vars.offsetInline.var },
+          },
+          'bottom-center': { region: { bottom: vars.offsetBlock.var, ...centered } },
+          'bottom-end': {
+            region: { bottom: vars.offsetBlock.var, insetInlineEnd: vars.offsetInline.var },
+          },
         },
       },
     };

@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import '../../../core/src/theme/base-styles';
 import '../../../core/src/theme/register-default';
@@ -18,6 +18,7 @@ import {
 import { Button } from './Button';
 import { Dialog, type DialogRootProps } from './Dialog';
 import { Select } from './Select';
+import { TextField } from './TextField';
 
 // The core recipes inject their CSS when first called; register the default theme so tokens
 // (spacing, colours, durations) resolve, and slow the motion token so the exit is observable.
@@ -242,6 +243,50 @@ describe('focus, inertness, scroll lock', () => {
     expect(document.activeElement).toBe(q('trigger'));
   });
 
+  // #322: React applies `autoFocus` with `.focus()` while the content commits, not as an attribute.
+  // The dialog must already be shown by then, or `showModal()` focuses the first focusable.
+  test('a React autoFocus in the content wins over showModal() initial focus', async () => {
+    render(
+      <TestDialog>
+        <input data-testid="auto" aria-label="Rename" autoFocus />
+      </TestDialog>,
+    );
+    await userEvent.click(q('trigger'));
+    await raf();
+    expect(document.activeElement).toBe(q('auto'));
+  });
+
+  test('autoFocus also wins in an initially open dialog', async () => {
+    render(
+      <TestDialog defaultOpen>
+        <input data-testid="auto" aria-label="Rename" autoFocus />
+      </TestDialog>,
+    );
+    await raf();
+    expect(modal()).toBe(true);
+    expect(document.activeElement).toBe(q('auto'));
+  });
+
+  test('autoFocus on a TextField in the title shorthand beats the header close button', async () => {
+    render(
+      <DesignSystemProvider>
+        <IconProvider icons={{}}>
+          <Dialog title="Rename" defaultOpen>
+            <TextField label="Name" autoFocus />
+          </Dialog>
+        </IconProvider>
+      </DesignSystemProvider>,
+    );
+    await raf();
+    expect(document.activeElement).toBe(document.querySelector('dialog input'));
+  });
+
+  test('without autoFocus, showModal() still focuses the first focusable', async () => {
+    render(<TestDialog defaultOpen />);
+    await raf();
+    expect(document.activeElement).toBe(q('input'));
+  });
+
   test('Tab is trapped: the page outside is inert', async () => {
     render(<TestDialog defaultOpen />);
     await raf();
@@ -367,15 +412,19 @@ describe('popups inside a dialog (Select on NativePopover, no shim)', () => {
 describe('API surface', () => {
   test('native props and ref reach the <dialog>; Trigger merges onto a Button component', async () => {
     const ref = { current: null as HTMLDialogElement | null };
+    // Tokens live on the theme surface (`theme-var-ui-default`), not `:root`: without it the
+    // Button has no size and Playwright will not click it.
     render(
-      <Dialog.Root>
-        <Dialog.Trigger>
-          <Button>Open</Button>
-        </Dialog.Trigger>
-        <Dialog.Popup ref={ref} id="d" className="mine" data-x="1">
-          <Dialog.Title>T</Dialog.Title>
-        </Dialog.Popup>
-      </Dialog.Root>,
+      <DesignSystemProvider>
+        <Dialog.Root>
+          <Dialog.Trigger>
+            <Button>Open</Button>
+          </Dialog.Trigger>
+          <Dialog.Popup ref={ref} id="d" className="mine" data-x="1">
+            <Dialog.Title>T</Dialog.Title>
+          </Dialog.Popup>
+        </Dialog.Root>
+      </DesignSystemProvider>,
     );
     expect(ref.current).toBe(dlg());
     expect(dlg().id).toBe('d');
@@ -384,5 +433,51 @@ describe('API surface', () => {
     await userEvent.click(document.querySelector('button')!);
     await raf();
     expect(modal()).toBe(true);
+  });
+});
+
+describe('layout', () => {
+  const within = (inner: DOMRect, outer: DOMRect) =>
+    inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5;
+
+  // #321: the content grid's column is the popup's width, not its widest child's.
+  test('a field in a narrow dialog stays inside the popup, header and actions too', async () => {
+    await page.viewport(360, 640);
+    render(
+      <DesignSystemProvider>
+        <IconProvider icons={{}}>
+          <Dialog title="Rename" size="sm" defaultOpen>
+            <TextField
+              label="Name"
+              style={{ ['--var-ui-size-field-minWidth' as string]: '30rem' }}
+            />
+            <Dialog.Actions>
+              <Button data-testid="primary">Save</Button>
+            </Dialog.Actions>
+          </Dialog>
+        </IconProvider>
+      </DesignSystemProvider>,
+    );
+    await raf();
+    const popup = dlg().getBoundingClientRect();
+    const close = dlg().querySelector('button[aria-label="Close"]')!.getBoundingClientRect();
+    const field = dlg().querySelector('input')!.getBoundingClientRect();
+    expect(within(close, popup)).toBe(true);
+    expect(within(field, popup)).toBe(true);
+    expect(within(q('primary').getBoundingClientRect(), popup)).toBe(true);
+  });
+
+  // #293: the field minimum never exceeds the container.
+  test('a field in a sized wrapper shrinks to the wrapper', async () => {
+    render(
+      <DesignSystemProvider>
+        <div style={{ width: 160 }} data-testid="cell">
+          <TextField label="Code" />
+        </div>
+      </DesignSystemProvider>,
+    );
+    await raf();
+    const field = q('cell').firstElementChild!.getBoundingClientRect();
+    expect(field.width).toBeLessThanOrEqual(160.5);
   });
 });

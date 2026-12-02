@@ -5,7 +5,7 @@ import { sender } from '../../shared/variantAxes';
 import { forced } from '../../internal/forcedColors';
 import { atForcedColors } from '../../theme/conditions';
 
-const bubbleVariant = variant.enum(['filled', 'ghost'], { default: 'filled' });
+const bubbleAppearance = variant.enum(['solid', 'subtle', 'ghost'], { default: 'solid' });
 const bubbleGroup = variant.enum(['none', 'first', 'middle', 'last'], { default: 'none' });
 
 /**
@@ -28,7 +28,7 @@ export const chatMessageBubble = typestyles.recipe({
   slots: ['root'],
   variants: {
     sender,
-    variant: bubbleVariant,
+    appearance: bubbleAppearance,
     group: bubbleGroup,
   },
   vars: {
@@ -45,9 +45,11 @@ export const chatMessageBubble = typestyles.recipe({
     return {
       base: {
         root: {
-          display: 'inline-flex',
-          flexDirection: 'column',
-          maxWidth: `min(80%, ${t.size.panel.xl.var})`,
+          // A block formatting context, not a flex column: inline markup in a message
+          // (`<code>`, links, emphasis) flows with the text instead of becoming its own row,
+          // and block children (paragraphs, lists) still stack.
+          display: 'inline-block',
+          maxWidth: '100%',
           padding: `${t.space.sm.var} ${t.space.md.var}`,
           borderRadius: t.radius.lg.var,
           backgroundColor: vars.senderBackground.var,
@@ -73,8 +75,19 @@ export const chatMessageBubble = typestyles.recipe({
             },
           },
         },
-        variant: {
-          filled: { root: { ...atForcedColors(forced.boundary) } },
+        appearance: {
+          solid: { root: { ...atForcedColors(forced.boundary) } },
+          subtle: {
+            root: {
+              // User bubbles drop the solid accent fill for a subtle one so
+              // arbitrary inline content (links, markdown spans) stays
+              // readable; higher specificity than the sender var overrides.
+              '&[data-sender="user"]': {
+                [vars.senderBackground.name]: t.color.tone.accent.subtleBackground.var,
+                [vars.senderText.name]: t.color.text.primary.var,
+              },
+            },
+          },
           ghost: {
             root: {
               backgroundColor: 'transparent',

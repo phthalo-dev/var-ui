@@ -30,11 +30,11 @@ The full inventory (every slot, variable and axis of every component) is the sna
 ### Variant attributes
 
 Variant axes are written as data attributes on the slot that carries them, for example
-`data-tone="danger"`, `data-appearance="filled"`, `data-size="lg"`, `data-layout="icon"`,
+`data-tone="danger"`, `data-appearance="solid"`, `data-size="lg"`, `data-layout="icon"`,
 `data-orientation="vertical"`. Select on them instead of on generated or positional classes:
 
 ```css
-.var-ui-button[data-tone='danger'][data-appearance='filled'] {
+.var-ui-button[data-tone='danger'][data-appearance='solid'] {
 }
 ```
 
@@ -43,13 +43,18 @@ Variant axes are written as data attributes on the slot that carries them, for e
 State is exposed as data attributes, the same set in React and Astro. Some come from
 react-aria-components in React, so they appear on the elements it controls.
 
-| Attribute                                                         | Meaning                                    |
-| ----------------------------------------------------------------- | ------------------------------------------ |
-| `data-disabled`, `data-invalid`, `data-required`, `data-readonly` | Field and control state                    |
-| `data-selected`, `data-checked`, `data-indeterminate`             | Selection state                            |
-| `data-open`, `data-expanded`                                      | Overlays, disclosures, tree and menu items |
-| `data-pressed`                                                    | Pointer or key press in progress           |
-| `data-orientation`, `data-placement`                              | Layout of the component or popup           |
+| Attribute                                                         | Meaning                                                                      |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `data-disabled`, `data-invalid`, `data-required`, `data-readonly` | Field and control state                                                      |
+| `data-valid`, `data-dirty`, `data-touched`                        | Field validation lifecycle (React `Field` root)                              |
+| `data-selected`, `data-checked`, `data-indeterminate`             | Selection state                                                              |
+| `data-open`, `data-expanded`                                      | Overlays, disclosures, tree and menu items                                   |
+| `data-has-children`                                               | Tree item with nested items                                                  |
+| `data-pressed`                                                    | Pointer or key press in progress                                             |
+| `data-orientation`, `data-placement`                              | Layout of the component or popup                                             |
+| `data-trigger`                                                    | Popup opened by a react-aria trigger: `Select`, `ComboBox`, `MenuTrigger`, … |
+| `data-row-header`                                                 | Table header cell that labels its row                                        |
+| `data-language`                                                   | Code block language id (`ts`, `bash`), for language-specific styling         |
 
 Overlay popups also get `data-open` and `data-closed`, which mirror the requested state. Enter and
 exit animation is CSS (`@starting-style` under `[open]` or `:popover-open`), so there are no
@@ -57,9 +62,12 @@ exit animation is CSS (`@starting-style` under `[open]` or `:popover-open`), so 
 `[aria-disabled="true"]` are used by the recipes too, and a link-rendered Button has no `disabled`
 attribute, only `aria-disabled`.
 
-Other `data-*` attributes exist (`data-has-*` layout flags, `data-var-ui-*` script wiring in Astro).
-They are not part of the contract; see `UNDOCUMENTED_HOOKS` in
-`packages/react/src/dataAttributeContract.test.ts`.
+Component-specific hooks (layout flags such as Layout's `data-has-header`, AppShell's
+`data-aside` and `data-mobile`, a code block's `data-wrap`) are listed in the **Styling hooks**
+table on each component page, generated from the recipes. Every other `data-*` attribute a
+component renders starts with `data-var-ui-`: script wiring and configuration for the Astro
+client scripts and React internals. Those are not a styling API and can change at any time.
+Parts of a component are selected by their slot class, not by an attribute.
 
 ### Component variables
 
@@ -117,7 +125,7 @@ put rules in it.
 
 One consequence for variables: an unlayered `--var-ui-button-background` assignment also beats the
 recipe's hover and tone rules, which set the same variable inside `components`. Scope it with the
-state you want (`:hover`, `[data-appearance='filled']`) if it should only apply there.
+state you want (`:hover`, `[data-appearance='solid']`) if it should only apply there.
 
 ## Tokens as CSS custom properties
 
@@ -188,6 +196,12 @@ with the tokens and they collapse too:
 Looping keyframe animations (spinner, skeleton, status dot, indeterminate progress) are not driven
 by tokens; var-ui turns them off with its own reduced-motion rule. Do the same for yours.
 
+A reduced-motion rule can't override a property an animation is driving. Animated values beat
+normal declarations in the cascade, so `transform: none` doesn't stop a `@keyframes` slide. Swap
+the animation itself: `animation: none`, or a fade-only twin. In TypeStyles, `atReducedMotion`
+plus `reducedMotionKeyframes(stops)` from `@var-ui/core` builds that twin by dropping `transform`,
+`translate`, `rotate` and `scale` from each stop.
+
 **Forced colors.** Components add `@media (forced-colors: active)` rules where a boundary, selected
 state or fill would otherwise vanish, using the system colors `Canvas`, `CanvasText`, `Highlight`,
 `HighlightText` and `GrayText`. Focus is an `outline`, which the browser keeps. If you restyle a
@@ -231,11 +245,11 @@ or attribute listed in the contract.
   border-radius: 62.4375rem;
   font-weight: 600;
 }
-.var-ui-button[data-appearance='filled'][data-tone='accent'] {
+.var-ui-button[data-appearance='solid'][data-tone='accent'] {
   --var-ui-button-background: #0b6b57;
   --var-ui-button-foreground: white;
 }
-.var-ui-button[data-appearance='filled'][data-tone='accent']:hover:not([disabled]) {
+.var-ui-button[data-appearance='solid'][data-tone='accent']:hover:not([disabled]) {
   --var-ui-button-background: #08503f;
 }
 
@@ -251,8 +265,10 @@ or attribute listed in the contract.
 .var-ui-text-field__input[data-size='lg'] {
   font-size: var(--var-ui-fontSize-lg);
 }
+/* Invalid fields already have a danger border and focus ring; restyle them like this. */
 .var-ui-text-field[data-invalid] .var-ui-text-field__input {
   --var-ui-text-field-inputborder: var(--var-ui-color-tone-danger-foreground);
+  border-width: 2px;
 }
 
 /* Dialog */
@@ -285,7 +301,7 @@ export function Example() {
   return (
     <Dialog>
       <Dialog.Trigger>
-        <Button appearance="filled" tone="accent">
+        <Button appearance="solid" tone="accent">
           Rename
         </Button>
       </Dialog.Trigger>
@@ -313,13 +329,14 @@ import '../styles/brand.css';
 import { Button } from '@var-ui/astro';
 ---
 
-<Button appearance="filled" tone="accent">Rename</Button>
+<Button appearance="solid" tone="accent">Rename</Button>
 ```
 
 ## What is stable
 
 Slot class names, component variable names and variant axes are snapshotted in
 `packages/core/test/class-contract.test.ts`, and the documented `data-*` hooks are enforced in
-`packages/react/src/dataAttributeContract.test.ts`. A rename of any of them is a deliberate,
-reviewed breaking change. `data-var-ui-*` and `data-class-*`
-attributes, `data-has-*` flags and DOM nesting depth are not part of the contract.
+`docs/src/lib/data-attribute-contract.test.ts`, which fails when a component renders a `data-*`
+attribute that is neither in a Styling hooks table, in this guide, nor prefixed `data-var-ui-`.
+A rename of any of them is a deliberate, reviewed breaking change. `data-var-ui-*` attributes and
+DOM nesting depth are not part of the contract.

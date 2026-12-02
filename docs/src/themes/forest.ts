@@ -5,7 +5,7 @@ import {
   designTokens as p,
   groteskMono,
   layoutPanel,
-  lightSyntaxValues,
+  syntaxCodeTokens,
   menu,
   registerFontFace,
   segmentedControl,
@@ -72,14 +72,14 @@ const forestFonts = [
   newsreaderItalicFace,
   figtreeNormalFace,
   figtreeItalicFace,
-  ...groteskMono.fonts.filter((face) => face.family === 'JetBrains Mono'),
+  ...groteskMono().fonts.filter((face) => face.family === 'JetBrains Mono'),
 ];
 
 export const forestThemeTokens = {
   fontFamily: {
     display: '"Newsreader", Georgia, "Times New Roman", serif',
     body: '"Figtree", ui-sans-serif, system-ui, sans-serif',
-    mono: groteskMono.tokens.fontFamily.mono!,
+    mono: groteskMono().tokens.fontFamily.mono!,
   },
   color: {
     background: {
@@ -218,7 +218,7 @@ export const forestThemeTokens = {
         dark: p.color.palette['green-2'].var,
       },
     },
-    code: lightSyntaxValues,
+    code: syntaxCodeTokens(),
   },
   borderWidth: {
     thin: '0',

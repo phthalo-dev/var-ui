@@ -1,6 +1,7 @@
 import { variant, type VariantOptions } from 'typestyles';
 import { designTokens as t } from '../tokens';
 import { TONE_KEYS } from '../tokens/schema/color/tone';
+import { PALETTE_FAMILIES, type PaletteFamily } from '../tokens/schema/color/palette';
 
 /**
  * Every component tone. `neutral` sits outside the color tokens; the rest are
@@ -23,7 +24,7 @@ export function toneWithDefault<const Default extends Tone>(defaultTone: Default
 export type SemanticToneKey = Exclude<Tone, 'neutral'>;
 
 /** Cross-component appearance axis (Mantine-style variants mapped to var-ui naming). */
-export type ToneAppearance = 'filled' | 'outline' | 'subtle' | 'ghost';
+export type ToneAppearance = 'solid' | 'outline' | 'subtle' | 'ghost';
 
 /** Default subtle tint (matches `tone.*.subtleBackground` token generation). */
 export const subtleMix = {
@@ -39,7 +40,7 @@ export const subtleHoverMix = {
 /** Hover paint only when the control is not disabled (pairs with button `&[disabled]`). */
 const hoverWhenEnabled = '&:hover:not([disabled])';
 
-export function filledHoverColor(background: string): string {
+export function solidHoverColor(background: string): string {
   return `color-mix(in oklch, ${background} 88%, black)`;
 }
 
@@ -51,7 +52,7 @@ export function subtleBorderColor(foreground: string): string {
   return `color-mix(in srgb, ${foreground} ${subtleMix.border}, ${t.color.border.default.var})`;
 }
 
-/** Darken an existing subtle wash — mirrors filled hover (mix toward black). */
+/** Darken an existing subtle wash — mirrors solid hover (mix toward black). */
 export function subtleHoverBackground(foreground: string): string {
   return `color-mix(in oklch, ${subtleBackgroundColor(foreground)} 88%, black)`;
 }
@@ -140,7 +141,10 @@ export function semanticChannelAssignments(v: SemanticChannelRefs, key: Semantic
 export function neutralChannelAssignments(v: SemanticChannelRefs) {
   return {
     [v.semantic.name]: t.color.text.primary.var,
-    [v.solidBg.name]: t.color.text.primary.var,
+    // Ink fill pulled slightly toward the surface: deep charcoal in light mode, and a soft
+    // warm off-white (not a glaring pure-white block) in dark mode.
+    [v.solidBg.name]:
+      `color-mix(in oklab, ${t.color.text.primary.var} 86%, ${t.color.background.surface.var})`,
     [v.solidFg.name]: t.color.background.surface.var,
   };
 }
@@ -149,6 +153,21 @@ export function neutralChannelAssignments(v: SemanticChannelRefs) {
 export function toneChannelAssignments(v: SemanticChannelRefs, key: Tone) {
   if (key === 'neutral') return neutralChannelAssignments(v);
   return semanticChannelAssignments(v, key);
+}
+
+/**
+ * The warm neutral hover chip the top nav uses: `navItem.hoverBackground` firmed with a touch of
+ * ink (alone it all but vanishes on white; an ink wash over `transparent` loses the palette hue).
+ */
+export const neutralHoverChip = `color-mix(in oklch, ${t.color.navItem.hoverBackground.var}, ${t.color.text.primary.var} 4%)`;
+
+/**
+ * Tone channels for controls (button). The ghost hover/open fill is derived from the tone's
+ * `semantic` channel in {@link controlAppearancePaint}; neutral ghost controls swap it for the
+ * warm nav chip ({@link neutralHoverChip}) with {@link neutralGhostHoverPaint}.
+ */
+export function controlToneAssignments(v: ControlChannelRefs, key: Tone) {
+  return toneChannelAssignments(v, key);
 }
 
 /** One style entry per shared tone. */
@@ -162,14 +181,14 @@ export function mapTone<Style>(paint: (key: Tone) => Style): Record<Tone, Style>
  */
 export function controlAppearancePaint(v: ControlPaintRefs, appearance: ToneAppearance) {
   switch (appearance) {
-    case 'filled':
+    case 'solid':
       return {
         [v.border.name]: v.solidBg.var,
         [v.background.name]: v.solidBg.var,
         [v.foreground.name]: v.solidFg.var,
         [hoverWhenEnabled]: {
-          [v.background.name]: filledHoverColor(v.solidBg.var),
-          [v.border.name]: filledHoverColor(v.solidBg.var),
+          [v.background.name]: solidHoverColor(v.solidBg.var),
+          [v.border.name]: solidHoverColor(v.solidBg.var),
         },
       };
     case 'outline':
@@ -209,8 +228,24 @@ export function controlAppearancePaint(v: ControlPaintRefs, appearance: ToneAppe
         [hoverWhenEnabled]: {
           [v.background.name]: subtleBackgroundColor(v.semantic.var),
         },
+        // A ghost trigger keeps its hover fill while its popup is open.
+        '&[aria-expanded="true"]': {
+          [v.background.name]: subtleBackgroundColor(v.semantic.var),
+        },
       };
   }
+}
+
+/**
+ * Neutral ghost controls hover and open in the same warm chip as nav items
+ * ({@link neutralHoverChip}), so an icon button beside the top nav matches it instead of taking a
+ * grey ink mix. Use as the `style` of a `tone: neutral` × `appearance: ghost` compound variant.
+ */
+export function neutralGhostHoverPaint(v: Pick<TonePaintRefs, 'background'>) {
+  return {
+    [hoverWhenEnabled]: { [v.background.name]: neutralHoverChip },
+    '&[aria-expanded="true"]': { [v.background.name]: neutralHoverChip },
+  };
 }
 
 /** Resolve tokenized subtle background from a tone foreground channel var. */
@@ -238,14 +273,14 @@ function toneBorderFor(foregroundVar: string): string {
 export function tonePaint(v: TonePaintRefs, key: SemanticToneKey, appearance: ToneAppearance) {
   const ch = semanticTone[key];
   switch (appearance) {
-    case 'filled':
+    case 'solid':
       return {
         [v.border.name]: ch.background,
         [v.background.name]: ch.background,
         [v.foreground.name]: ch.foregroundOnBackground,
         [hoverWhenEnabled]: {
-          [v.background.name]: filledHoverColor(ch.background),
-          [v.border.name]: filledHoverColor(ch.background),
+          [v.background.name]: solidHoverColor(ch.background),
+          [v.border.name]: solidHoverColor(ch.background),
         },
       };
     case 'outline':
@@ -332,5 +367,36 @@ export function appearanceSurface(
           borderBlockStyle: 'solid',
           borderBlockColor: subtleBorder,
         }),
+  };
+}
+
+/**
+ * Identity color axis: every base palette name (`blue`, `red`, `sage`, …). For roles, kinds and
+ * labels, not status. `none` (the default) leaves `tone` in charge.
+ */
+export const hueColor = variant.enum(['none', ...PALETTE_FAMILIES], { default: 'none' });
+
+export type HueColor = PaletteFamily;
+
+/** One style entry per hue (`none` paints nothing). */
+export function mapHue<Style>(
+  paint: (key: HueColor) => Style,
+): Record<HueColor | 'none', Style | Record<string, never>> {
+  return {
+    none: {},
+    ...(Object.fromEntries(PALETTE_FAMILIES.map((key) => [key, paint(key)])) as Record<
+      HueColor,
+      Style
+    >),
+  };
+}
+
+/** Channels for a named hue: ink and fill are the hue, solid text is the surface. */
+export function hueChannelAssignments(v: SemanticChannelRefs, key: HueColor) {
+  const hue = t.color.hue[key].var;
+  return {
+    [v.semantic.name]: hue,
+    [v.solidBg.name]: hue,
+    [v.solidFg.name]: t.color.background.surface.var,
   };
 }

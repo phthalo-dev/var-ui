@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { COLOR_MODE } from './colorModeConfig';
 import { defaultThemeClassName, layoutBreakpointQueries } from '@var-ui/core';
 import { COLOR_MODE_ATTRIBUTE } from '@var-ui/core/theme-constants';
 import { getLocalTimeZone, today } from '@internationalized/date';
@@ -103,7 +104,7 @@ function PaletteSwitcher({
     <HStack gap="xs">
       <Button
         tone={selected === 'default' ? 'accent' : 'neutral'}
-        appearance={selected === 'default' ? 'filled' : 'subtle'}
+        appearance={selected === 'default' ? 'solid' : 'subtle'}
         onClick={() => onSelect('default')}
         aria-pressed={selected === 'default'}
       >
@@ -111,7 +112,7 @@ function PaletteSwitcher({
       </Button>
       <Button
         tone={selected === 'acme' ? 'accent' : 'neutral'}
-        appearance={selected === 'acme' ? 'filled' : 'subtle'}
+        appearance={selected === 'acme' ? 'solid' : 'subtle'}
         onClick={() => onSelect('acme')}
         aria-pressed={selected === 'acme'}
       >
@@ -199,7 +200,7 @@ function LayoutSection() {
                   <Button
                     key={item.id}
                     tone={item.id === selectedId ? 'accent' : 'neutral'}
-                    appearance={item.id === selectedId ? 'filled' : 'subtle'}
+                    appearance={item.id === selectedId ? 'solid' : 'subtle'}
                     onClick={() => setSelectedId(item.id)}
                   >
                     {item.label}
@@ -243,7 +244,7 @@ function LayoutSection() {
 function ContentSection() {
   return (
     <Section title="Content">
-      <Heading level={3} size="display">
+      <Heading level={3} size="display-sm">
         Display heading
       </Heading>
       <Heading level={3} size="sm">
@@ -275,7 +276,7 @@ function ContentSection() {
         title="No results"
         description="Try a different filter, or clear the search."
         action={
-          <Button tone="accent" appearance="filled">
+          <Button tone="accent" appearance="solid">
             Clear filters
           </Button>
         }
@@ -1035,7 +1036,7 @@ function TableDemo() {
       <Text size="sm" weight="medium">
         Servers
       </Text>
-      <Table density="compact" dividers="rows" hasHover stickyHeader>
+      <Table density="compact" dividers="rows" highlightOnHover stickyHeader>
         <Table.Header>
           <Table.Row>
             <Table.Column width="2.5rem">
@@ -1218,11 +1219,7 @@ function ConfirmDialog({
             <Button autoFocus={destructive}>Cancel</Button>
           </AlertDialog.Close>
           <AlertDialog.Close>
-            <Button
-              tone={destructive ? 'danger' : 'accent'}
-              appearance="filled"
-              onClick={onConfirm}
-            >
+            <Button tone={destructive ? 'danger' : 'accent'} appearance="solid" onClick={onConfirm}>
               {confirmLabel}
             </Button>
           </AlertDialog.Close>
@@ -1294,12 +1291,12 @@ export function App() {
   const activeTheme = palette === 'acme' ? acmeTheme : { className: defaultThemeClassName };
 
   return (
-    <DesignSystemProvider applyToDocument defaultColorMode="light" customTheme={activeTheme}>
+    <DesignSystemProvider applyToDocument {...COLOR_MODE} customTheme={activeTheme}>
       <IconProvider icons={defaultIcons}>
         <ToastProvider>
           <Stack gap="xl" style={{ padding: '2rem', maxWidth: '56rem', margin: '0 auto' }}>
             <Stack gap="sm">
-              <Heading level={1} size="display">
+              <Heading level={1} size="display-sm">
                 var-ui
               </Heading>
               <Text tone="secondary">

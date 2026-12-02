@@ -46,11 +46,7 @@ function Confirm({
             <Button autoFocus={destructive}>{cancelLabel}</Button>
           </AlertDialog.Close>
           <AlertDialog.Close>
-            <Button
-              tone={destructive ? 'danger' : 'accent'}
-              appearance="filled"
-              onClick={onConfirm}
-            >
+            <Button tone={destructive ? 'danger' : 'accent'} appearance="solid" onClick={onConfirm}>
               {confirmLabel}
             </Button>
           </AlertDialog.Close>
@@ -167,5 +163,23 @@ describe('AlertDialog', () => {
       />,
     );
     expect(screen.getByRole('alertdialog')).toBeTruthy();
+  });
+});
+
+describe('AlertDialog title shorthand', () => {
+  it('renders an alertdialog popup (#323)', () => {
+    render(
+      <AlertDialog open title="Delete view?" description="This cannot be undone.">
+        <AlertDialog.Actions>
+          <AlertDialog.Close>
+            <Button>Cancel</Button>
+          </AlertDialog.Close>
+        </AlertDialog.Actions>
+      </AlertDialog>,
+    );
+    const popup = screen.getByRole('alertdialog', { name: 'Delete view?' });
+    expect(popup.tagName).toBe('DIALOG');
+    const described = document.getElementById(popup.getAttribute('aria-describedby') ?? '');
+    expect(described?.textContent).toBe('This cannot be undone.');
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "@var-ui/playwright",
-  "version": "0.1.0",
+  "version": "0.14.0",
   "description": "Playwright component harnesses for the var-ui design system",
   "homepage": "https://github.com/phthalo-dev/var-ui/tree/main/packages/playwright#readme",
   "bugs": "https://github.com/phthalo-dev/var-ui/issues",

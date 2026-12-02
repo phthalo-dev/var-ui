@@ -1,49 +1,45 @@
 ---
-import { segmentedControl, toggleButton } from '@var-ui/core';
-import { mergeProps } from '@var-ui/astro';
+import { SegmentedControl } from '@var-ui/astro';
+import type { ControlSize } from '@var-ui/core';
 import { DOCS_FRAMEWORKS } from '../framework';
 import { FRAMEWORK_META } from '../framework-icons';
 
-const framework = Astro.locals.framework;
+type Props = {
+  /** @default 'md' */
+  size?: ControlSize;
+  /** `labels` adds the framework name beside each icon (e.g. in a mobile drawer). @default 'icons' */
+  appearance?: 'icons' | 'iconsAndLabels';
+  /** Fills the container's width, with equal-width segments (e.g. a drawer footer). @default false */
+  fullWidth?: boolean;
+  className?: string;
+};
 
-const s = segmentedControl({ size: 'md' });
-const t = toggleButton({ segmented: true });
-const buttonRecipe = mergeProps(t);
+const { size = 'md', appearance = 'icons', fullWidth = false, className } = Astro.props;
+const framework = Astro.locals.framework;
+const iconOnly = appearance === 'icons';
+
+// In the `icon` layout only the icon shows and the label names the segment.
+const options = DOCS_FRAMEWORKS.map((value) => ({
+  value,
+  label: FRAMEWORK_META[value].label,
+  icon: { svg: FRAMEWORK_META[value].iconSvg },
+}));
 ---
 
-<div
-  {...mergeProps(s.root)}
-  role="group"
+{/* A `SegmentedControl` radio group: one tab stop, arrow keys switch the framework. */}
+<SegmentedControl
+  options={options}
+  defaultValue={framework}
+  size={size}
+  layout={iconOnly ? 'icon' : 'default'}
+  fullWidth={fullWidth}
+  className={className}
   aria-label="Documentation framework"
   data-framework-switcher
->
-  {
-    DOCS_FRAMEWORKS.map((value) => {
-      const meta = FRAMEWORK_META[value];
-      return (
-        <button
-          type="button"
-          {...buttonRecipe}
-          data-framework={value}
-          aria-label={meta.label}
-          aria-pressed={framework === value ? 'true' : 'false'}
-          {...(framework === value ? { 'data-selected': '' } : {})}
-          set:html={meta.iconSvg}
-        />
-      );
-    })
-  }
-</div>
-
-<style>
-  [data-framework-switcher] :global(svg) {
-    display: block;
-    width: 1.125rem;
-    height: 1.125rem;
-  }
-</style>
+/>
 
 <script>
   import { initFrameworkSwitcher } from '../scripts/frameworkSwitcher';
   initFrameworkSwitcher();
+  document.addEventListener('astro:page-load', () => initFrameworkSwitcher());
 </script>

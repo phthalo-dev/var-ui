@@ -4,7 +4,12 @@ import { designTokens as t } from '../tokens';
 import { controlSizeVariants } from '../internal/controlSize';
 import { controlSize } from '../shared/variantAxes';
 import { anchored, popupSurface } from '../shared/anchored';
-import { calendarGridChrome, dateFieldChrome, dateFieldSize } from '../internal/fieldChrome';
+import {
+  calendarGridChrome,
+  dateFieldChrome,
+  dateFieldSize,
+  fieldMinWidth,
+} from '../internal/fieldChrome';
 
 export const dateInput = typestyles.recipe({
   name: 'dateInput',
@@ -126,7 +131,7 @@ export const dateInput = typestyles.recipe({
       base: {
         root: {
           ...field.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         label: field.label,
         description: field.description,

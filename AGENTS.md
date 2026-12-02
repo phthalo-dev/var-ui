@@ -30,9 +30,13 @@ release. Add a tool name to select part of the graph. For example, run
 
 First-party UI chrome uses TypeStyles recipes (`typestyles.recipe`) and design tokens — not new `*.css` files or ad-hoc `@media` queries. Apply classes with `mergeProps` / `combine` from `typestyles` (re-exported by `@var-ui/react` and `@var-ui/astro`). Register site recipes in the TypeStyles extract entry. See `.cursor/rules/typestyles-first.mdc`.
 
+## Loading packages from source
+
+In-repo consumers (the docs site, examples, package tests) load `@var-ui/core`, `@var-ui/react` and `@var-ui/icons` from TypeScript source, not `dist`. Every entry in those packages' `exports` has an `@var-ui/source` condition pointing at its source file. Vite configs spread `sourceConditions` from `source-conditions.ts` (repo root), and every tsconfig sets `customConditions: ["@var-ui/source"]`. To add an entry point, add it to the package's `exports` with the source condition first; no alias anywhere (`packages/core/test/source-condition.test.ts` checks the targets exist). Published consumers never set the condition, so they get `dist`. Exception: TypeStyles CSS extraction still bundles from `dist` (phthalo-dev/typestyles#349), so rebuild core after changing a recipe if extracted CSS looks stale.
+
 ## Browser tests
 
-Files named `*.browser.test.ts(x)` in `packages/react` run in headless Chromium (Playwright, vitest browser mode) as the `browser` project; everything else is the `jsdom` project. Both run in one `vp test run` (and in `vp run ci` and the pre-push hook). Use them for platform behaviour jsdom cannot do (top layer, `:modal`, `popover`, focus, animations). Helpers: `src/test/browser.ts`; setup: `src/test/setup.browser.ts`. Filter with `vp test run --project browser|jsdom`.
+Files named `*.browser.test.ts(x)` in `packages/react` run in headless Chromium (Playwright, vitest browser mode) as the `browser` project; everything else is the `jsdom` project. Both run in one `vp test run` (and in `vp run ci`). Use them for platform behaviour jsdom cannot do (top layer, `:modal`, `popover`, focus, animations). Helpers: `src/test/browser.ts`; setup: `src/test/setup.browser.ts`. To run one of them from the repo root, use the full project name, `vp test run --project '@var-ui/react (browser)'` (or `(jsdom)`), or a glob, `--project '*(browser)'`. The short names `browser` / `jsdom` only match when run from `packages/react`.
 
 One-time setup per machine: `pnpm exec playwright install chromium` (the test run fails with that hint if the browser is missing). CI installs and caches it in the Verify job.
 
@@ -53,7 +57,7 @@ Failure screenshots from `--browser` land in `.vitest-linux/` (gitignored). Asse
 
 All three repos (`typestyles`, `var-ui`, `homeslate`) use the same pipeline. Everything lives in `.github/workflows/ci.yml`.
 
-- **Verify** is the status check to require on `main`. It runs `vp run ci`, the same command the pre-push hook runs, so run it before pushing. `@var-ui/core`, `react`, `icons` and `cli` are built (`dist`); the Astro packages ship source.
+- **Verify** is the status check to require on `main`. It runs `vp run ci`; there is no pre-push hook, so run it locally if you want a green check before pushing. `@var-ui/core`, `react`, `icons` and `cli` are built (`dist`); the Astro packages ship source.
 - **Release** runs on `main` after `Verify`. It reuses the `dist` that `Verify` built, mints a token from the GitHub App (so the version PR and tags trigger CI), and runs the changesets action.
 - **Deploy docs / Preview docs** build the docs site with the Netlify CLI (`netlify deploy --build`) and deploy it: production after `Verify` on `main`, a `deploy-preview-<PR>` alias with a sticky comment on same-repo PRs. They only run when docs or the packages they use changed (the `Changes` job). Netlify's own git builds are turned off (`ignore = "exit 0"` in `netlify.toml`).
 
@@ -64,10 +68,16 @@ All three repos (`typestyles`, `var-ui`, `homeslate`) use the same pipeline. Eve
 3. Publishing uses **npm trusted publishing (OIDC)** with provenance. There is no `NPM_TOKEN`. Each package's trusted publisher is `phthalo-dev/var-ui` with workflow **`ci.yml`**, so do not rename that file or move the release job.
 4. A **new package** needs one manual first publish, then: `npm trust github <pkg> --repo phthalo-dev/var-ui --file ci.yml --allow-publish --allow-stage-publish -y`.
 
+All published packages share one version (`fixed` group in `.changeset/config.json`): a changeset for any one of them bumps and republishes all seven. This is what keeps `@var-ui/cli`'s generated docs catalog in lockstep with the packages it snapshots (issue #129) — no separate CLI bump is ever needed. `@var-ui/docs-site` is not published and stays outside the group.
+
 ### Things that bite
 
-- Git hooks live in `.vite-hooks/` (a main-branch guard and `vp staged` on commit, `vp run ci` on push). They exit early when `CI` is set; the release job commits and pushes tags, and must not re-run them.
+- Git hooks live in `.vite-hooks/` (a main-branch guard and `vp staged` on commit). There is no pre-push hook — `vp run ci` runs in GitHub Actions on the PR. The pre-commit hook exits early when `CI` is set; the release job commits version bumps and pushes tags, and must not re-run it.
 - Generated `CHANGELOG.md` files are excluded from formatting; changesets does not format them.
+- Packages that read another package's `dist` at build time must declare it as a dependency, or `vp run -F … build` runs them in parallel (the CLI catalog generator read core's `dist` before it existed, #269).
+- Bindings and tests that import a package by name (Astro `check`, the CLI generator, Astro config files) read its `dist`: after changing core, `vp run -F @var-ui/core build` before `astro check`, or the types look stale.
+- A new or renamed file under a folder an `import.meta.glob` covers (docs demos) can be invisible to Vitest's on-disk module cache. If a registry test can't see your new folder, delete `node_modules/.vitest-cache` (#267).
+- Lockfile: pnpm 12.18 re-resolves the whole lockfile on any install. For a one-dependency change, a hand-written importer entry that `pnpm install --frozen-lockfile` accepts keeps the diff reviewable.
 - Do not set `registry-url` on `setup-vp`: it writes a placeholder auth token that blocks OIDC. The release job also installs `npm@^11.5.1` (trusted publishing needs it; npm 12 rejects flags pnpm forwards).
 - Secrets: `APP_CLIENT_ID` and `APP_PRIVATE_KEY` (GitHub App) are org secrets, with `NETLIFY_AUTH_TOKEN`; `NETLIFY_SITE_ID` is a repo secret.
 - Node comes from `.nvmrc`; pnpm from `packageManager`. Do not repeat versions in workflow YAML.

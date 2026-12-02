@@ -3,7 +3,13 @@ import { designTokens as t } from '../tokens';
 import { focusRing } from '../internal/focusRing';
 import { border } from '../internal/border';
 import { controlSizeVariants, controlSurfaceSize } from '../internal/controlSize';
-import { dropdownPopoverChrome, fieldChrome } from '../internal/fieldChrome';
+import {
+  dropdownPopoverChrome,
+  dropdownSelectedCheck,
+  fieldChrome,
+  fieldMinWidth,
+  invalidControl,
+} from '../internal/fieldChrome';
 import { controlSize } from '../shared/variantAxes';
 import { atProperty, type RecipeVariants } from 'typestyles';
 
@@ -90,7 +96,7 @@ export const combobox = typestyles.recipe({
       base: {
         root: {
           ...chrome.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         label: chrome.label,
         description: chrome.description,
@@ -109,6 +115,7 @@ export const combobox = typestyles.recipe({
             borderColor: t.color.border.strong.var,
           },
           '&:focus-within': focusRing,
+          ...invalidControl(vars.inputBorder),
         },
         input: {
           border: 'none',
@@ -135,7 +142,7 @@ export const combobox = typestyles.recipe({
         },
         popover: panel.popover,
         listbox: panel.listbox,
-        item: panel.item,
+        item: { ...panel.item, ...dropdownSelectedCheck },
         empty: {
           fontSize: t.fontSize.sm.var,
           color: t.color.text.secondary.var,

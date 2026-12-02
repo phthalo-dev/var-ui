@@ -1,19 +1,20 @@
 import { colorModes, createTypeStyles } from 'typestyles';
-import { designBreakpoints } from './tokens/defaults/breakpoint';
+import { designBreakpointConditions, designBreakpoints } from './tokens/defaults/breakpoint';
 
 const scopeId = 'var-ui';
 const layerOrder = ['reset', 'base', 'tokens', 'components', 'overrides', 'utilities'] as const;
 
 /**
- * Shared TypeStyles instance: scope, attribute mode, and cascade layer stack for
+ * Underlying TypeStyles instance (internal: use `typestyles`, whose `breakpoint`/`media` emit
+ * non-overlapping queries). Shared scope, attribute mode, and cascade layer stack for
  * classes, tokens, and global CSS. Omit `layers` for flat CSS; enable layers when
  * integrating with global CSS that uses `@layer`.
  */
-export const typestyles = createTypeStyles({
+export const baseTypestyles = createTypeStyles({
   scopeId,
   mode: 'attribute',
   colorModes,
-  breakpoints: designBreakpoints,
+  breakpoints: designBreakpointConditions,
   layers: {
     order: layerOrder,
     token: 'tokens',
@@ -22,6 +23,9 @@ export const typestyles = createTypeStyles({
     global: 'tokens',
   },
 });
+
+/** The TypeStyles instance. `breakpoint(name, 'max')` is already exclusive (`(width < X)`). */
+export const typestyles = baseTypestyles;
 
 /** Internal to @var-ui/core modules; the package root re-exports only `typestyles`. */
 export const { style, recipe, tokens, global, override, breakpoint, media } = typestyles;

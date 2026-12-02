@@ -1,19 +1,23 @@
 ---
 /**
  * Renders a guide entry from configured `varDocs({ routes })` collections.
- * Pass the site layout and MDX shortcodes; use with injected routes or own pages.
+ * Pass the site layout and MDX shortcodes; use with injected routes or own pages. A `preview` slot
+ * is forwarded to the hero showcase (`DocsPageHeader`) and a `rail` slot to the top of the page rail,
+ * e.g. for section landing pages.
  */
 import { getEntry, render } from 'astro:content';
 import config from 'virtual:var-docs/config';
 import DocsGuideArticle from './DocsGuideArticle.astro';
+import DocsPageHeader from './DocsPageHeader.astro';
 import { matchGuideRoute, resolveGuideRouteConfig, stripAstroBase } from '../utils/routing';
+import type { DocsGuideLayoutProps, VarDocsRoute } from '../types';
 
 const {
   layout: Layout,
   mdxComponents,
   stripBase = false,
 } = Astro.props as {
-  layout: (props: { title: string; showToc?: boolean }) => unknown;
+  layout: (props: DocsGuideLayoutProps) => unknown;
   mdxComponents: Record<string, unknown>;
   /** When true, strip Astro `base` before route matching (injected static routes). */
   stripBase?: boolean;
@@ -40,10 +44,11 @@ if (!entry) {
   return new Response(null, { status: 404, statusText: 'Not Found' });
 }
 
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const data = entry.data as {
   title: string;
   description?: string;
+  eyebrow?: string;
   template: 'guide' | 'splash';
   tableOfContents: boolean;
   wide: boolean;
@@ -51,8 +56,14 @@ const data = entry.data as {
 const title = `${data.title} · ${config.title}`;
 const wide = data.wide === true;
 const showToc = data.tableOfContents !== false;
+const previewSlotHtml = Astro.slots.has('preview')
+  ? (await Astro.slots.render('preview')).trim()
+  : '';
+const hasPreviewSlot = previewSlotHtml.length > 0;
+const sectionName = matched.collection.replace(/[-_]/g, ' ');
+const eyebrow = data.eyebrow ?? sectionName.charAt(0).toUpperCase() + sectionName.slice(1);
 
-Astro.locals.varDocsRoute = {
+const varDocsRoute: VarDocsRoute = {
   collection: matched.collection,
   id: matched.id,
   pathname: matched.pathname,
@@ -60,9 +71,15 @@ Astro.locals.varDocsRoute = {
   description: data.description,
   template: data.template,
 };
+
+Astro.locals.varDocsRoute = varDocsRoute;
 ---
 
-<Layout title={title} showToc={showToc}>
+<Layout title={title} showToc={showToc} eyebrow={eyebrow} entry={entry} headings={headings} varDocsRoute={varDocsRoute}>
+  {Astro.slots.has('rail') ? <slot name="rail" slot="rail" /> : null}
+  <DocsPageHeader title={data.title} eyebrow={eyebrow} lead={data.description}>
+    {hasPreviewSlot ? <Fragment slot="preview" set:html={previewSlotHtml} /> : null}
+  </DocsPageHeader>
   <DocsGuideArticle wide={wide}>
     <Content components={{ ...mdxComponents }} />
   </DocsGuideArticle>

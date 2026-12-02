@@ -5,7 +5,7 @@ description: Collapsible side navigation with Section, Item, and Heading parts.
 
 # SideNav
 
-Persistent side navigation with sticky header/footer zones around a scrollable middle. Compose with `SideNav.Heading`, `SideNav.Section`, and `SideNav.Item` (link via `href` or button via `onClick`). Optional `collapsible` icon-only mode and `resizable` width.
+Persistent side navigation with sticky header/footer zones around a scrollable middle. Compose with `SideNav.Heading`, `SideNav.Section`, and `SideNav.Item` (link via `href` or button via `onClick`). Optional `collapsible` icon-only mode and `resizable` width. Items render React Aria `Link`, so `href` honours [`RouterProvider`](/docs/getting-started#routing) for client-side routing.
 
 ## Examples
 
@@ -20,6 +20,20 @@ Brand in `header`, then a section of items.
 Group related destinations with multiple `SideNav.Section`s — each can take `title`, `subtitle`, and several `SideNav.Item`s.
 
 <Demo id="side-nav.sections" />
+
+### Collapsible sections
+
+`collapsible` renders a section as a native `<details>` disclosure. `defaultOpen` sets where it starts. In React, `open` and `onOpenChange` control it. To remember what the reader opened and closed across page loads, give the `SideNav` a `persistKey`:
+
+```tsx
+<SideNav persistKey="docs-sidebar">
+  <SideNav.Section title="Guides" collapsible>
+    …
+  </SideNav.Section>
+</SideNav>
+```
+
+State goes to `localStorage` under that key. Sections are told apart by their `id`, or else their title. The section holding the current page (`aria-current="page"`) always starts open. Astro's `SideNav` takes the same `persistKey`. The helper behind both is `persistDisclosures(root, key)` from `@var-ui/core/shared/disclosureState`, for plain HTML.
 
 ## Props
 

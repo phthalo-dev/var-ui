@@ -13,6 +13,18 @@ describe('parseVarDocsConfig', () => {
     expect(config.theme.defaultClassName).toBe('theme-var-ui-default');
     expect(config.typestyles.entry).toBe('typestyles-entry.ts');
     expect(config.disableMiddleware).toBe(false);
+    expect(config.favicon).toBeUndefined();
+  });
+
+  it('accepts a favicon path', () => {
+    const config = parseVarDocsConfig({
+      title: 'Var UI',
+      favicon: '/favicon.svg',
+      theme: { defaultClassName: 'theme-var-ui-default' },
+      typestyles: { entry: 'typestyles-entry.ts' },
+    });
+
+    expect(config.favicon).toBe('/favicon.svg');
   });
 
   it('defaults colorMode when omitted', () => {
@@ -120,5 +132,38 @@ describe('parseVarDocsConfig', () => {
       extraPrefixes: ['/components'],
       tagline: 'Agent-readable Var UI docs',
     });
+  });
+});
+
+describe('topNav items', () => {
+  const base = {
+    title: 'Docs',
+    theme: { defaultClassName: 'theme-var-ui-default' },
+    typestyles: { entry: 'typestyles-entry.ts' },
+  };
+
+  it('accepts external icon-only items without match', () => {
+    const config = parseVarDocsConfig({
+      ...base,
+      topNav: [
+        {
+          text: 'GitHub',
+          link: 'https://github.com',
+          external: true,
+          icon: '<svg/>',
+          iconOnly: true,
+        },
+      ],
+    });
+    expect(config.topNav?.[0]).toMatchObject({ external: true, iconOnly: true });
+  });
+
+  it('rejects iconOnly without an icon', () => {
+    expect(() =>
+      parseVarDocsConfig({
+        ...base,
+        topNav: [{ text: 'GitHub', link: 'https://github.com', iconOnly: true }],
+      }),
+    ).toThrow(/iconOnly/);
   });
 });

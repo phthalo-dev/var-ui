@@ -106,7 +106,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   "badge": {
     "axes": [
       "appearance",
+      "color",
       "data-appearance",
+      "data-color",
       "data-tone",
       "tone",
     ],
@@ -167,6 +169,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "data-tone",
       "elevated",
       "layout",
+      "pill",
       "size",
       "tone",
     ],
@@ -215,14 +218,19 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   "card": {
     "axes": [],
     "slots": {
+      "action": "var-ui-card__action",
       "body": "var-ui-card__body",
+      "description": "var-ui-card__description",
       "grid": "var-ui-card__grid",
+      "header": "var-ui-card__header",
       "linkDescription": "var-ui-card__linkDescription",
       "linkHint": "var-ui-card__linkHint",
       "linkRoot": "var-ui-card__linkRoot",
       "linkTitle": "var-ui-card__linkTitle",
+      "media": "var-ui-card__media",
       "root": "var-ui-card",
       "title": "var-ui-card__title",
+      "titleEnd": "var-ui-card__titleEnd",
     },
     "vars": [
       "--var-ui-card-background",
@@ -279,6 +287,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "vars": [
       "--var-ui-chat-layout-background",
       "--var-ui-chat-layout-border",
+      "--var-ui-chat-layout-maxheight",
     ],
   },
   "chat-message": {
@@ -298,12 +307,12 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   },
   "chat-message-bubble": {
     "axes": [
+      "appearance",
+      "data-appearance",
       "data-group",
       "data-sender",
-      "data-variant",
       "group",
       "sender",
-      "variant",
     ],
     "slots": {
       "root": "var-ui-chat-message-bubble",
@@ -321,6 +330,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "slots": {
       "emptyState": "var-ui-chat-message-list__emptyState",
       "inner": "var-ui-chat-message-list__inner",
+      "loading": "var-ui-chat-message-list__loading",
       "root": "var-ui-chat-message-list",
     },
     "vars": [],
@@ -416,31 +426,20 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "slots": {
       "actions": "var-ui-code-block__actions",
       "body": "var-ui-code-block__body",
-      "bodyScrollable": "var-ui-code-block__bodyScrollable",
       "code": "var-ui-code-block__code",
       "copyButton": "var-ui-code-block__copyButton",
-      "copyButtonCopied": "var-ui-code-block__copyButtonCopied",
-      "copyButtonError": "var-ui-code-block__copyButtonError",
-      "copyButtonIdle": "var-ui-code-block__copyButtonIdle",
       "feedback": "var-ui-code-block__feedback",
-      "feedbackError": "var-ui-code-block__feedbackError",
-      "feedbackInline": "var-ui-code-block__feedbackInline",
-      "feedbackSuccess": "var-ui-code-block__feedbackSuccess",
       "feedbackToast": "var-ui-code-block__feedbackToast",
       "filename": "var-ui-code-block__filename",
       "header": "var-ui-code-block__header",
       "language": "var-ui-code-block__language",
       "line": "var-ui-code-block__line",
-      "lineAdded": "var-ui-code-block__lineAdded",
       "lineContent": "var-ui-code-block__lineContent",
-      "lineDeleted": "var-ui-code-block__lineDeleted",
-      "lineHighlighted": "var-ui-code-block__lineHighlighted",
       "lineNumber": "var-ui-code-block__lineNumber",
-      "lines": "var-ui-code-block__lines",
       "pre": "var-ui-code-block__pre",
-      "preScrollX": "var-ui-code-block__preScrollX",
-      "preWrap": "var-ui-code-block__preWrap",
       "root": "var-ui-code-block",
+      "tab": "var-ui-code-block__tab",
+      "tabs": "var-ui-code-block__tabs",
       "title": "var-ui-code-block__title",
     },
     "vars": [
@@ -452,9 +451,12 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-code-block-copybuttonhoverbackground",
       "--var-ui-code-block-feedbackcolor",
       "--var-ui-code-block-filenamecolor",
+      "--var-ui-code-block-fontsize",
       "--var-ui-code-block-languagecolor",
       "--var-ui-code-block-linehighlightbackground",
       "--var-ui-code-block-linenumbercolor",
+      "--var-ui-code-block-maxheight",
+      "--var-ui-code-block-scrollfade",
     ],
   },
   "collapsible": {
@@ -480,7 +482,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "axes": [
       "appearance",
       "data-appearance",
+      "data-format",
       "data-size",
+      "format",
       "size",
     ],
     "slots": {
@@ -595,7 +599,13 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   "command-palette": {
     "axes": [],
     "slots": {
+      "cancel": "var-ui-command-palette__cancel",
       "empty": "var-ui-command-palette__empty",
+      "emptyHint": "var-ui-command-palette__emptyHint",
+      "emptyIcon": "var-ui-command-palette__emptyIcon",
+      "emptyTitle": "var-ui-command-palette__emptyTitle",
+      "footer": "var-ui-command-palette__footer",
+      "footerHint": "var-ui-command-palette__footerHint",
       "frame": "var-ui-command-palette__frame",
       "group": "var-ui-command-palette__group",
       "groupHeading": "var-ui-command-palette__groupHeading",
@@ -627,7 +637,6 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-command-palette-markbackground",
       "--var-ui-command-palette-markforeground",
       "--var-ui-command-palette-resultforeground",
-      "--var-ui-command-palette-resulthoverbackground",
       "--var-ui-command-palette-resultmetacolor",
       "--var-ui-command-palette-resultselectedbackground",
       "--var-ui-command-palette-resultselectedforeground",
@@ -751,7 +760,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   "dialog": {
     "axes": [
       "data-role",
+      "data-size",
       "role",
+      "size",
     ],
     "slots": {
       "actions": "var-ui-dialog__actions",
@@ -779,26 +790,6 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     },
     "vars": [
       "--var-ui-divider-color",
-    ],
-  },
-  "docs-prose": {
-    "axes": [],
-    "slots": {
-      "headingAnchor": "var-ui-docs-prose__headingAnchor",
-      "root": "var-ui-docs-prose",
-      "tableWrap": "var-ui-docs-prose__tableWrap",
-    },
-    "vars": [
-      "--var-ui-docs-prose-blockquotebackground",
-      "--var-ui-docs-prose-blockquoteborder",
-      "--var-ui-docs-prose-foreground",
-      "--var-ui-docs-prose-inlinecodebackground",
-      "--var-ui-docs-prose-prebackground",
-      "--var-ui-docs-prose-preborder",
-      "--var-ui-docs-prose-secondarycolor",
-      "--var-ui-docs-prose-tableborder",
-      "--var-ui-docs-prose-tablecellborder",
-      "--var-ui-docs-prose-tableheaderbackground",
     ],
   },
   "drawer": {
@@ -941,7 +932,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   "heading": {
     "axes": [
       "data-size",
+      "data-weight",
       "size",
+      "weight",
     ],
     "slots": {
       "base": "var-ui-heading",
@@ -977,7 +970,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     ],
   },
   "inline-code": {
-    "axes": [],
+    "axes": [
+      "nowrap",
+    ],
     "slots": {
       "base": "var-ui-inline-code",
     },
@@ -1097,6 +1092,19 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-layout-panel-panelwidth",
     ],
   },
+  "link": {
+    "axes": [
+      "data-size",
+      "data-tone",
+      "size",
+      "tone",
+    ],
+    "slots": {
+      "icon": "var-ui-link__icon",
+      "root": "var-ui-link",
+    },
+    "vars": [],
+  },
   "list": {
     "axes": [
       "data-density",
@@ -1155,6 +1163,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "root": "var-ui-menu",
       "section": "var-ui-menu__section",
       "sectionHeader": "var-ui-menu__sectionHeader",
+      "sectionRow": "var-ui-menu__sectionRow",
       "separator": "var-ui-menu__separator",
       "submenuChevron": "var-ui-menu__submenuChevron",
       "submenuPopover": "var-ui-menu__submenuPopover",
@@ -1166,6 +1175,8 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-menu-itemdisabledforeground",
       "--var-ui-menu-itemfocusedbackground",
       "--var-ui-menu-itemforeground",
+      "--var-ui-menu-itemselectedbackground",
+      "--var-ui-menu-itemselectedforeground",
       "--var-ui-menu-popoverbackground",
       "--var-ui-menu-popoverborder",
       "--var-ui-menu-sectionheaderforeground",
@@ -1215,6 +1226,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "slots": {
       "body": "var-ui-mobile-nav__body",
       "closeButton": "var-ui-mobile-nav__closeButton",
+      "footer": "var-ui-mobile-nav__footer",
       "header": "var-ui-mobile-nav__header",
       "headerContent": "var-ui-mobile-nav__headerContent",
       "headerTitle": "var-ui-mobile-nav__headerTitle",
@@ -1379,8 +1391,10 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "axes": [
       "appearance",
       "data-appearance",
+      "data-size",
       "data-tone",
       "indeterminate",
+      "size",
       "tone",
     ],
     "slots": {
@@ -1395,6 +1409,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-progress-bar-fillcolor",
       "--var-ui-progress-bar-fillwidth",
       "--var-ui-progress-bar-trackcolor",
+      "--var-ui-progress-bar-tracksize",
     ],
   },
   "progress-circle": {
@@ -1420,6 +1435,26 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-progress-circle-size",
       "--var-ui-progress-circle-thickness",
       "--var-ui-progress-circle-trackcolor",
+    ],
+  },
+  "prose": {
+    "axes": [
+      "data-density",
+      "density",
+    ],
+    "slots": {
+      "base": "var-ui-prose",
+    },
+    "vars": [
+      "--var-ui-prose-bordercolor",
+      "--var-ui-prose-codebackground",
+      "--var-ui-prose-flow",
+      "--var-ui-prose-h1size",
+      "--var-ui-prose-h2size",
+      "--var-ui-prose-h3size",
+      "--var-ui-prose-headinggap",
+      "--var-ui-prose-lineheight",
+      "--var-ui-prose-secondarycolor",
     ],
   },
   "radio": {
@@ -1505,8 +1540,20 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-scroll-area-fadesize",
     ],
   },
+  "scroll-fade": {
+    "axes": [],
+    "slots": {
+      "base": "var-ui-scroll-fade",
+    },
+    "vars": [
+      "--var-ui-scroll-fade-end",
+      "--var-ui-scroll-fade-start",
+    ],
+  },
   "search-input": {
     "axes": [
+      "collapseBelow",
+      "data-collapse-below",
       "data-size",
       "data-variant",
       "size",
@@ -1541,7 +1588,10 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   },
   "segmented-control": {
     "axes": [
+      "data-layout",
       "data-size",
+      "fullWidth",
+      "layout",
       "size",
     ],
     "slots": {
@@ -1549,12 +1599,16 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     },
     "vars": [
       "--var-ui-segmented-control-indicatorbackground",
+      "--var-ui-segmented-control-indicatorborder",
+      "--var-ui-segmented-control-indicatorhighlight",
       "--var-ui-segmented-control-indicatoropacity",
       "--var-ui-segmented-control-indicatorwidth",
       "--var-ui-segmented-control-indicatorx",
       "--var-ui-segmented-control-segmentcolor",
+      "--var-ui-segmented-control-segmenthovercolor",
       "--var-ui-segmented-control-segmentselectedcolor",
       "--var-ui-segmented-control-trackbackground",
+      "--var-ui-segmented-control-trackborder",
     ],
   },
   "select": {
@@ -1565,6 +1619,8 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "slots": {
       "description": "var-ui-select__description",
       "error": "var-ui-select__error",
+      "group": "var-ui-select__group",
+      "groupHeading": "var-ui-select__groupHeading",
       "item": "var-ui-select__item",
       "label": "var-ui-select__label",
       "listbox": "var-ui-select__listbox",
@@ -1577,6 +1633,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "vars": [
       "--var-ui-select-descriptioncolor",
       "--var-ui-select-errorcolor",
+      "--var-ui-select-groupheadingcolor",
       "--var-ui-select-itemfocusedbackground",
       "--var-ui-select-itemselectedcolor",
       "--var-ui-select-labelcolor",
@@ -1609,7 +1666,11 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "scrollArea": "var-ui-side-nav__scrollArea",
       "scrollable": "var-ui-side-nav__scrollable",
       "section": "var-ui-side-nav__section",
+      "sectionChevron": "var-ui-side-nav__sectionChevron",
+      "sectionCount": "var-ui-side-nav__sectionCount",
       "sectionHeader": "var-ui-side-nav__sectionHeader",
+      "sectionItems": "var-ui-side-nav__sectionItems",
+      "sectionSummary": "var-ui-side-nav__sectionSummary",
       "sectionTitle": "var-ui-side-nav__sectionTitle",
       "sectionTitles": "var-ui-side-nav__sectionTitles",
       "stickyTop": "var-ui-side-nav__stickyTop",
@@ -1725,10 +1786,34 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-stack-gap",
     ],
   },
+  "stage": {
+    "axes": [
+      "data-fade",
+      "data-pattern",
+      "data-surface",
+      "data-tone",
+      "fade",
+      "pattern",
+      "surface",
+      "tone",
+    ],
+    "slots": {
+      "base": "var-ui-stage",
+    },
+    "vars": [
+      "--var-ui-stage-bleed",
+      "--var-ui-stage-ink",
+      "--var-ui-stage-inkstrength",
+      "--var-ui-stage-spacing",
+      "--var-ui-stage-surface",
+    ],
+  },
   "status-dot": {
     "axes": [
       "appearance",
+      "color",
       "data-appearance",
+      "data-color",
       "data-tone",
       "pulse",
       "tone",
@@ -1804,14 +1889,17 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   },
   "table": {
     "axes": [
+      "bordered",
       "data-density",
       "data-dividers",
       "data-layout",
+      "data-overflow",
       "data-text-overflow",
       "density",
       "dividers",
-      "hasHover",
+      "highlightOnHover",
       "layout",
+      "overflow",
       "stickyHeader",
       "striped",
       "textOverflow",
@@ -1841,11 +1929,17 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-table-headerbg",
       "--var-ui-table-headercolor",
       "--var-ui-table-hoverbg",
+      "--var-ui-table-minwidth",
       "--var-ui-table-stripebg",
     ],
   },
   "tabs": {
-    "axes": [],
+    "axes": [
+      "appearance",
+      "data-appearance",
+      "data-size",
+      "size",
+    ],
     "slots": {
       "list": "var-ui-tabs__list",
       "panel": "var-ui-tabs__panel",
@@ -1861,6 +1955,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-tabs-railcolor",
       "--var-ui-tabs-railradius",
       "--var-ui-tabs-railwidth",
+      "--var-ui-tabs-scrollfadeend",
       "--var-ui-tabs-tabcolor",
       "--var-ui-tabs-tabindicatorcolor",
       "--var-ui-tabs-tabselectedcolor",
@@ -1868,6 +1963,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   },
   "text-area-field": {
     "axes": [
+      "autosize",
       "data-size",
       "size",
     ],
@@ -1885,6 +1981,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-text-area-field-inputborder",
       "--var-ui-text-area-field-inputforeground",
       "--var-ui-text-area-field-labelcolor",
+      "--var-ui-text-area-field-maxrows",
+      "--var-ui-text-area-field-minrows",
+      "--var-ui-text-area-field-paddingblock",
       "--var-ui-text-area-field-placeholdercolor",
     ],
   },
@@ -1894,16 +1993,21 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "data-size",
       "data-tone",
       "data-weight",
+      "data-white-space",
+      "eyebrow",
       "lineClamp",
+      "mono",
       "size",
       "tone",
       "weight",
+      "whiteSpace",
     ],
     "slots": {
       "base": "var-ui-text-block",
     },
     "vars": [
       "--var-ui-text-block-color",
+      "--var-ui-text-block-lineclamp",
       "--var-ui-text-block-secondarycolor",
     ],
   },
@@ -2000,6 +2104,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "tone",
     ],
     "slots": {
+      "action": "var-ui-toast__action",
       "body": "var-ui-toast__body",
       "close": "var-ui-toast__close",
       "description": "var-ui-toast__description",
@@ -2153,6 +2258,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "featuredCard": "var-ui-top-nav__featuredCard",
       "heading": "var-ui-top-nav__heading",
       "item": "var-ui-top-nav__item",
+      "itemLabel": "var-ui-top-nav__itemLabel",
       "megaItem": "var-ui-top-nav__megaItem",
       "megaItems": "var-ui-top-nav__megaItems",
       "megaPanel": "var-ui-top-nav__megaPanel",
@@ -2169,8 +2275,12 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-top-nav-featuredcardbackground",
       "--var-ui-top-nav-featuredcardborder",
       "--var-ui-top-nav-headingcolor",
+      "--var-ui-top-nav-indicatoropacity",
+      "--var-ui-top-nav-indicatorwidth",
+      "--var-ui-top-nav-indicatorx",
       "--var-ui-top-nav-itemcolor",
       "--var-ui-top-nav-itemhoverbackground",
+      "--var-ui-top-nav-itemhovercolor",
       "--var-ui-top-nav-itemselectedbackground",
       "--var-ui-top-nav-itemselectedcolor",
       "--var-ui-top-nav-megaitemcolor",
@@ -2206,6 +2316,13 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-tree-rowpaddingy",
       "--var-ui-tree-selectedbg",
     ],
+  },
+  "unstyled-button": {
+    "axes": [],
+    "slots": {
+      "base": "var-ui-unstyled-button",
+    },
+    "vars": [],
   },
   "visually-hidden": {
     "axes": [],

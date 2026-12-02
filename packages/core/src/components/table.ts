@@ -1,15 +1,22 @@
 import { atProperty, variant, type RecipeVariants } from 'typestyles';
 import { typestyles } from '../runtime';
 import { designTokens as t } from '../tokens';
-import { borderSide } from '../internal/border';
+import { border, borderSide } from '../internal/border';
 import { density } from '../shared/variantAxes';
 
 const tableDividers = variant.enum(['rows', 'columns', 'grid', 'none'], { default: 'rows' });
 const tableTextOverflow = variant.enum(['wrap', 'truncate'], { default: 'wrap' });
 const tableLayout = variant.enum(['auto', 'fixed'], { default: 'auto' });
 const tableIsStriped = variant.boolean({ default: false });
-const tableHasHover = variant.boolean({ default: false });
+const tableHighlightOnHover = variant.boolean({ default: false });
+const tableBordered = variant.boolean({ default: false });
 const tableStickyHeader = variant.boolean({ default: false });
+/**
+ * `auto`: the root scrolls a table wider than it (and, given a height, its rows).
+ * `visible`: the root is not a scroll container, so a `stickyHeader` pins to the page or an
+ * ancestor scroller instead (`overflow-x: auto` also makes the root a vertical scrollport).
+ */
+const tableOverflow = variant.enum(['auto', 'visible'], { default: 'auto' });
 
 /**
  * Presentational semantic `<table>` chrome for admin data grids. Pair with the
@@ -53,10 +60,12 @@ export const table = typestyles.recipe({
     density,
     dividers: tableDividers,
     striped: tableIsStriped,
-    hasHover: tableHasHover,
+    highlightOnHover: tableHighlightOnHover,
+    bordered: tableBordered,
     stickyHeader: tableStickyHeader,
     textOverflow: tableTextOverflow,
     layout: tableLayout,
+    overflow: tableOverflow,
   },
   vars: {
     headerBg: { ...atProperty.color, value: t.color.background.surface.var },
@@ -69,6 +78,11 @@ export const table = typestyles.recipe({
     cellPaddingY: { ...atProperty.length, value: t.space.xs.var },
     cellPaddingX: { ...atProperty.length, value: t.space.sm.var },
     columnWidth: { syntax: '*', value: 'auto' },
+    /**
+     * Minimum inline size of the `<table>`. Below it the root scrolls horizontally instead of
+     * squeezing columns. Any CSS `min-width` value (`48rem`, `max-content`).
+     */
+    minWidth: { syntax: '*', value: 'auto' },
   },
   styles: ({ vars }) => {
     const rowDivider = {
@@ -96,7 +110,10 @@ export const table = typestyles.recipe({
           overflowX: 'auto',
         },
         table: {
+          // Own the display: inside `Prose`, bare tables become scrollable blocks.
+          display: 'table',
           width: '100%',
+          minWidth: vars.minWidth.var,
           borderCollapse: 'collapse',
           fontSize: t.fontSize.sm.var,
           color: vars.bodyColor.var,
@@ -119,6 +136,7 @@ export const table = typestyles.recipe({
           color: vars.headerColor.var,
           backgroundColor: vars.headerBg.var,
           padding: `${vars.cellPaddingY.var} ${vars.cellPaddingX.var}`,
+          verticalAlign: 'middle',
           '&[data-align="center"]': { textAlign: 'center' },
           '&[data-align="end"]': { textAlign: 'end' },
         },
@@ -138,6 +156,10 @@ export const table = typestyles.recipe({
         cell: {
           padding: `${vars.cellPaddingY.var} ${vars.cellPaddingX.var}`,
           color: vars.bodyColor.var,
+          // A row-header `th` in the body is still a body cell: undo the UA's centred `th`.
+          // Mixed-height rows center their content.
+          textAlign: 'start',
+          verticalAlign: 'middle',
           '&[data-align="center"]': { textAlign: 'center' },
           '&[data-align="end"]': { textAlign: 'end' },
         },
@@ -200,8 +222,21 @@ export const table = typestyles.recipe({
           true: { row: { '&:nth-of-type(even)': { backgroundColor: vars.stripeBg.var } } },
           false: {},
         },
-        hasHover: {
+        highlightOnHover: {
           true: { row: { '&:hover': { backgroundColor: vars.hoverBg.var } } },
+          false: {},
+        },
+        bordered: {
+          true: {
+            // The root is the scrollport, so it carries the frame: the radius clips the header
+            // fill and rows, and the border stays put while the table scrolls inside it.
+            root: {
+              ...border(vars.borderColor.var),
+              borderRadius: t.radius.lg.var,
+            },
+            // The frame closes the table, so the last body row drops its own divider.
+            row: { 'tbody > &:last-child': { borderBlockEndWidth: 0 } },
+          },
           false: {},
         },
         stickyHeader: {
@@ -235,6 +270,10 @@ export const table = typestyles.recipe({
         layout: {
           auto: {},
           fixed: { table: { tableLayout: 'fixed' } },
+        },
+        overflow: {
+          auto: {},
+          visible: { root: { overflowX: 'visible' } },
         },
       },
     };

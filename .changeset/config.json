@@ -1,9 +1,24 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@4.0.0/schema.json",
-  "changelog": ["@changesets/changelog-github", { "repo": "phthalo-dev/var-ui" }],
+  "changelog": [
+    "@changesets/changelog-github",
+    {
+      "repo": "phthalo-dev/var-ui"
+    }
+  ],
   "commit": false,
-  "fixed": [],
-  "linked": [["@var-ui/core", "@var-ui/react"]],
+  "fixed": [
+    [
+      "@var-ui/astro",
+      "@var-ui/cli",
+      "@var-ui/core",
+      "@var-ui/docs",
+      "@var-ui/docs-components",
+      "@var-ui/icons",
+      "@var-ui/playwright",
+      "@var-ui/react"
+    ]
+  ],
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",

@@ -17,9 +17,17 @@ Pass an `icon` name from the registry (or any node) and a required `aria-label` 
 
 ### Sizes
 
-Use `size` (`sm` / `md` / `lg`) with the same `tone` and `appearance` props as `Button`. Like `Button`, it falls back to the surrounding control size, then `md`.
+Use `size` (`xs` / `sm` / `md` / `lg` / `xl`) with the same `tone` and `appearance` props as `Button`. Like `Button`, it falls back to the surrounding control size, then `md`. The glyph follows the size: `xl` (48px) carries a 24px icon (`size.icon.xl`). Add `pill` for a circle, as with a hero play button.
 
 <Demo id="icon-button.sizes" />
+
+### Links
+
+Pass `href` to render an `<a>` instead of a `<button>`, as with `Button`: a back arrow in a top bar, an icon link to a repository. It navigates through the `RouterProvider` described in [Getting started](/docs/getting-started#routing).
+
+```tsx
+<IconButton href="/projects" icon="chevronLeft" aria-label="Back to projects" />
+```
 
 ## Props
 

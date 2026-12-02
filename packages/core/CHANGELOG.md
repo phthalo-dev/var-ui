@@ -1,5 +1,357 @@
 # @var-ui/core
 
+## 0.14.0
+
+### Minor Changes
+
+- [#291](https://github.com/phthalo-dev/var-ui/pull/291) [`df5fd15`](https://github.com/phthalo-dev/var-ui/commit/df5fd15c995cb56d5b6f8634d8b9969656b193f8) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - **Fonts.** Add the `alloGrotesk` pairing: Allo (Latin subset, variable weight) for body and UI, Space Grotesk for display, JetBrains Mono for code, each webfont backed by a metric-matched Arial fallback so text doesn't rewrap when the webfont swaps in. `defineFonts` slots accept several faces (upright + italic of one family), register a face shared by two slots once, and take an optional `metricFallback` face; `FontFaceDefinition` gains `sizeAdjust`, `ascentOverride`, `descentOverride` and `lineGapOverride`.
+  
+  **Letter-spacing tokens resolve at the text that uses them.** `letterSpacing.*` tokens were registered as `<length-percentage>`, so `em` values computed once against the root font size: `caps` (0.06em) rendered as 0.08em on 12px labels and `display` tracking didn't scale with headline size. They are now unregistered (`*` syntax), so `em` resolves at the use site.
+  
+  **Tabular figures** on `badge` and the `slider` output.
+  
+  **Docs prose:** H3–H6 use the body face (H3 at weight 650); the lead paragraph and page-header lead track at −0.005em.
+
+- [#275](https://github.com/phthalo-dev/var-ui/pull/275) [`d166a77`](https://github.com/phthalo-dev/var-ui/commit/d166a77b6f9b6eda8b3844fdc24d04eea784c2dc) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `Card` gaps from real apps:
+  
+  - **react** `onClick` makes a div card pressable. The title renders as a `<button>` whose `::after` covers the card: button semantics, focus and Enter/Space, the title as its accessible name, and no block content inside a button. Inner links and buttons stay clickable.
+  - **react, astro** Every card takes `description`, and `titleEnd` (Astro: the `title-end` slot) for a badge at the end of the title row. React link cards accept a node `title`.
+  - **core** `card` recipe: new `header`, `titleEnd`, `description` and `action` slots and the `data-pressable` root state. A div card with no children no longer renders an empty body, which added a stray gap.
+
+- [#279](https://github.com/phthalo-dev/var-ui/pull/279) [`2473fcb`](https://github.com/phthalo-dev/var-ui/commit/2473fcb9fb2dbe94cae5d2263a7a9eaa0dd0b8c6) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Named colors for identity, not status:
+  
+  - **Badge and StatusDot `color`** takes any name from the base palette: `blue`, `red`, `violet`, `teal`, `sage`, `stone` and the rest of the 40 families. It sets the hue instead of `tone`, in every appearance. `none` (the default) leaves `tone` in charge. `<Badge color="violet">Reviewer</Badge>`.
+  - **Tokens:** `color.hue.<name>` for every palette family, mode-aware: step 7 in light mode (≥ 5.5:1 on surface and subtle) and step 4 in dark mode (≥ 8:1), so each works as badge text, an outline and a fill.
+  - `color.categorical.1`–`8` lists eight of them in chart series order (blue, orange, teal, pink, grass, violet, amber, red). Chart chrome: `color.chart.axis`, `gridline` and `plot`.
+
+- [#273](https://github.com/phthalo-dev/var-ui/pull/273) [`70443fb`](https://github.com/phthalo-dev/var-ui/commit/70443fbaa5f1bebdee7c73f9062444f70d1092e7) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - New `codeBlockMarkup({ code, language, filename, copyable, … })` in core: the structure of a code block (header, language label, copy button, body, `pre`, `code`) as plain attribute maps. The React and Astro `CodeBlock`s and the docs Shiki transformer all render from it, so they can't drift. They had: markdown fences put the language in the filename slot, showed a visible "Copy" label, and used `data-copy-error-label`, which the copy script never read. The root also carries `data-language`.
+  
+  **Fix (react):** a `CodeBlock` without highlighted HTML double-escaped its code, so `<div>` showed as `&lt;div&gt;`.
+
+- [#295](https://github.com/phthalo-dev/var-ui/pull/295) [`974ba64`](https://github.com/phthalo-dev/var-ui/commit/974ba64b504eed4bcb5fb664b5ad3c64bde2c559) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Every `data-*` attribute a component renders is now either public (documented) or internal (`data-var-ui-*`). There is no undocumented middle ground any more.
+  
+  - **Public**: recipe variant axes and every attribute the recipes select on, including root flags set on an ancestor of a slot (AppShell `data-aside`, Layout `data-has-header`, …) and markers inside a slot (Calendar `data-calendar-mark`). They are listed in each component's Styling hooks table. Newly documented in the Plain CSS guide: `data-valid`, `data-dirty`, `data-touched` (Field), `data-has-children` (Tree items), `data-row-header` (Table), `data-trigger` (react-aria popups), `data-language` (code block).
+  - **Renamed to `data-var-ui-*`** (script wiring and config, not a styling API): the Astro script attributes for Accordion, Banner, ColorModeToggle, CommandPalette, CopyButton, Menu, SegmentedControl, SideNav, Toast, Toc, the shared copy vocabulary (`data-var-ui-code`, `data-var-ui-copy-label`, `data-var-ui-copied-label`, `data-var-ui-error-label`, `data-var-ui-timeout`, `data-var-ui-value`) and the `data-class-*` payloads (now `data-var-ui-class-*`); React's Carousel, Menubar, ToggleGroup, Splitter, Tree, context-menu, icon-fallback and popover markers; TopNav's `data-label` (now `data-var-ui-label`).
+  - **Removed** (each part already has a slot class): `data-codeblock`, `data-codeblock-header`, `-body`, `-pre`, `data-alert-action`, `data-empty-state-icon`, `data-loading-overlay-content`, `data-timeline`, `data-timeline-item`, ScrollArea `data-edge`, AppShell `data-has-top-nav`. Select `.var-ui-code-block`, `.var-ui-code-block__body`, `.var-ui-alert__actionLink` and so on instead.
+
+- [#238](https://github.com/phthalo-dev/var-ui/pull/238) [`e97729d`](https://github.com/phthalo-dev/var-ui/commit/e97729de25f8d93d88a373708ef5efabd11bc2db) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `prose` gains an opt-out, and the docs-only prose recipe moves out of core.
+  
+  - **`data-not-prose`** (`NOT_PROSE_ATTRIBUTE`): prose element styles skip the marked element and everything inside it (a live demo, an embedded widget), while the element still takes part in the vertical flow. **`proseRules()`** scopes your own element rules the same way when you extend prose.
+  - **`proseContent` is removed from `@var-ui/core`** (class `docs-prose`). It was the docs site's reading style, and it sat in the `utilities` layer, so it overrode component styles and needed `data-prose-isolate` to keep out of demos. `@var-ui/docs` now has `docsProse` (in `@var-ui/docs/styles`), which sets `prose`'s vars to the docs ramp and adds the docs extras. It lives in the `base` layer, so components inside win. `data-prose-isolate` is replaced by `data-not-prose`.
+  - `prose` no longer gives inline children of list items and blockquotes (`code`, badges) a bottom margin; only block children are spaced.
+  - `Table` sets `display: table` on its `<table>`, so it keeps its layout inside `Prose` (which makes bare tables scrollable blocks).
+
+- [#253](https://github.com/phthalo-dev/var-ui/pull/253) [`448324d`](https://github.com/phthalo-dev/var-ui/commit/448324dd2da52186e30ca77546c1cadf81dde5d6) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - **Breaking:** the font presets are functions: `groteskMono()`, `figtreeGrotesk()` and `alloGrotesk()` (were objects). They take `{ baseUrl }` (default `/fonts/`) for where the app hosts the `.woff2` files. Var UI does not ship the files. The presets' JSDoc and the Customize guide list the exact filenames to self-host and where to get them.
+
+- [#276](https://github.com/phthalo-dev/var-ui/pull/276) [`146282b`](https://github.com/phthalo-dev/var-ui/commit/146282bded722d3f5e10360872b5f34a884283da) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Form field gaps from real apps:
+  
+  - **TextAreaField `autosize`** with `minRows` / `maxRows`: platform `field-sizing: content`, heights in `lh` plus padding (core: `autosize` variant, `minRows` / `maxRows` vars).
+  - **Required marker:** every field label shows ` *` when the field is required, as CSS from the shared field chrome. It's excluded from the accessible name (empty alt text), since `aria-required` already says it.
+  - **`label`, `description` and `errorMessage` accept nodes** on every field (`FieldMeta`), like `Typeahead`. New `labelText()` for code that needs the label as a string.
+  - **`NumberInput.onValueChange`** documents that it fires on commit (blur, Enter, steppers), not per keystroke. Use the native `onChange` for live dirty tracking.
+
+- [#260](https://github.com/phthalo-dev/var-ui/pull/260) [`0a7c3b0`](https://github.com/phthalo-dev/var-ui/commit/0a7c3b07a997a2d8298c6cb03149c045c01dec60) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `Grid`'s responsive `columns` map (`{ base: 2, md: 3 }`) works with extracted CSS and SSR. In Astro it silently stayed one column, because the old `gridColumnsStyle()` built a runtime-hashed class that never reached the build-time stylesheet. The `grid` recipe's `fixed` variant is now static CSS that reads per-breakpoint track vars (`columns.base` … `columns.xl` recipe vars with TypeStyles' `inheritOverride`, so an unset breakpoint stays unset). Each breakpoint falls back to the nearest smaller one that is set, and before the first set one to the `auto` template. The components set those variables inline.
+  
+  **Breaking (core):** `gridColumnsStyle` is replaced by `gridColumnsVars(counts)`, which returns the inline vars to pair with `grid({ columns: 'fixed' })`.
+
+- [#255](https://github.com/phthalo-dev/var-ui/pull/255) [`704d04c`](https://github.com/phthalo-dev/var-ui/commit/704d04c7459a1d7b03a99ca1481fb70261e71e82) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `IconButton size="xl"` carries a matching 24px glyph. New `size.icon.xl` token (1.5rem) and `Icon size="xl"`; `IconButton` no longer maps `xl` to the `lg` glyph. With `pill` it is a circle, for primary play-style actions: `<IconButton size="xl" pill tone="accent" appearance="solid" icon={…} aria-label="Play" />`.
+
+- [#233](https://github.com/phthalo-dev/var-ui/pull/233) [`8af0092`](https://github.com/phthalo-dev/var-ui/commit/8af0092b83f602a5de6843ece7f91eea7f2c6844) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `CodeBlock` and `CopyButton` share one set of copy props and events.
+  
+  - **`CodeBlock`** (React and Astro): `copyErrorLabel` is now `errorLabel`, matching `CopyButton`. `copyText` and `errorText` are removed: the copy button is icon-only, so `copyLabel` / `copiedLabel` / `errorLabel` (its accessible name in each state) are the only labels. A copy failure shows the error icon, as `CopyButton` does.
+  - **React `CodeBlock`** gains `onCopied(value)` and `onCopyError(error, value)` and is built on `useCopy`. It resets after 2 seconds like `CopyButton` (it was 1.2s). The status region now announces success as well as failure; success is screen-reader-only.
+  - **Astro**: `CodeBlock` fires the same events as `CopyButton`, renamed to `var-ui:copied` / `var-ui:copy-error` (`COPIED_EVENT` / `COPY_ERROR_EVENT`; previously `COPY_BUTTON_COPIED_EVENT` / `COPY_BUTTON_ERROR_EVENT`), and honours `data-var-ui-timeout`. The hand-written markup contract uses `data-var-ui-error-label` (was `data-copy-error-label`) and drops the `[data-codeblock-copy-text]` span.
+  - **`CopyButton`**'s default `errorLabel` is now `Copy failed` (was `Error`), and `useCopy` clears `error` after the timeout, as it already did for `copied`.
+
+- [#272](https://github.com/phthalo-dev/var-ui/pull/272) [`0ef2a05`](https://github.com/phthalo-dev/var-ui/commit/0ef2a059a916e900445b7ce353b6a821dee44c5c) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - New reading type tokens: `fontSize.prose.{body, lead, h1, h2, h3}` (16 / 19 / 44 / 28 / 20px) and the paired fixed line heights `lineHeight.prose.*` (26 / 28 / 48 / 34 / 28px), so themes can tune long-form type apart from the 14px control scale. The docs kit (`docsProse`, the page header lead) uses them instead of hard-coded rems. `Prose` itself stays relative to its inherited font size.
+
+- [#262](https://github.com/phthalo-dev/var-ui/pull/262) [`8265f93`](https://github.com/phthalo-dev/var-ui/commit/8265f935aabe8943680d8a0c355bd632370bc696) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - New `reducedMotionKeyframes(stops)`: the fade-only twin of a set of keyframe stops (drops `transform`, `translate`, `rotate`, `scale` and motion-path properties). `atReducedMotion`'s docs, and the Plain CSS guide, now explain why it can't override a property an animation is driving: animated values beat normal declarations. Swap `animationName` to the twin inside `atReducedMotion` instead.
+
+- [#238](https://github.com/phthalo-dev/var-ui/pull/238) [`e97729d`](https://github.com/phthalo-dev/var-ui/commit/e97729de25f8d93d88a373708ef5efabd11bc2db) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Element base styles no longer format content ([#170](https://github.com/phthalo-dev/var-ui/issues/170)).
+  
+  - **core** The `base` layer keeps document defaults only: body text and background, font roles (display headings, mono code), semibold `strong`, link colour and the focus ring. Heading sizes and margins, paragraph and list spacing, `pre` chrome, blockquote, `hr`, and table borders, `th` fills and cell padding were applied to every bare element on the page. They now come from `prose` / `<Prose>`, scoped to its container. Components that render a `<table>`, a heading or a list (Table, Calendar, SideNav, the docs header) no longer inherit formatting they had to undo. **Wrap rendered markdown or rich text in `Prose`** (or add the `var-ui-prose` class) to keep it formatted. `prose` gains `caption` styles.
+  - **core** Anchored popups use `self-` logical `position-area` keywords, so `start` / `end` alignment follows the popup's own direction. Under a subtree `dir="rtl"` (a `DirectionProvider`), popups narrower than their trigger aligned to the physical left edge. The leaked table cell padding had hidden this by making the date picker as wide as its field.
+
+- [#261](https://github.com/phthalo-dev/var-ui/pull/261) [`c3313b6`](https://github.com/phthalo-dev/var-ui/commit/c3313b64c8fcf24c5a85f7e9e453c70ceacc159f) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Collapsible `SideNav` sections can be controlled and remembered.
+  
+  - **react** `SideNav.Section` takes `open` / `onOpenChange` (controlled). A parent that ignores the change keeps the section as it is.
+  - **react, astro** `SideNav persistKey` remembers which collapsible sections the reader opened or closed, in `localStorage`. Sections are keyed by `id`, or else their title. The section holding the current page always starts open. Astro `SideNav` also initializes navs swapped in by the client router (`astro:page-load`).
+  - **core** `persistDisclosures(root, key)` (`@var-ui/core/shared/disclosureState`) is the framework-agnostic helper behind both.
+  - **docs** The sidebar uses `persistKey`. The custom `docsSidebarState` script is removed.
+
+- [#259](https://github.com/phthalo-dev/var-ui/pull/259) [`40345ee`](https://github.com/phthalo-dev/var-ui/commit/40345ee4c0a4408e4e8a384755a14701ace76950) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - New `color.text.tertiary` token: quiet but enabled text, a step below `text.secondary` and not `disabled`. It is `secondary` mixed 85% toward `background.surface`, so it stays opaque and follows a theme's `secondary`. The defaults meet WCAG AA (4.5:1) on `background.surface` and `background.subtle` in both modes. `segmentedControl` (unselected segments) and `commandPalette` (result subtitles) use it instead of hand-rolled `color-mix(… transparent)` values.
+
+- [#288](https://github.com/phthalo-dev/var-ui/pull/288) [`40e5be9`](https://github.com/phthalo-dev/var-ui/commit/40e5be9c785d07a68a47ec2d5f8bba744976fe17) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `defaultTheme.override({ extend: { app: { … } } })` adds new token namespaces on a child theme, typed on the child's `.tokens` as `{ name, var }` refs, so an app no longer needs a full root theme for a few values of its own ([#230](https://github.com/phthalo-dev/var-ui/issues/230)). Custom namespaces and the `tokens` passed to theme `components` factories are `{ name, var }` refs, like `designTokens` (the runtime half came with the TypeStyles 0.37 upgrade); the Tokens and Customize docs now say so.
+
+- [#258](https://github.com/phthalo-dev/var-ui/pull/258) [`c0da8e5`](https://github.com/phthalo-dev/var-ui/commit/c0da8e5bece67e75e333ac97e964f7c0f6ddc984) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Toasts fit around app chrome.
+  
+  - **core** `toast` recipe (its screen-edge axis export is now `toastPlacement`, was `placement`): `top-center` and `bottom-center` placements, and `offsetBlock` / `offsetInline` vars (`--var-ui-toast-offsetblock` / `--var-ui-toast-offsetinline`) that move the region off its edges. They use TypeStyles' `inheritOverride`, so a value set on `:root` reaches the region, for example above a bottom player bar. Also fixes the region's `max-width`, which was a single-quoted string with an uninterpolated `${…}` and so was never applied.
+  - **react** `ToastProvider` and `ToastRegion` take `offset` (a length, or `{ block, inline }`). `ToastProvider` also takes `className`, `style` and an existing `queue`, which keeps its own limit unless `maxVisibleToasts` is passed. New `createToaster(queue)` returns the imperative `toast` API bound to a queue you own, for apps that render their own `ToastRegion`.
+  - **astro** `ToastRegion` takes `offset` with the same shape. `Grid`, `Text` and `AspectRatio` use the shared `mergeInlineStyle` helper instead of their own copies, so a `style` object no longer loses to the component's own vars.
+
+- [#232](https://github.com/phthalo-dev/var-ui/pull/232) [`01f82e4`](https://github.com/phthalo-dev/var-ui/commit/01f82e41063527985fd1eedb327de667c64a909b) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `Button` and `IconButton` take `size="xs"`, a 20px button for dense rows, tags and code-block headers. An invisible layer grows its pointer target to 24px (WCAG 2.2 target size) without changing layout. New `size.icon.xs` token (12px) and `Icon size="xs"`. `xs` is button-only: text inputs and selects keep the `sm`–`lg` control scale.
+
+### Patch Changes
+
+- [#251](https://github.com/phthalo-dev/var-ui/pull/251) [`6485ed4`](https://github.com/phthalo-dev/var-ui/commit/6485ed4d59da3f00cc6ddcacac7dd4a89a87b76d) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - The TypeStyles instance registers its breakpoints as explicit `(min-width: …)` conditions built from the `breakpoint` tokens, so TypeStyles no longer warns about bare breakpoint values on startup. The `breakpoint` tokens keep their bare widths, and the emitted CSS is unchanged.
+
+- [#287](https://github.com/phthalo-dev/var-ui/pull/287) [`3ea86ea`](https://github.com/phthalo-dev/var-ui/commit/3ea86ea548ca922f274861870d2e51331134b640) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Button: the neutral ghost hover fill is now a `tone: neutral` × `appearance: ghost` compound variant instead of a per-tone recipe var. Appearance is unchanged, but the public `--var-ui-button-ghosthover` custom property is removed.
+
+- [#280](https://github.com/phthalo-dev/var-ui/pull/280) [`9ff3bb9`](https://github.com/phthalo-dev/var-ui/commit/9ff3bb93f488013caf046a634ed4edb3b0c4e7b0) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Scroll-driven edge fades (`scrollFade`, code blocks, the TopNav start zone) fade the correct edges in right-to-left layouts. The mask gradient was physical (`to right`), so in RTL the "more content" fade showed on the wrong side.
+
+- [#252](https://github.com/phthalo-dev/var-ui/pull/252) [`0162ef4`](https://github.com/phthalo-dev/var-ui/commit/0162ef40c50f2623d32768fac8f0735ae0bfad07) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Importing `@var-ui/core` is silent again. The `prose` recipe's `lineHeight` var has a literal `initial`, so TypeStyles registers its `@property` and no longer prints "Skipping @property for --var-ui-prose-lineheight".
+
+- [#285](https://github.com/phthalo-dev/var-ui/pull/285) [`8def41e`](https://github.com/phthalo-dev/var-ui/commit/8def41ed2a43501b63023e976a69b4d7ae2d7ade) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - A scoped theme surface (`DesignSystemProvider` without `applyToDocument`) sets its own text defaults (font family, size, line height, colour) from its tokens. Since TypeStyles stopped emitting theme tokens on `:root`, `body` resolved them to their `@property` initial values, so scoped content inherited 0px text, 0 line height and transparent colour.
+
+- [#284](https://github.com/phthalo-dev/var-ui/pull/284) [`d6877b5`](https://github.com/phthalo-dev/var-ui/commit/d6877b5d48c87afb2112a032b302944637360cd2) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - ToggleButton: a selected button keeps its accent fill on hover. The base hover set `background-color` directly, which beat the selected hover var and paired a light fill with the light selected label.
+
+- [#246](https://github.com/phthalo-dev/var-ui/pull/246) [`0b8a2f7`](https://github.com/phthalo-dev/var-ui/commit/0b8a2f7c54c4564aaa67d979824b339528fe15e2) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Depend on TypeStyles 0.36. Theme presets no longer register their tokens on `:root`, so the dev server and extraction stop logging a "Skipped a rule: dedupe key" warning for each token group in every preset ([#208](https://github.com/phthalo-dev/var-ui/issues/208)). Design tokens now only come from the theme surface: the `theme-var-ui-default` class, which `DesignSystemProvider` applies. The README always said this was required, but 0.35 also put the default theme's values on `:root`, so pages without the class happened to work.
+
+- [#286](https://github.com/phthalo-dev/var-ui/pull/286) [`1c0f480`](https://github.com/phthalo-dev/var-ui/commit/1c0f48081edbebff5f50441d7fb1466586e37fdd) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Upgrade to typestyles 0.37. Drop the local workarounds typestyles now covers natively: the exclusive `breakpoint`/`media` wrapper, the token-ref stringify types, and the `surface.tokens` fallback in `createTheme`.
+
+- [#254](https://github.com/phthalo-dev/var-ui/pull/254) [`f066000`](https://github.com/phthalo-dev/var-ui/commit/f066000932f40cb1bfffc5e3d4cc7cc70d6cd121) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Every published package now ships its `CHANGELOG.md`. A new **Upgrading** guide (`/docs/upgrading`) covers the 0.6 → 0.13 breaks: platform prop names, `filled` → `solid`, native overlays, space tokens and removed exports. The core README lists `typestyles` as the one TypeStyles export (no root `recipe`/`style`), and the React README no longer describes the package as React Aria wrappers. `IconButton` warns once in development when it renders without an `icon` (any cause, including the pre-0.7 `name="close"`).
+
+## 0.13.0
+
+### Minor Changes
+
+- [#214](https://github.com/phthalo-dev/var-ui/pull/214) [`18beb11`](https://github.com/phthalo-dev/var-ui/commit/18beb11b23819ecc2db804365bfed954f0ccb0d7) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - New `Prose` for rendered markdown in app UI ([#147](https://github.com/phthalo-dev/var-ui/issues/147)).
+  
+  - **core** `prose` recipe: styles the bare elements a markdown renderer emits (headings, paragraphs, lists, links, inline and fenced code, blockquotes, tables, rules), relative to the inherited font size. `density` (`compact | balanced | spacious`) sets the rhythm and heading scale. Element rules sit in the `base` cascade layer, so Var UI components inside keep their own styles. `inlineCode` is now `0.875em` instead of a fixed `xs`, so `Code` scales with its text.
+  - **react** `Prose` and `proseComponents`, an element map for react-markdown / MDX: fenced code → `CodeBlock` (language from `language-*`), inline code → `Code`, links → `Link`, GFM tables → `Table` parts with column alignment.
+  - **astro** `Prose`.
+
+- [#219](https://github.com/phthalo-dev/var-ui/pull/219) [`df329e0`](https://github.com/phthalo-dev/var-ui/commit/df329e092e4b0313efb9aa4748daacf2d6bd7a05) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - SPA colour-mode setup and a runtime token list ([#148](https://github.com/phthalo-dev/var-ui/issues/148)).
+  
+  - **core** One colour-mode init script for every setup: `getColorModeInitScript` (`@var-ui/core/color-mode-script`, also from the root). New Vite plugin `varUiColorMode` (`@var-ui/core/vite`) injects it first in `index.html`, so SPAs get no flash on reload without server rendering. New `listDesignTokens()` returns every built-in token's path, CSS variable, `var()` ref and default value (`designTokens` is a proxy with no enumerable keys).
+  - **react** `getColorModeInitScript` is the core implementation (same signature).
+  - **astro** `ThemeScript` renders the core script and takes `defaultColorMode`; across view transitions it copies the resolved theme class and mode onto the incoming page. Removed `applyThemeBoot`, `bootTheme` and `watchThemeOnNavigation`: an unused copy of the boot logic that ran too late (a module script) to prevent a flash. Use `ThemeScript`.
+
+## 0.12.0
+
+### Minor Changes
+
+- [#183](https://github.com/phthalo-dev/var-ui/pull/183) [`9577997`](https://github.com/phthalo-dev/var-ui/commit/9577997f4292789a2342b9f7b13c8be341ce2c22) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - App header chrome: one calm, consistent header across docs pages.
+  
+  - **core** `sideNav`: sections and items rendered outside a `SideNav` root (e.g. in a `MobileNav` drawer) get the default colours instead of the transparent `@property` initial values.
+  - **core** `topNav`: items are the 32px control height with a quieter hover than the selected pill, selected items are semibold, and a new `itemLabel` slot reserves the bold width so selecting never shifts neighbours. The bar drops its shadow for a `border.subtle` hairline.
+  - **core** `segmentedControl`: new `layout: 'icon'` (square segments), nested indicator radius (the focus ring matches it), hover colour on unselected segments, a hairline track and a lifted indicator in dark mode. `toggleButton({ segmented: true })` no longer uses a pill radius.
+  - **core** `searchInput`: new `collapseBelow` variant (`none | sm | md | lg | xl`, default `md`, was a fixed `xl`) for the command trigger, a hover fill, a single focus ring on the field, and an even inset around the shortcut key cap. The collapsed trigger is a quiet icon button.
+  - **core** `kbd`: a centred fixed-height key cap. `commandPalette`: new `footer` / `footerHint` slots; the search input hides the UA clear button.
+  - **react** `SegmentedControl` / `ColorModeToggle`: `layout` prop (`ColorModeToggle` uses `icon` for icon-only segments). `CommandPalette`: keyboard hints footer (`hints`, default on). `Menu.FromSections`: a section `defaultValue` makes it an independent single-choice group. `TopNavItem` renders the `itemLabel` slot.
+  - **astro** `SegmentedControl` is a radio group of native radios (one tab stop, arrow keys move and check, like React); new `layout`, `name`, `disabled` props and `setSegmentedControlValue` / `getSegmentedControlValue`. `ColorModeToggle` is built on it. `Menu` sections take `defaultValue` for per-section radio groups. `SearchInput` takes `collapseBelow` and shows `Ctrl K` off Apple platforms. `CommandPalette` renders its group headings with the recipe's `groupHeading` slot (was an unstyled `<h2>`) and a hints footer (`hints`). New `COLOR_MODE_CHANGE_EVENT`, `readColorModePreference` (unset = `system`).
+  - **docs** One shared header, `DocsTopBar` (with `DocsMobileMenu`), used by `DocsPage` and `DocsMarketingPage`: the same brand and links on every page, persisted across view transitions (no jump or cross-fade; the selected link moves on navigation). `DocsThemePicker` is replaced by `DocsAppearanceMenu` (colour mode + theme presets in one icon menu); the `themePicker` slot is gone and a `drawerTools` slot puts tools in the mobile drawer. The docs sidebar moves into the drawer below `md`.
+  - **docs-components** `FrameworkSwitcher` is the Astro `SegmentedControl` (radio group, icon layout) with `size` and `appearance` props.
+
+- [#183](https://github.com/phthalo-dev/var-ui/pull/183) [`9577997`](https://github.com/phthalo-dev/var-ui/commit/9577997f4292789a2342b9f7b13c8be341ce2c22) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - App header, round 2.
+  
+  - `TopNav`: the selected item's fill is one pill that slides between items (`observeTopNavIndicator` in `@var-ui/core/components/indicators/top-nav`; React and Astro start it for you). Whatever moves `data-selected` moves the pill; it only animates after first placement and follows the duration tokens, so reduced motion turns it off. Dark hover is quieter than the selected pill, the dark selected tint is stronger, and items and menu triggers share the button's pressed nudge. The bar hairline uses `border.default` in light mode.
+  - `SegmentedControl`: the thumb uses the same sliding-indicator engine (`indicators/sliding`) and no longer animates in from the left edge on first paint.
+  - `SearchInput` (`variant="command"`): filled tray with a hairline, the same chrome as a `SegmentedControl` track; the ⌘K key cap sits one step above the field so it stays visible on hover in dark mode. Collapsed, the icon brightens on hover like the bar's other icon buttons.
+  - `MobileNav`: the toggle is a square 32px icon button with the shared pressed state.
+  - `CommandPalette` (React and Astro): ~44px rows with a muted 12px subtitle, a leading type-icon tile (`icon` takes an icon name; React still accepts a node), matched text highlighted by default (`highlightMatches={false}` to opt out), and `recentKey` to list recently chosen items under "Recent" on an empty query. Astro clears `aria-activedescendant` when nothing matches. Both share `findTextMatch` (`@var-ui/core/shared/textMatch`).
+  - `Menu` (React and Astro): items take `icon` (and `swatch` in React, matching Astro); a section with `layout: 'row'` renders compact icon items side by side (arrow left/right move along it in Astro). Section labels are quiet 12px text and long menus scroll inside a capped height.
+  - `@var-ui/icons`: new `page`, `component` and `palette` glyphs (and icon names in core).
+  - `@var-ui/docs`: the mobile drawer opens from the end side (where the hamburger is) with the brand in its header; the header selection moves when navigation starts, not after the swap; the Appearance trigger shows the theme as a colour bar under the mode glyph instead of a badge dot, with Mode as a 3-icon row; search results get type icons, subtitles and recents; the mobile bar uses one 8px rhythm.
+
+- [#205](https://github.com/phthalo-dev/var-ui/pull/205) [`59d4ff2`](https://github.com/phthalo-dev/var-ui/commit/59d4ff2d15808da8f48a28bf69c9057a1d4f36fa) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - - `ColorInput` gains `format="css"`: it accepts any CSS color (`var(--brand)`, `oklch(…)`, named colors) as typed, allows an empty value, paints the swatch with it (falling back to `defaultValue`), and starts the picker from the resolved color. The `colorField` recipe has a matching `format` variant (`hex` keeps the upper-case input).
+  - Text inputs in `textField` and `colorField` end long values in an ellipsis at rest.
+  - `Tabs` gains `size: 'sm' | 'md'` (React and Astro; core `tabs` recipe variant) for compact rows in side panels.
+
+- [#205](https://github.com/phthalo-dev/var-ui/pull/205) [`59d4ff2`](https://github.com/phthalo-dev/var-ui/commit/59d4ff2d15808da8f48a28bf69c9057a1d4f36fa) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `CommandPalette`: only one row is ever highlighted. Rows no longer paint a separate hover background (the `resultHoverBackground` var is gone); moving the pointer over a row makes it the active row in React (as the Astro palette already did), so keyboard and pointer share one highlight.
+
+- [#184](https://github.com/phthalo-dev/var-ui/pull/184) [`5e09594`](https://github.com/phthalo-dev/var-ui/commit/5e09594ebe82a1154ae9e213ec5e04ec54044a4c) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Docs visual design pass, built into the system:
+  
+  - `tabs` gains `appearance: 'underline' | 'pill'` (React and Astro `Tabs` take `appearance`); tabs lay out an icon + label.
+  - `codeBlock`: 40px header, icon-only 28px copy button (label kept for screen readers), neutral code surface, and `tabs` / `tab` slots for tabbed blocks.
+  - `proseContent`: 16/26 reading type, 44/28/20 heading ramp, lead paragraph, neutral inline-code chip, quiet link underline, hairline tables.
+  - `sideNav`: 32px rows, semibold active item with a 2px accent bar. `toc`: uppercase label, accent indicator.
+  - `appShell`: CSS twin of `data-mobile`, so the side nav and aside hide below the mobile breakpoint on first paint.
+  - Tokens: warm three-step dark surfaces (canvas / chrome / raised), warm borders and muted text, neutral code surfaces, a restrained three-hue syntax palette, a desaturated dark accent. Disabled buttons drain their hue.
+  - `@var-ui/docs`: `DocsPageHeader` (eyebrow, title, lead, metadata list), `PackageInstall` (tabbed pnpm / npm / yarn / bun block), markdown fences rendered as the shared code block, demo frames as dot-grid stages, a centered content + TOC grid, a sidebar that becomes the mobile drawer, and a props-table recipe.
+  - `@var-ui/docs-components`: `ComponentDocTabs` uses pill tabs with icons; the TOC lives in the `DocsPage` rail.
+
+- [#184](https://github.com/phthalo-dev/var-ui/pull/184) [`5e09594`](https://github.com/phthalo-dev/var-ui/commit/5e09594ebe82a1154ae9e213ec5e04ec54044a4c) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Docs visual design, round 2:
+  
+  - New core `stage` recipe (`pattern: dots | grid | none`, `tone: neutral | accent`, `fade: none | start | end`): the shared showcase surface for demos, playgrounds and page heroes.
+  - `proseContent` stops at `[data-prose-isolate]` subtrees (export `PROSE_ISOLATE_ATTRIBUTE`), so live demos keep their own typography. Inline code is quieter (0.875em, 1px 4px, 4px radius) and mono-only in tables and lists.
+  - `codeBlock`: `codeLanguageLabel()` gives one label convention (TSX, CSS, Shell); filename and language share a 12px/500 muted style. React and Astro `CodeBlock` use it.
+  - `Card` gains a full-bleed `media` slot (React `media` prop, Astro `media` slot) and an accent-edged hover lift.
+  - Pill `Tabs` stay on one scrollable row with unclipped focus rings; the selected pill is a raised surface in dark mode.
+  - Neutral filled controls are a softer ink / off-white; the dark-mode selected nav item has a real accent tint.
+  - `@var-ui/react` re-exports `combine`, `cx` and `mergeProps`, like `@var-ui/astro`.
+  - `@var-ui/docs`: `DocsPageHeader` is an accent stage band with a copyable import and one metadata row; the TOC rail keeps its column on every tab; `guideEntryExists()` (`@var-ui/docs/guide-entry`) lets routes 404 before rendering; the props-table recipe stacks into cards below 640px.
+
+- [#184](https://github.com/phthalo-dev/var-ui/pull/184) [`5e09594`](https://github.com/phthalo-dev/var-ui/commit/5e09594ebe82a1154ae9e213ec5e04ec54044a4c) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Docs component pages, round 4:
+  
+  - `tabs` underline appearance is now true page tabs: a full-width hairline rail, a 2px accent indicator that slides (respecting reduced motion), 44px tall tabs with a neutral hover underline and an accented icon on the selected tab. The row scrolls sideways with a trailing fade.
+  - `@var-ui/docs`:
+    - The hero (`DocsPageHeader`) spans the full content frame (main column + rail), with a large showcase plate set into the band.
+    - The rail (TOC or per-tab list) starts below the hero and tabs, and sticks under the new collapsed page bar.
+    - The collapsed page bar (`docsPageBar`): once the hero scrolls away, a compact sticky bar shows the page name, the page tabs, source and Markdown links and the import copy button. It reveals with a CSS scroll-driven animation on the hero's view timeline, falling back to an IntersectionObserver; a fade-only variant applies under reduced motion. It is exposed to AT and keyboard only while visible.
+  - `@var-ui/docs-components`: `ComponentDocTabs` uses the underline tabs and joins the page grid (`data-docs-page-tabs`).
+
+- [#184](https://github.com/phthalo-dev/var-ui/pull/184) [`5e09594`](https://github.com/phthalo-dev/var-ui/commit/5e09594ebe82a1154ae9e213ec5e04ec54044a4c) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Docs component pages, round 5:
+  
+  - `SideNav.Section` (React and Astro) gains `collapsible`, `defaultOpen` and `count`: a native `<details>` disclosure whose title row sticks to the top of the scroll area, with a trailing chevron and an item count. New `sideNav` slots: `sectionSummary`, `sectionCount`, `sectionChevron`, `sectionItems`.
+  - Underline `tabs`: the rail ends flush with the container edge.
+  - `@var-ui/docs`:
+    - The collapsed page bar is a full-bleed sub-header (edge to edge across the content area, content on the page frame, hairline bottom border) with core underline tabs whose indicator sits on the hairline.
+    - It reveals as a discrete 140ms fade once the page's real tab row has passed under it, so labels and tab rows never double up.
+    - Bar-tab jumps land the panel 24px under a shown bar.
+    - The bar never truncates the name; it drops source links and the Markdown label below `xl`, and the eyebrow below `lg`.
+    - The hero band is borderless and its showcase sits directly on the band (no plate).
+    - `DocsSidebar` groups collapse (the current group open, the open state remembered).
+  - `@var-ui/docs-components`: page tabs below the hero use the pill appearance again.
+
+- [#205](https://github.com/phthalo-dev/var-ui/pull/205) [`59d4ff2`](https://github.com/phthalo-dev/var-ui/commit/59d4ff2d15808da8f48a28bf69c9057a1d4f36fa) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Docs visual design, round 7 (layout and hero):
+  
+  - `@var-ui/docs`: below `lg` the section sidebar moves into the mobile drawer (the shell switches to `mobileBreakpoint="lg"` on pages with a sidebar, and the header hamburger shows from there). The `DocsPageHeader` hero hangs its text from the top and, with a showcase, is a fixed-height slot, so the H1 and page tabs land at the same y on every page; below `xl` the showcase is dropped so the lead, import line and metadata keep the full frame. The showcase halo stays inside the page frame.
+  - `stage`: the neutral dot field is stronger in light mode (19% ink; 13% in dark).
+  - `select` and `combobox`: the selected option shows a trailing check mark, so selection does not rely on colour alone (`dropdownSelectedCheck` in the shared field chrome).
+
+- [#205](https://github.com/phthalo-dev/var-ui/pull/205) [`59d4ff2`](https://github.com/phthalo-dev/var-ui/commit/59d4ff2d15808da8f48a28bf69c9057a1d4f36fa) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Docs visual design, round 8:
+  
+  - `toc`: the rail no longer hides itself below `xl`; the layout that holds it decides (an `AppShell` aside, a docs frame).
+  - `collapsible` / `Accordion`: a closed panel (`hidden="until-found"`) drops its padding, so a closed row is its trigger only.
+  - `segmentedControl`: segments never shrink below label + padding; a row too wide for its container scrolls sideways.
+  - `chatLayout`: the composer dock is no longer `position: sticky` (it floated over messages inside clipped or scrolling ancestors); bound the root's height and the messages scroll above it.
+  - `ColorInput` `format="css"` shows a short label at rest (`phthalo-7` for `var(--var-ui-color-palette-phthalo-7)`, also for the placeholder) with the full value in the tooltip and on focus; the form value travels in a hidden input. New `colorValueLabel()` in `@var-ui/core/shared/colorLabel`.
+  - `@var-ui/docs`: the main content area is a size container (`docsMainContainer`); the rail and hero showcase respond to its width (shown down to a 1200px viewport with the sidebar), the showcase shrinks before it hides, and the single-column frame keeps its left edge. On pages with tabs the hero showcase overhangs the tab row, so the tabs follow the metadata by 40px; elsewhere it is sized to its scene. The showcase ends on the frame edge. `DocsPage` and `DocsGuidePage` take a `rail` slot (content above the TOC).
+
+- [#176](https://github.com/phthalo-dev/var-ui/pull/176) [`c4e28d0`](https://github.com/phthalo-dev/var-ui/commit/c4e28d09a6f9124b9af3fbae100e3c0e9afe1c13) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Marketing-grade primitives and fixes:
+  
+  - Tokens: fluid `fontSize.display.{sm,md,lg}`, `letterSpacing.display`, `fontWeight.light`; `size.control.xl` is now `3rem`.
+  - `Heading`: `size` replaces `display` with `display-sm` / `display-md` / `display-lg`, adds a `weight` axis, and balances wrapping.
+  - `Text`: new `mono` boolean.
+  - `Button`: new `xl` size and `pill` boolean.
+  - `Table`: cells center vertically and body row headers no longer pick up the base `th` fill.
+  - `Slider`: never wider than its container.
+  - `CodeBlock`: lighter shadow; Astro plain/terminal code is no longer double-escaped (`&quot;`).
+  - `DocsMarketingPage`: `bleed` prop for edge-to-edge pages and a `footer` slot.
+  - Radius scale is now `sm` 4px / `md` 6px / `lg` 12px / `xl` 16px; `Card` uses `lg` radius and `lg` padding; `SegmentedControl` uses the control radius (`md`).
+  - New `color.overlay.shadow` ink token; shadows no longer tint with the (light) text color in dark mode.
+  - New `xxl` (90rem) breakpoint.
+  - `MobileNav` toggle declares its color vars on the `toggle` slot, so the hamburger is visible when rendered outside the popup (docs header ≤768px).
+  - New `color.background.code` / `codeHeader` tokens (surface nudged toward the accent); `CodeBlock` uses them, and generated themes include them.
+  - `Tabs`: the grid track shrinks (`minmax(0, 1fr)`), so wide panel content scrolls instead of overflowing.
+  - `SideNav`: button items (no `href`) reset native button chrome.
+  - Tone faces: filled-surface text never uses a fallback that fails 4.5:1 (falls back to near-black ink).
+  - `CodeBlock`: scroll-driven right-edge fade while code overflows horizontally (new `scrollFade` var; no fade when nothing overflows or without scroll timelines).
+  - Code surface tokens mix in sRGB (no hue drift toward pink on warm neutrals); light mode tints the surface rather than `subtle`.
+  - New `figtreeGrotesk` font preset (Figtree body, Space Grotesk display, JetBrains Mono).
+  - Type scale: `fontSize.xs` / `sm` pinned to 12px / 13px (legibility floor for captions, badges, mono labels).
+  - `Calendar`: the day grid and nav buttons opt out of element base styles (table borders, `th` fill, native button chrome).
+  - `Calendar`: new `marked` prop (ISO strings or date values) draws a marker dot on those days; today gets a ring; selection/hover now style the day cell itself (they targeted a child that doesn't exist); the standalone grid shrinks with narrow containers.
+  - New `scrollFade` recipe: scroll-driven edge fades for any horizontal scroller (shared with `CodeBlock`'s fade via an internal helper).
+  - `ChatMessage`: the 80% width cap moved from the bubble to the message content column, so short bubbles no longer wrap into a narrow column.
+  - `Switch` / `Checkbox` / `Radio`: the control root is `position: relative`, so the visually-hidden native input sits on the control. It used to resolve against a distant positioned ancestor, and focusing or clicking a control inside a scroll container scrolled that ancestor (blanking an app shell).
+  - `Layout` content / panel scrollers and `AppShell` main are containing blocks (`position: relative`), so absolutely positioned descendants scroll with them.
+  - `CodeBlock`: new `fontSize` var (defaults to `fontSize.sm`) for the code and line numbers.
+  - `atDarkMode()`: emits its two pinned-dark selectors as separate keys, so styles nested under it (`& child`) apply on both branches. Before, a nested rule also matched the host itself, which turned the whole docs page italic and bold after switching to dark mode.
+  - `Checkbox` / `CheckboxGroup`: the ✓ / − indicator is `aria-hidden`, so a checked box's accessible name no longer gains a leading "✓".
+  - `Code`: new `nowrap` boolean (`inlineCode` recipe `nowrap` variant) keeps a snippet such as `@var-ui/react` on one line. New Astro `Code` component with the same props.
+  - `ChatMessageBubble`: the bubble is `inline-block` instead of a flex column, so inline markup (`<code>`, links, emphasis) flows with the message text instead of breaking onto its own row.
+  - `@var-ui/cli`: republish the generated docs catalog for the component changes above.
+
+- [#212](https://github.com/phthalo-dev/var-ui/pull/212) [`fd1bb25`](https://github.com/phthalo-dev/var-ui/commit/fd1bb2598248ec88120ae5767133c7106ccc5e36) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Small API gaps and naming alignment ([#146](https://github.com/phthalo-dev/var-ui/issues/146)).
+  
+  - **One appearance vocabulary.** `button`'s `filled` appearance is now `solid`, matching badge, alert, chip, toast, banner, progress and meter. `chatMessageBubble`'s `variant` axis is now `appearance` (`solid | subtle | ghost`; React `ChatMessageBubble` prop `variant` → `appearance`). Theme overrides keyed on `appearance.filled` move to `appearance.solid`; plain CSS selectors move to `[data-appearance="solid"]`.
+  - **New `UnstyledButton`** (core `unstyledButton`, React, Astro): a native `<button>` without chrome that keeps the cursor, focus ring and disabled state, for inline toggles and custom pressable regions.
+  - **Link** (core, React, Astro): `link` is now a recipe with `root` and `icon` slots. New `tone` (`accent | primary | secondary`) and `size` (`inherit | xs | sm | md | lg`). A link now inherits the surrounding font size by default (was a fixed `md`). React adds `startIcon` / `endIcon`; Astro adds `start-icon` / `end-icon` slots. Disabled links get the disabled style.
+  - **ProgressBar** (core, React, Astro): new `size` (`sm | md | lg`, the same track steps as `Meter`; `md` is 0.5rem, was 0.375rem). `minValue` / `maxValue` are now `min` / `max`, like `Meter` and `ProgressCircle`. Astro gains `valueLabel`.
+  - **ProgressBar and Meter** show value text by default only when there is a `label`, so a bare bar needs just an `aria-label`.
+  - **CopyButton**: `onCopied(value)` and `onCopyError(error, value)` (React; also on `useCopy`). Astro dispatches bubbling `var-ui:copy-button-copied` / `var-ui:copy-button-error` events (`COPY_BUTTON_COPIED_EVENT`, `COPY_BUTTON_ERROR_EVENT`) and exports `initCopyButton(s)`.
+  - **Types**: `TabDefinition`, `GridColumns`, `PaginationLabels`, `ButtonAsButtonProps`, `ButtonAsLinkProps`, the `Combobox` part props and the `Select` section/header props are exported from `@var-ui/react`. A test now fails when a component module exports a type the package root doesn't.
+
+- [#206](https://github.com/phthalo-dev/var-ui/pull/206) [`44a7b5a`](https://github.com/phthalo-dev/var-ui/commit/44a7b5afa97454a16a155a5ee0d008eb93c51c75) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Table: `bordered`, `minWidth`, and `ref` on the `<table>` ([#145](https://github.com/phthalo-dev/var-ui/issues/145)).
+  
+  - **core** `table`: new `bordered` variant (outer border and surface radius on the root scroller; the last body row drops its divider) and a `minWidth` variable (`--var-ui-table-minwidth`) for the `<table>`'s minimum width. `hasHover` is renamed `highlightOnHover`.
+  - **react** `Table`: new `bordered` and `minWidth` props; `hasHover` is renamed `highlightOnHover`. `ref` now points at the `<table>` (it was the root `<div>`), matching the form fields: `className` and `style` style the root, `ref` and every other native attribute reach the `<table>`.
+
+### Patch Changes
+
+- [#183](https://github.com/phthalo-dev/var-ui/pull/183) [`9577997`](https://github.com/phthalo-dev/var-ui/commit/9577997f4292789a2342b9f7b13c8be341ce2c22) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - App header round 3: menu keyboard model, palette states, drawer footer, stronger selection.
+  
+  - **core** `topNav`: hover is a 5% ink wash, visible on a white bar (the neutral surface step all but vanished in light mode).
+  - **core** new `@var-ui/core/shared/menuNavigation` (`menuArrowTarget`): the arrow-key model for menus with `layout: 'row'` sections, shared by React and Astro.
+  - **core** `menu`: list rows share one 36px rhythm; row-section items keep their 32px segments.
+  - **core** `segmentedControl`: unselected segments a step quieter than `text.secondary`; the light thumb gets a `border.default` hairline, the dark thumb is clearly lighter than the track with a lit top edge (new `indicatorHighlight` var).
+  - **core** `searchInput` (`command`): the hairline goes transparent while focused, so the focus ring is the only outline.
+  - **core** `commandPalette`: new `emptyIcon`, `emptyTitle`, `emptyHint` and `cancel` slots; the footer hides while the list is empty (`data-empty` on `frame`) and on touch-first devices, where `cancel` shows instead. Matches use one treatment in titles and subtitles (accent ink, no chip).
+  - **core** `mobileNav`: new `footer` slot, pinned under the scrolling body.
+  - **react / astro** `Menu`: in a `layout: 'row'` section ArrowLeft/Right wrap within the row and ArrowUp/Down treat the row as one stop (entering on the checked item); picking a row item keeps the menu open. `CommandPalette`: the empty state echoes the query (`No results for “…”`) with an optional `emptyHint`, a `cancelLabel` button for touch, and Recent items name their group in the subtitle. `MobileNav`: `footer` prop (React) / `footer` slot (Astro).
+  - **docs** `DocsMobileMenu`: a divider between the site sections and the page tree; Preferences are pinned in the drawer footer. `DocsSearch`: an `emptyHint` suggestion. `DocsAppearanceMenu`: the theme cue is a ringed swatch dot at the glyph's corner instead of an underline bar.
+
+- [#204](https://github.com/phthalo-dev/var-ui/pull/204) [`6c3482d`](https://github.com/phthalo-dev/var-ui/commit/6c3482db9fd93768a355a9fc8c834359d37c2473) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - App header polish, round 5:
+  
+  - `Menu` sections take `closeOnSelect` (React and Astro). Set it to `false` to keep the menu open on a pick, as `layout: 'row'` sections already do. The docs Appearance menu now stays open on a Theme pick too.
+  - `SegmentedControl` takes `fullWidth` (React and Astro): it fills its container and gives every segment an equal share. `FrameworkSwitcher` passes it through.
+  - `SideNav.Section` / `SideNavSection` takes `selectionStyle: 'fill' | 'text'`. With `'text'`, the current item shows accent text only, with no fill and no bar. The docs drawer uses it for the site sections, so the current page row is the only filled row.
+  - Icons: the brand mark has a 16px optical size, `varUiMarkSmall` / `varUiMarkSmallSvg` (16 grid, 2px strokes on whole pixels). `varUiFaviconSvg` now uses it.
+  - Command palette: one match highlight style (accent ink at the line's own weight) for titles and descriptions. Ranking now puts word starts above camelCase humps and description starts above mid-description hits, and adds one-typo title matching for queries of 4+ characters when nothing matches as typed.
+  - Top nav: the light hover chip comes from the neutral hover step plus a touch of ink, so it keeps the palette's hue.
+  - Docs kit: one 24px gap after the brand at every width, and the drawer's brand, links and preferences share one 16px inset.
+  - Docs kit: the bar shows the `var(--ui)` lockup from `lg` up (the tile alone below), and the search trigger reads "Search…" (accessible name "Search docs") so the tablet-width bar fits without overflowing. `DocsSearch` gains `triggerPlaceholder` and `label`.
+
+- [#204](https://github.com/phthalo-dev/var-ui/pull/204) [`6c3482d`](https://github.com/phthalo-dev/var-ui/commit/6c3482db9fd93768a355a9fc8c834359d37c2473) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - App header polish, round 6:
+  
+  - Breakpoints: `typestyles.breakpoint(name, 'max')` and `media(name, 'max', …)` now emit an exclusive range query (`(width < 48rem)`), so "below md" and "md and up" no longer both match at exactly 768px. `AppShell` / `Layout` mobile queries follow. Calling `breakpoint(name)` without a feature now means `'min'` (it used to emit an invalid `@media (48rem)`). This works around phthalo-dev/typestyles#345.
+  - Button: neutral `ghost` buttons hover in the same warm chip as the top nav (`neutralHoverChip`), and every `ghost` button keeps its hover fill while its popup is open (`aria-expanded="true"`). New recipe var: `--var-ui-button-ghosthover`.
+  - Command palette: the active row keeps body ink (`resultSelectedForeground` defaults to `text.primary`), so the accent match highlight stays visible in it.
+  - Command palette ranking: a mid-word title or keyword hit (`sel` in Carousel) ranks below description word starts; keywords match at word starts. One-typo ties prefer the longer correctly typed prefix (`inpt` → Input* above Installation).
+  - Command palette items take `headings` (React and Astro): section headings searched below the title and description prefix. When a heading is the match, it is shown as the subtitle.
+  - Docs kit: `DocsPage` / `DocsMarketingPage` take a `drawerBrand` slot (falls back to `brand`) for the drawer header. Guide frontmatter takes `keywords`. The drawer's divider under the site sections is full-bleed.
+  - core: `syntaxCodeTokens(light?, dark?)` builds mode-aware `color.code` tokens from two syntax faces. The Forest and Classic System docs themes use it, so their wordmark and code colours no longer stay light-mode on dark surfaces.
+
+- [#202](https://github.com/phthalo-dev/var-ui/pull/202) [`f923338`](https://github.com/phthalo-dev/var-ui/commit/f9233389382488f3cc54088b0e3d711e30bcb6ce) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - CommandPalette ranks results by relevance in React and Astro: exact title, then title prefix, title word-start, title substring, keyword and description matches. Groups are ordered by their best hit and the top hit is active. A description-only match shows the highlighted snippet around it in the subtitle. On touch-first devices no row is pre-highlighted while the query is empty. The shared helpers live in `@var-ui/core/shared/commandSearch` and `@var-ui/core/shared/pointer`.
+
+- [#184](https://github.com/phthalo-dev/var-ui/pull/184) [`5e09594`](https://github.com/phthalo-dev/var-ui/commit/5e09594ebe82a1154ae9e213ec5e04ec54044a4c) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Docs visual design, round 3:
+  
+  - Prose inline code is one chip everywhere except table cells (mono only, first column keeps the chip).
+  - Pill `Tabs` scroll with snap and a scroll-driven trailing-edge fade.
+  - `@var-ui/docs`:
+    - `DocsPageHeader` takes a `preview` slot: a live component plate in the right half of the hero band.
+    - Guide pages render the same hero (eyebrow from frontmatter `eyebrow` or the section name, lead from `description`); the MDX title is hidden by `docsGuideArticle`.
+    - The import pill truncates with an ellipsis and keeps its copy button; metadata links underline on hover only.
+    - Demo stages size to their content (120px floor) and get a hover toolbar: preview in the opposite color mode, and right-to-left.
+    - The TOC hairline only shows under a rendered TOC.
+  - `@var-ui/docs-components`: the component tabs script shows a per-tab rail block (`data-rail`), so non-Documentation tabs keep useful right-rail content.
+
+- [#178](https://github.com/phthalo-dev/var-ui/pull/178) [`7430159`](https://github.com/phthalo-dev/var-ui/commit/74301599bfc88094b6c63f98dda86bb4645b5e81) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Fix nested theme surfaces so they inherit an ancestor's pinned `data-color-mode` instead of following the OS. Theme classes like `.theme-var-ui-rose` now use `color-scheme: inherit` when nested without their own pin, while root or pinned theme surfaces keep an explicit `color-scheme`. Also documents the SSR hydration pitfall when initializing `DesignSystemProvider`'s controlled `colorMode` from `localStorage`.
+
+- [#205](https://github.com/phthalo-dev/var-ui/pull/205) [`59d4ff2`](https://github.com/phthalo-dev/var-ui/commit/59d4ff2d15808da8f48a28bf69c9057a1d4f36fa) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Pill `Tabs`: in light mode the selected tab's icon follows the label colour on the ink fill instead of staying accent green; dark mode keeps the accent icon.
+
+- [#180](https://github.com/phthalo-dev/var-ui/pull/180) [`1d2ff75`](https://github.com/phthalo-dev/var-ui/commit/1d2ff754670a23e69a5538950a466b829aeb3e37) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Fix SegmentedControl keyboard focus to follow the APG radio group pattern
+  
+  `SegmentedControl` now builds on React Aria `RadioGroup` instead of `ToggleButtonGroup`. Tab enters the group on the checked segment (or the first segment when none is checked), and arrow keys move selection as expected for a `role="radiogroup"`. The sliding indicator and segment styling are unchanged.
+
+- [#183](https://github.com/phthalo-dev/var-ui/pull/183) [`9577997`](https://github.com/phthalo-dev/var-ui/commit/9577997f4292789a2342b9f7b13c8be341ce2c22) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - - `@var-ui/docs`: lazy theme stylesheets (`/themes/<id>.css`) keep the cascade layer their rules were emitted in. The extract sliced from the theme class mid-`@layer tokens { … }` block, dropping the opener, so the theme's `color-scheme: light dark` became unlayered and overrode the `data-color-mode` pin: Light/Dark did nothing on every non-default theme. The plain theme rule also matches `:root.theme-<id>` so its tokens beat the base `:root` tokens in that layer whatever order the stylesheets load in, and its redundant `color-scheme` is dropped (base styles set it for every theme class).
+  - `MobileNav`: the close button has a 32px control-sized box and sizes its icon (core), and the Astro `MobileNav` now renders the close icon (it rendered an empty 8px button).
+
+## 0.11.0
+
+### Minor Changes
+
+- [#160](https://github.com/phthalo-dev/var-ui/pull/160) [`a50c766`](https://github.com/phthalo-dev/var-ui/commit/a50c766397deb0c421e8b8afd86c723cc8c39867) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Chat recipe updates: `chat-message-bubble` gains a `subtle` variant (user bubbles drop the solid accent fill for `tone.accent.subtleBackground` + `text.primary` so links and markdown stay readable), `chat-layout` gains a `maxHeight` variable that bounds the shell and scrolls the message area inside it, and `chat-message-list` gains a `loading` slot rendered below the messages.
+
+- [#159](https://github.com/phthalo-dev/var-ui/pull/159) [`167a67b`](https://github.com/phthalo-dev/var-ui/commit/167a67bca37aa1f34071d16663cfc63e80034610) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `variant="diff"` on the code-block recipe paints line backgrounds and colors from the `color.code` tokens (`addition`/`additionBackground` for `+` lines, `deletion`/`deletionBackground` for `-` lines, `section` for `@@` hunk headers), and a new `maxHeight` variable caps the code body height and scrolls inside the block.
+
+- [#158](https://github.com/phthalo-dev/var-ui/pull/158) [`9765b4f`](https://github.com/phthalo-dev/var-ui/commit/9765b4f0e40d4291189b23fcaaebbb299a75a038) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Consolidate the `code-block` recipe's state and modifier slots into `data-*` hooks styled by the recipe, removing slots whose only job was to be merged onto an already-styled element: `bodyScrollable`, `preWrap`, `preScrollX`, `lines`, `lineHighlighted`, `lineAdded`, `lineDeleted`, `copyButtonIdle`, `copyButtonCopied`, `copyButtonError`, `feedbackInline`, `feedbackSuccess`, `feedbackError`. State styling now comes from `data-copied`/`data-error` (already present), plus new `data-wrap`, `data-line-numbers`, `data-highlighted`, `data-line-tone` and `data-tone` selectors; `body` always scrolls and `feedback` is always inline. This is a breaking change for anyone overriding the removed classes — the remaining slot classes are unchanged.
+
+- [#161](https://github.com/phthalo-dev/var-ui/pull/161) [`df42660`](https://github.com/phthalo-dev/var-ui/commit/df42660ad3ab6d1ab152aeab723d7a4b7074566f) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - The dialog recipe gains a `size` axis (`sm` | `md` | `lg` | `xl`, default `xl`) that sets the popup width to the matching `size.panel.*` token.
+
+- [#155](https://github.com/phthalo-dev/var-ui/pull/155) [`c12a5b3`](https://github.com/phthalo-dev/var-ui/commit/c12a5b328d309dc5f8cb364134c6e6956a66a90f) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Grid gains responsive column counts and a min column width: `gridColumnsStyle` builds the media-query class for per-breakpoint counts (`{ base: 2, lg: 7 }` using the theme breakpoints), the `columns` axis gains `seven` and the internal `fixed` mode that hands the template to that class, and `--var-ui-grid-mincolumnwidth` stays overridable.
+
+- [#165](https://github.com/phthalo-dev/var-ui/pull/165) [`2b89db5`](https://github.com/phthalo-dev/var-ui/commit/2b89db5b245b9b464728ff2eee27a94b19747ec7) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `Select` supports option sections and render hooks on the preset: pass `sections` (`{ title, options }[]`, in place of `options`) to group options under headings — the core recipe gained `group` / `groupHeading` slots with a muted uppercase heading (`Select.Section` / `Select.Header` exist for the compound API too). `renderOption` customizes each row and `renderValue` the closed trigger (it receives the selected option, or `null` when nothing is selected). Options accept a `textValue` for typeahead and the trigger, used when the label is a node or the row shows more than the label.
+
+- [#154](https://github.com/phthalo-dev/var-ui/pull/154) [`4fe10de`](https://github.com/phthalo-dev/var-ui/commit/4fe10dec7ef3dadfcc669bd7fcb34b7a85325b35) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - One spacing vocabulary: `gap`/`padding` step names now map 1:1 to the `space.*` tokens everywhere (`md` is always `space.md`), and the axes cover the full scale — `none`, `xxs`, `xs`, `sm`, `md`, `lg`, `xl`, `xxl`, `xxxl`, `xxxxl`.
+  
+  - `stack`, `grid`, `fieldset`, `overflowList` gap axes and `surface` padding follow the same names and sizes. Rendered defaults are unchanged in pixels (Stack/Fieldset/OverflowList default to 12px, Grid and Surface to 16px).
+  - Values that change for explicit steps: Stack/Fieldset/OverflowList `gap="md"` 12px → 16px and `gap="xl"` 48px → 32px; Grid `gap="sm"` 8px → 12px and `gap="xl"` 48px → 32px; Surface `padding="sm"` 8px → 12px, and it gains `none`/`xxs`/`lg`/`xl`/`xxl`/`xxxl`/`xxxxl`.
+
+- [#156](https://github.com/phthalo-dev/var-ui/pull/156) [`81de958`](https://github.com/phthalo-dev/var-ui/commit/81de9585fb1b961671be84b324bb522dd758b8f8) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - The `textBlock` recipe (React/Astro `Text`) gains an `eyebrow` variant (uppercase with tracking for label treatments), a `whiteSpace` axis (`pre-wrap` preserves newlines and wrapping), an `xl` size, a `bold` weight, and an `n` line-clamp mode driven by the new `--var-ui-text-block-lineclamp` integer variable for arbitrary line counts.
+
 ## 0.10.0
 
 ### Minor Changes

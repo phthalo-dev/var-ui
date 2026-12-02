@@ -22,8 +22,10 @@ describe('navigation', () => {
 
   it('lists all component registry entries in grouped sidebar sections', () => {
     expect(docsSidebar.map((item) => item.link)).toEqual([
+      '/docs',
       '/docs/getting-started',
       '/docs/installation',
+      '/docs/upgrading',
       '/docs/overlay-lifecycle',
       '/docs/hooks',
       '/docs/forms',

@@ -1,5 +1,6 @@
 ---
 title: Getting started
+eyebrow: Guides
 description: Create a project and render your first var-ui component.
 ---
 
@@ -9,17 +10,11 @@ This guide is the happy path for a **Vite + React 19** app: install from npm, im
 
 ## Install
 
-```bash
-pnpm add @var-ui/react @var-ui/core @var-ui/icons react react-dom react-aria-components
-```
-
-```bash
-npm install @var-ui/react @var-ui/core @var-ui/icons react react-dom react-aria-components
-```
+<PackageInstall packages="@var-ui/react @var-ui/core @var-ui/icons typestyles react react-dom react-aria-components" />
 
 `@var-ui/icons` is optional. Without it, pass `icons={{}}` to `IconProvider`.
 
-You do not add `typestyles` to the app. It arrives with `@var-ui/core`.
+`typestyles` is a peer dependency of `@var-ui/core`, `@var-ui/react` and `@var-ui/astro`, so the app and every package share one TypeStyles runtime (one class and token registry). You only import it yourself when you write your own recipes.
 
 ## Import CSS
 
@@ -54,11 +49,71 @@ import { Button } from '@var-ui/react';
 <Button>Click me</Button>;
 ```
 
+## Routing
+
+The components that render links — `Link`, `Button` and `IconButton` with `href`, `SideNav.Item`, `TopNav` links, `Breadcrumbs`, and `Toc` — are built on React Aria's `Link`. Client-side navigation works through React Aria's `RouterProvider`, mounted inside your router's context so it can translate between router hrefs and plain URLs:
+
+```tsx
+import { RouterProvider } from 'react-aria-components';
+import { useHref, useNavigate } from 'react-router-dom';
+import { DesignSystemProvider } from '@var-ui/react';
+
+function App() {
+  return (
+    <DesignSystemProvider applyToDocument>
+      <RouterProvider navigate={useNavigate()} useHref={useHref}>
+        <Routes />
+      </RouterProvider>
+    </DesignSystemProvider>
+  );
+}
+```
+
+Every link component above then navigates in-app — `SideNav.Item href="/settings"` pushes the route instead of reloading the page.
+
+Without a `RouterProvider`, `href` falls back to normal browser navigation.
+
+### Other routers
+
+TanStack Router:
+
+```tsx
+import { RouterProvider } from 'react-aria-components';
+import { useRouter } from '@tanstack/react-router';
+
+const router = useRouter();
+
+<RouterProvider
+  navigate={(href) => router.navigate({ to: href })}
+  useHref={(href) => router.buildLocation({ to: href }).href}
+>
+  {children}
+</RouterProvider>;
+```
+
+Next.js App Router (in a client component; `href` is already the final URL):
+
+```tsx
+'use client';
+
+import { RouterProvider } from 'react-aria-components';
+import { useRouter } from 'next/navigation';
+
+const router = useRouter();
+
+<RouterProvider navigate={(href) => router.push(href)} useHref={(href) => href}>
+  {children}
+</RouterProvider>;
+```
+
+Caveats:
+
+- `Card` with `href` renders a plain `<a>`, so it always does a full page navigation. Put a `Link` inside the card title when the card should participate in client-side routing.
+- `RouterProvider` only intercepts React Aria links; native `<a>` elements you render yourself are untouched.
+
 ## Astro without React
 
-```bash
-pnpm add @var-ui/astro @var-ui/core
-```
+<PackageInstall packages="@var-ui/astro @var-ui/core @var-ui/icons typestyles" />
 
 Import the same stylesheet in a layout, then import Astro components:
 

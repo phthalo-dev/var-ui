@@ -12,11 +12,14 @@ export { default as Divider } from './src/components/Divider.astro';
 export { default as AspectRatio } from './src/components/AspectRatio.astro';
 export { default as Badge } from './src/components/Badge.astro';
 export { default as Chip } from './src/components/Chip.astro';
+export { default as Code } from './src/components/Code.astro';
 export { default as Kbd } from './src/components/Kbd.astro';
 export { default as Heading } from './src/components/Heading.astro';
 export { default as Text } from './src/components/Text.astro';
 export { default as Avatar } from './src/components/Avatar.astro';
 export { default as Spinner } from './src/components/Spinner.astro';
+export { default as Prose } from './src/components/Prose.astro';
+export { default as UnstyledButton } from './src/components/UnstyledButton.astro';
 export { default as VisuallyHidden } from './src/components/VisuallyHidden.astro';
 export { default as Skeleton } from './src/components/Skeleton.astro';
 export { default as ProgressBar } from './src/components/ProgressBar.astro';
@@ -33,6 +36,7 @@ export { default as Banner } from './src/components/Banner.astro';
 export { default as Toast } from './src/components/Toast.astro';
 export { default as ToastRegion } from './src/components/ToastRegion.astro';
 export { default as CodeBlock } from './src/components/CodeBlock.astro';
+export { default as CopyButton } from './src/components/CopyButton.astro';
 export { default as Steps } from './src/components/Steps.astro';
 export { default as Fieldset } from './src/components/Fieldset.astro';
 export { default as Timeline } from './src/components/Timeline.astro';
@@ -46,6 +50,7 @@ export { default as AccordionItem } from './src/components/AccordionItem.astro';
 export { default as AccordionTrigger } from './src/components/AccordionTrigger.astro';
 export { default as AccordionPanel } from './src/components/AccordionPanel.astro';
 export { default as Tabs } from './src/components/Tabs.astro';
+export { default as TabPanel } from './src/components/TabPanel.astro';
 export { default as SegmentedControl } from './src/components/SegmentedControl.astro';
 export { default as ToggleButton } from './src/components/ToggleButton.astro';
 export { default as Toolbar } from './src/components/Toolbar.astro';
@@ -89,21 +94,23 @@ export {
   initToastRegion,
   initToastRegions,
   toast,
+  type ToastAction,
   type ToastController,
   type ToastShowInput,
 } from './src/scripts/toast';
 export { createResizeHandle } from './src/scripts/resizeHandle';
-export { copyText, initCodeBlockCopy } from './src/scripts/codeBlockCopy';
+export { codeBlockCopyText, initCodeBlockCopy } from './src/scripts/codeBlockCopy';
+export { COPIED_EVENT, COPY_ERROR_EVENT, copyText, type CopyEventDetail } from './src/scripts/copy';
 export {
   applyColorModeToDocument,
-  applyThemeBoot,
-  bootTheme,
+  COLOR_MODE_CHANGE_EVENT,
+  colorModeToggleValue,
   initColorModeToggle,
   persistColorMode,
+  readColorModePreference,
   readStoredColorMode,
   resolveColorMode,
   setColorMode,
-  watchThemeOnNavigation,
 } from './src/scripts/colorMode';
 export {
   getCommandPaletteController,
@@ -116,9 +123,11 @@ export {
   flattenCommandPaletteGroups,
   groupCommandPaletteResults,
   matchCommandPaletteItem,
+  mergeCommandPaletteSearchIndex,
   moveCommandPaletteActiveIndex,
   type CommandPaletteGroup,
   type CommandPaletteItem,
+  type CommandPaletteSearchIndexEntry,
 } from './src/scripts/commandPaletteUtils';
 export { initSearchInput, initSearchInputs } from './src/scripts/searchInput';
 export {
@@ -133,12 +142,16 @@ export {
   type MenuSectionDefinition,
 } from './src/scripts/menu';
 export {
+  getSegmentedControlValue,
   initSegmentedControl,
   initSegmentedControls,
   SEGMENTED_CONTROL_CHANGE_EVENT,
+  setSegmentedControlValue,
 } from './src/scripts/segmentedControl';
+export { initCopyButton, initCopyButtons } from './src/scripts/copyButton';
 export {
   initToggleButton,
   initToggleButtons,
   TOGGLE_BUTTON_CHANGE_EVENT,
 } from './src/scripts/toggleButton';
+export { iconMarkup, type AstroIcon } from './src/lib/icon';

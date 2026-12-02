@@ -4,8 +4,10 @@ import { z } from 'astro/zod';
 export const guideFrontmatterSchema = z.object({
   /** Page title — required. */
   title: z.string().min(1),
-  /** Short description for SEO / cards. */
+  /** Short description for SEO / cards; also the hero lead. */
   description: z.string().optional(),
+  /** Hero eyebrow above the title. Defaults to the route's section name. */
+  eyebrow: z.string().optional(),
   /**
    * Layout template.
    * - `guide` — standard article with optional sidebar/TOC (default)
@@ -14,6 +16,8 @@ export const guideFrontmatterSchema = z.object({
   template: z.enum(['guide', 'splash']).default('guide'),
   /** When false, DocsPage suppresses the auto TOC. */
   tableOfContents: z.boolean().optional().default(true),
+  /** Extra search terms for the docs search (words the page covers but its title and headings don't say). */
+  keywords: z.array(z.string()).optional(),
   /** Wider article column (e.g. Colors / Shadows token grids). */
   wide: z.boolean().optional().default(false),
 });

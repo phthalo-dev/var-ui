@@ -4,11 +4,13 @@ import { AstroError } from 'astro/errors';
 import { fileURLToPath } from 'node:url';
 import rehypeSlug from 'rehype-slug';
 import { parseVarDocsConfig, type VarDocsConfig, type VarDocsUserConfig } from './config';
+import rehypeWrapTables from './utils/rehype-wrap-tables';
 import { buildDocsThemeStyles, docsThemeStylesDevPlugin } from './integrations/theme-css-extract';
 import { vitePluginVarDocsTypestyles } from './integrations/typestyles';
 import { vitePluginVarDocsPackageExports } from './integrations/vite-package-exports';
 import { vitePluginVarDocsVirtualModules } from './integrations/vite-virtual-modules';
 import { designTokenShikiTheme } from './utils/shiki-theme';
+import { codeBlockShikiTransformer } from './utils/shiki-code-block';
 import {
   assertSingleStaticGuidePrefix,
   guideInjectPatterns,
@@ -117,7 +119,7 @@ export default function varDocs(userOpts: VarDocsUserConfig): AstroIntegration {
           astroConfig.integrations.splice(
             selfIndex + 1,
             0,
-            mdx({ rehypePlugins: [rehypeSlug], optimize: true }),
+            mdx({ rehypePlugins: [rehypeSlug, rehypeWrapTables], optimize: true }),
           );
           logger.info('Added @astrojs/mdx with rehype-slug');
         }
@@ -130,14 +132,21 @@ export default function varDocs(userOpts: VarDocsUserConfig): AstroIntegration {
         const vitePlugins = [
           vitePluginVarDocsPackageExports(docsPkgRoot),
           vitePluginVarDocsVirtualModules(config, { root: astroConfig.root }),
-          vitePluginVarDocsTypestyles(config.typestyles.entry),
         ];
+        if (config.typestyles.extract) {
+          vitePlugins.push(vitePluginVarDocsTypestyles(config.typestyles.entry));
+        } else {
+          logger.info(
+            'typestyles.extract is false: not registering @typestyles/vite. Your extractor must emit typestyles.css and import @var-ui/docs/styles.',
+          );
+        }
 
         if (lazyPresets.length > 0) {
           vitePlugins.push(
             docsThemeStylesDevPlugin({
               root,
               presets: config.theme.presets ?? [],
+              typestylesEntry: config.typestyles.entry,
             }),
           );
           logger.info(`Theme lazy CSS (dev): ${lazyPresets.map((preset) => preset.id).join(', ')}`);
@@ -147,6 +156,7 @@ export default function varDocs(userOpts: VarDocsUserConfig): AstroIntegration {
           markdown: {
             shikiConfig: {
               theme: shikiTheme,
+              transformers: [codeBlockShikiTransformer()],
             },
           },
           vite: {
@@ -167,6 +177,7 @@ export default function varDocs(userOpts: VarDocsUserConfig): AstroIntegration {
         await buildDocsThemeStyles({
           root,
           presets: config.theme.presets ?? [],
+          typestylesEntry: config.typestyles.entry,
         });
       },
     },

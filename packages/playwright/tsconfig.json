@@ -9,11 +9,7 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "types": ["node"],
-    "paths": {
-      "@var-ui/core": ["../core/src/index.ts"],
-      "@var-ui/core/*": ["../core/src/*"],
-      "@var-ui/react": ["../react/src/index.ts"]
-    }
+    "customConditions": ["@var-ui/source"]
   },
   "include": ["src", "tests", "fixture", "playwright.config.ts"]
 }

@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import {
   Dialog,
+  DialogRootWithRole,
   type DialogActionsProps,
   type DialogCloseProps,
   type DialogDescriptionProps,
@@ -24,10 +25,10 @@ export type AlertDialogCloseProps = DialogCloseProps;
 
 /**
  * Dialog root that requires an explicit choice: pressing the backdrop does not dismiss unless
- * `dismissable` is set.
+ * `dismissable` is set. Its popup (including the `title` shorthand's) has `role="alertdialog"`.
  */
 function AlertDialogRoot({ dismissable = false, ...props }: AlertDialogRootProps): JSX.Element {
-  return <Dialog.Root {...props} dismissable={dismissable} />;
+  return <DialogRootWithRole {...props} dismissable={dismissable} role="alertdialog" />;
 }
 
 /** `Dialog.Popup` with `role="alertdialog"`. */
@@ -51,7 +52,7 @@ function AlertDialogPopup(props: AlertDialogPopupProps): JSX.Element {
  *     <AlertDialog.Description>This cannot be undone.</AlertDialog.Description>
  *     <AlertDialog.Actions>
  *       <AlertDialog.Close><Button autoFocus>Cancel</Button></AlertDialog.Close>
- *       <AlertDialog.Close><Button tone="danger" appearance="filled" onClick={remove}>Delete</Button></AlertDialog.Close>
+ *       <AlertDialog.Close><Button tone="danger" appearance="solid" onClick={remove}>Delete</Button></AlertDialog.Close>
  *     </AlertDialog.Actions>
  *   </AlertDialog.Popup>
  * </AlertDialog>

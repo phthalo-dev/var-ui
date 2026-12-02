@@ -42,7 +42,7 @@ export const acmeTheme = createDesignTheme({
         const config = {
           base: {
             borderRadius: '999px',
-            boxShadow: t.brand.glow,
+            boxShadow: t.brand.glow.var,
             borderColor: {
               light: t.color.border.default.var,
               dark: t.color.border.strong.var,
@@ -61,7 +61,7 @@ export const acmeTheme = createDesignTheme({
           },
           compoundVariants: [
             {
-              variants: { tone: 'accent', appearance: 'filled', size: 'lg' },
+              variants: { tone: 'accent', appearance: 'solid', size: 'lg' },
               style: { letterSpacing: '0.08em' },
             },
           ],

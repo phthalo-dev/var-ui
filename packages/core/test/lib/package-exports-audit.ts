@@ -58,7 +58,6 @@ const recipeAdjacent = new Set([
   'layoutFooter',
   'layoutContent',
   'layoutPanel',
-  'proseContent',
 ]);
 
 const semanticToneExports = new Set([
@@ -67,7 +66,7 @@ const semanticToneExports = new Set([
   'subtleHoverMix',
   'subtleBackgroundColor',
   'subtleBorderColor',
-  'filledHoverColor',
+  'solidHoverColor',
   'semanticChannelAssignments',
   'neutralChannelAssignments',
   'controlAppearancePaint',

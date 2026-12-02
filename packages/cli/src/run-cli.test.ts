@@ -64,6 +64,35 @@ function run(argv: string[], cwd?: string) {
   return cap;
 }
 
+describe('runCli tokens', () => {
+  const withTokens: Catalog = {
+    ...catalog,
+    tokens: [{ path: 'space.md', cssVar: '--var-ui-space-md', value: '1rem' }],
+  };
+  const runTokens = (argv: string[]) => {
+    const cap = capture();
+    runCli(argv, cap.io, { catalog: withTokens });
+    return cap;
+  };
+
+  it('lists matching tokens and exits 0', () => {
+    const cap = runTokens(['tokens', 'space']);
+    expect(cap.exitCode).toBe(0);
+    expect(cap.stdout).toBe('space.md  --var-ui-space-md  1rem\n');
+  });
+
+  it('says so on stderr and exits 1 when nothing matches', () => {
+    const cap = runTokens(['tokens', 'nope']);
+    expect(cap.exitCode).toBe(1);
+    expect(cap.stdout).toBe('');
+    expect(cap.stderr).toContain('No design tokens match "nope"');
+  });
+
+  it('is listed in help', () => {
+    expect(run([]).stdout).toContain('tokens [query]');
+  });
+});
+
 describe('runCli', () => {
   it('prints help and exits 0', () => {
     const cap = run([]);
@@ -175,5 +204,49 @@ describe('runCli', () => {
     expect(written).toContain(AGENTS_START);
     expect(written).toContain(AGENTS_END);
     expect(written).toContain('Button (`button`)');
+  });
+
+  it('warns on stderr when the catalog predates the installed @var-ui/react', () => {
+    const project = tmpDir();
+    const pkgDir = path.join(project, 'node_modules', '@var-ui', 'react');
+    fs.mkdirSync(pkgDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(pkgDir, 'package.json'),
+      JSON.stringify({ name: '@var-ui/react', version: '9.9.9' }),
+    );
+    const stale: Catalog = {
+      ...catalog,
+      meta: {
+        generatedAt: '2026-11-13T00:00:00.000Z',
+        packages: { react: '0.10.0', core: '0.10.0', icons: '0.10.0', astro: '0.10.0' },
+      },
+    };
+    const cap = capture();
+    runCli(['component', 'Button'], cap.io, { catalog: stale, cwd: project });
+    expect(cap.exitCode).toBe(0);
+    expect(cap.stderr).toContain('warning: this @var-ui/cli catalog was generated against');
+    // stdout stays clean for --json consumers.
+    expect(cap.stdout).toContain('# Button');
+  });
+
+  it('does not warn when catalog and installed versions match', () => {
+    const project = tmpDir();
+    const pkgDir = path.join(project, 'node_modules', '@var-ui', 'react');
+    fs.mkdirSync(pkgDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(pkgDir, 'package.json'),
+      JSON.stringify({ name: '@var-ui/react', version: '0.10.0' }),
+    );
+    const fresh: Catalog = {
+      ...catalog,
+      meta: {
+        generatedAt: '2026-11-13T00:00:00.000Z',
+        packages: { react: '0.10.0', core: '0.10.0', icons: '0.10.0', astro: '0.10.0' },
+      },
+    };
+    const cap = capture();
+    runCli(['component', 'Button'], cap.io, { catalog: fresh, cwd: project });
+    expect(cap.exitCode).toBe(0);
+    expect(cap.stderr).toBe('');
   });
 });

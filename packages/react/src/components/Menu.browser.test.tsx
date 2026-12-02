@@ -121,6 +121,25 @@ describe('Menu on a native popover', () => {
     expect(item('Add to Library')).toBe(document.activeElement);
   });
 
+  test('the popup anchors to the trigger, never to one of its own items (#234)', async () => {
+    render(<Basic />);
+    await userEvent.click(trigger());
+    await settled(popup());
+    const name = getComputedStyle(trigger()).getPropertyValue('anchor-name');
+    expect(name).toMatch(/^--/);
+    expect(getComputedStyle(popup()).getPropertyValue('position-anchor')).toBe(name);
+    for (const el of popup().querySelectorAll('*')) {
+      expect(getComputedStyle(el).getPropertyValue('anchor-name')).toBe('none');
+    }
+    // Moving focus through the items (each runs `usePress`) must not move the anchor.
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await raf();
+    expect(getComputedStyle(trigger()).getPropertyValue('anchor-name')).toBe(name);
+    expect(popup().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      trigger().getBoundingClientRect().bottom - 1,
+    );
+  });
+
   test('ArrowUp on the trigger opens with the last item focused', async () => {
     render(<Basic />);
     trigger().focus();
@@ -430,6 +449,10 @@ describe('Menu on a native popover', () => {
         </Menu.Root>
       </Wrap>,
     );
+    // The popover mounts on first open (#237).
+    expect(ref.current).toBeNull();
+    await userEvent.click(trigger());
+    await settled(popup());
     expect(ref.current).toBe(popup());
     expect(popup().getAttribute('data-testid')).toBe('popup');
     expect(popup().classList.contains('mine')).toBe(true);
@@ -437,6 +460,34 @@ describe('Menu on a native popover', () => {
 });
 
 describe('Menu presets on a native popover', () => {
+  test('a list of preset menus mounts no popover until one opens (#237)', async () => {
+    const sections = [{ items: [{ id: 'play', label: 'Play' }] }];
+    render(
+      <Wrap>
+        {Array.from({ length: 20 }, (_, i) => (
+          <Menu.FromSections
+            key={i}
+            sections={sections}
+            trigger={<button type="button">Row {i}</button>}
+          />
+        ))}
+        <Menu.Overflow sections={sections} />
+        <Menu.ContextMenu sections={sections}>
+          <div>Surface</div>
+        </Menu.ContextMenu>
+      </Wrap>,
+    );
+    expect(document.querySelectorAll('[popover]')).toHaveLength(0);
+    const row = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Row 3')!;
+    await userEvent.click(row);
+    await settled(popup());
+    expect(document.querySelectorAll('[popover]')).toHaveLength(1);
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    // The trigger never unmounted, so focus is back on it.
+    expect(document.activeElement).toBe(row);
+  });
+
   test('FromSections opens, runs onAction (with danger/shortcut content) and closes', async () => {
     const onAction = vi.fn();
     render(
@@ -469,6 +520,83 @@ describe('Menu presets on a native popover', () => {
     await raf();
     expect(isOpen()).toBe(true);
     expect(item('Alpha')).toBeTruthy();
+  });
+});
+
+describe('Menu row sections (layout: row)', () => {
+  const radio = (label: string) =>
+    [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find(
+      (o) => o.getAttribute('aria-label') === label || o.textContent?.trim() === label,
+    )!;
+  function Appearance({ onAction = () => {} }: { onAction?: (id: string) => void }) {
+    const on = (id: string) => () => onAction(id);
+    return (
+      <Wrap>
+        <Menu.FromSections
+          trigger={<button type="button">Appearance</button>}
+          sections={[
+            {
+              label: 'Mode',
+              layout: 'row',
+              defaultValue: 'system',
+              items: ['light', 'dark', 'system'].map((id) => ({
+                id,
+                label: id[0]!.toUpperCase() + id.slice(1),
+                onAction: on(id),
+              })),
+            },
+            {
+              label: 'Theme',
+              defaultValue: 'teal',
+              items: [
+                { id: 'teal', label: 'Teal', onAction: on('teal') },
+                { id: 'rose', label: 'Rose', onAction: on('rose') },
+              ],
+            },
+          ]}
+        />
+      </Wrap>
+    );
+  }
+
+  test('ArrowLeft/Right wrap within the row; ArrowUp/Down move between the row and the list', async () => {
+    render(<Appearance />);
+    trigger().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await raf();
+    radio('System').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(radio('Light'));
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(document.activeElement).toBe(radio('System'));
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(document.activeElement).toBe(radio('Dark'));
+    // Down leaves the row for the Theme list, Up comes back on the checked mode.
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(radio('Teal'));
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(radio('Rose'));
+    await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+    expect(document.activeElement).toBe(radio('System'));
+    // Left/Right inside the list stay put.
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+    expect(document.activeElement).toBe(radio('Teal'));
+  });
+
+  test('picking a row item keeps the menu open; a list item closes it', async () => {
+    const onAction = vi.fn();
+    render(<Appearance onAction={onAction} />);
+    await userEvent.click(trigger());
+    await raf();
+    await userEvent.click(radio('Dark'));
+    await raf();
+    expect(isOpen()).toBe(true);
+    expect(radio('Dark').getAttribute('aria-checked')).toBe('true');
+    expect(radio('System').getAttribute('aria-checked')).toBe('false');
+    await userEvent.click(radio('Rose'));
+    await closed();
+    expect(isOpen()).toBe(false);
+    expect(onAction.mock.calls.map(([id]) => id)).toEqual(['dark', 'rose']);
   });
 });
 
@@ -513,7 +641,7 @@ describe('Menu.ContextMenu anchoring', () => {
     expect(Math.round(p.left)).toBe(150);
     expect(p.top).toBeGreaterThanOrEqual(160 - 1);
     expect(p.top).toBeLessThan(160 + 20);
-    const anchor = document.querySelector<HTMLElement>('[data-context-menu-anchor]')!;
+    const anchor = document.querySelector<HTMLElement>('[data-var-ui-context-menu-anchor]')!;
     expect(anchor.style.left).toBe('150px');
     expect(anchor.style.top).toBe('160px');
     // The menu itself holds focus (opened without a focus strategy); arrows reach the items.
@@ -523,6 +651,46 @@ describe('Menu.ContextMenu anchoring', () => {
     await userEvent.keyboard('{Escape}');
     await closed();
     expect(isOpen()).toBe(false);
+  });
+
+  test('the popup paints and hit-tests at its own rect (#235)', async () => {
+    render(<Ctx />);
+    await userEvent.click(surface(), { button: 'right', position: { x: 50, y: 60 } });
+    await settled(popup());
+    // Chrome's initial `position-visibility` is `anchors-visible`: a `visibility: hidden`
+    // virtual anchor would hide the whole popup, so it would be open but neither painted nor
+    // hit-testable.
+    const anchor = document.querySelector<HTMLElement>('[data-var-ui-context-menu-anchor]')!;
+    expect(getComputedStyle(anchor).visibility).toBe('visible');
+    const r = item('Copy').getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    expect(item('Copy').contains(hit)).toBe(true);
+  });
+
+  test('the first right-click never paints the popup at the window corner', async () => {
+    render(<Ctx />);
+    // Sample every frame from the gesture on: an open, painted popup must already be anchored at
+    // the pointer, not at 0,0 for a frame while it mounts and anchors (#257 review).
+    const frames: Array<{ left: number; top: number }> = [];
+    let sampling = true;
+    const sample = () => {
+      const el = document.querySelector<HTMLElement>('[popover]');
+      if (el?.matches(':popover-open')) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0) frames.push({ left: r.left, top: r.top });
+      }
+      if (sampling) requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+    await userEvent.click(surface(), { button: 'right', position: { x: 50, y: 60 } });
+    await settled(popup());
+    await raf();
+    sampling = false;
+    expect(frames.length).toBeGreaterThan(0);
+    for (const frame of frames) {
+      expect(Math.round(frame.left)).toBe(150);
+      expect(frame.top).toBeGreaterThanOrEqual(160 - 1);
+    }
   });
 
   test('a second right-click moves the anchor and the menu', async () => {
@@ -545,6 +713,7 @@ describe('Menu.ContextMenu anchoring', () => {
     surface().dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }),
     );
+    await raf();
     await settled(popup());
     const s = surface().getBoundingClientRect();
     const p = popup().getBoundingClientRect();

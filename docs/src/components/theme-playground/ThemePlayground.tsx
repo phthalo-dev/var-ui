@@ -2,17 +2,18 @@
 
 import { defaultIcons } from '@var-ui/icons';
 import {
-  cx,
   Button,
   DesignSystemProvider,
   IconProvider,
   SegmentedControl,
   type ColorMode,
+  combine,
+  mergeProps,
 } from '@var-ui/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ensureDocsThemeStyles } from '@var-ui/docs/theme-client';
 import { readStoredColorMode } from '@/lib/storedColorMode';
-import { useDocsFramework } from '@/lib/useDocsFramework';
-import type { DocsFramework } from '@var-ui/docs-components/framework';
+import { docsThemePresetMeta } from '@/themes/presetMeta';
 import { HighlightedCodeBlock } from '../HighlightedCodeBlock';
 import { BentoShowcase } from '../homepage/BentoShowcase';
 import { themePlaygroundStyles } from '@/styles/themePlayground';
@@ -28,12 +29,12 @@ const VIEWPORT_OPTIONS = [
   { value: 'mobile' as const, label: 'Mobile' },
 ];
 
-export type ThemePlaygroundProps = {
-  framework?: DocsFramework;
-};
-
-export default function ThemePlayground({ framework: initialFramework }: ThemePlaygroundProps) {
-  const framework = useDocsFramework(initialFramework);
+export default function ThemePlayground({
+  toolbarStart,
+}: {
+  /** Leading toolbar content (the shell's Theme controls drawer below `lg`). */
+  toolbarStart?: ReactNode;
+} = {}) {
   const { state, patchState } = useThemePlaygroundState();
   const [colorMode, setColorMode] = useState<ColorMode>(
     () => readStoredColorMode(STORAGE_KEY) ?? 'system',
@@ -44,6 +45,11 @@ export default function ThemePlayground({ framework: initialFramework }: ThemePl
     const stored = readStoredColorMode(STORAGE_KEY);
     if (stored !== undefined) setColorMode(stored);
   }, []);
+
+  // Showcase theme CSS is extracted to /themes/<id>.css; load the selected one.
+  useEffect(() => {
+    ensureDocsThemeStyles(state.presetId, docsThemePresetMeta);
+  }, [state.presetId]);
 
   useEffect(() => {
     syncColorModeFromStorage();
@@ -80,10 +86,11 @@ export default function ThemePlayground({ framework: initialFramework }: ThemePl
       storageKey={STORAGE_KEY}
     >
       <IconProvider icons={defaultIcons}>
-        <div className={s.root.className} data-theme-playground>
-          <div className={s.workspace.className}>
-            <div className={s.preview.className}>
-              <div className={s.toolbar.className}>
+        <div {...mergeProps(s.root)} data-theme-playground>
+          <div {...mergeProps(s.workspace)}>
+            <div {...mergeProps(s.preview)}>
+              <div {...mergeProps(s.toolbar)}>
+                {toolbarStart}
                 <SegmentedControl
                   aria-label="Preview viewport"
                   options={VIEWPORT_OPTIONS}
@@ -96,22 +103,18 @@ export default function ThemePlayground({ framework: initialFramework }: ThemePl
                   Export
                 </Button>
               </div>
-              <div className={s.previewInner.className}>
+              <div {...mergeProps(s.previewInner)}>
                 <div
-                  className={cx(
+                  {...combine(
                     (state.viewport === 'mobile' ? s.previewFrameMobile : s.previewFrame).className,
                   )}
                 >
-                  <BentoShowcase
-                    framework={framework}
-                    themeId={state.presetId}
-                    previewStyle={previewStyle}
-                  />
+                  <BentoShowcase themeId={state.presetId} previewStyle={previewStyle} />
                 </div>
               </div>
             </div>
           </div>
-          <div className={s.code.className}>
+          <div {...mergeProps(s.code)}>
             <HighlightedCodeBlock
               code={codeOutput.code}
               language={codeOutput.language}

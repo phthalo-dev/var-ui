@@ -1,6 +1,6 @@
 {
   "name": "@var-ui/docs",
-  "version": "0.3.0",
+  "version": "0.14.0",
   "description": "Astro documentation kit built with Var UI — shell, TOC, search, and createDesignTheme() theming (including syntax highlighting)",
   "keywords": [
     "astro",
@@ -21,14 +21,18 @@
     "index.ts",
     "schema.ts",
     "src",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "exports": {
     ".": "./index.ts",
     "./schema": "./schema.ts",
     "./utils": "./src/utils/index.ts",
+    "./theme-client": "./src/utils/theme/client.ts",
     "./highlight": "./src/utils/highlightCodeBlock.ts",
+    "./package-install": "./src/utils/package-install.ts",
+    "./guide-entry": "./src/utils/guideEntry.ts",
     "./styles": "./src/styles/index.ts",
     "./shiki": "./src/utils/shiki-theme.ts",
     "./middleware": "./src/middleware.ts",
@@ -39,12 +43,18 @@
     "./DocsMarketingPage": "./src/components/DocsMarketingPage.astro",
     "./DocsSidebar": "./src/components/DocsSidebar.astro",
     "./DocsToc": "./src/components/DocsToc.astro",
+    "./DocsPageHeader": "./src/components/DocsPageHeader.astro",
+    "./PackageInstall": "./src/components/PackageInstall.astro",
     "./DocsSearch": "./src/components/DocsSearch.astro",
-    "./DocsThemePicker": "./src/components/DocsThemePicker.astro",
+    "./DocsAppearanceMenu": "./src/components/DocsAppearanceMenu.astro",
+    "./DocsTopBar": "./src/components/DocsTopBar.astro",
+    "./DocsMobileMenu": "./src/components/DocsMobileMenu.astro",
     "./CodeBlock": "./src/components/CodeBlock.astro",
     "./CodeDemoCodeBlock": "./src/components/CodeDemoCodeBlock.astro",
     "./DocsThemeScript": "./src/components/DocsThemeScript.astro",
-    "./theme-css": "./src/integrations/theme-css-extract.ts"
+    "./DocsFavicon": "./src/components/DocsFavicon.astro",
+    "./theme-css": "./src/integrations/theme-css-extract.ts",
+    "./env": "./src/env.d.ts"
   },
   "publishConfig": {
     "access": "public"
@@ -55,9 +65,11 @@
   },
   "dependencies": {
     "@astrojs/mdx": "^4.3.0",
+    "@types/hast": "^3.0.4",
     "@typestyles/build-runner": "catalog:",
     "highlight.js": "^11.11.1",
     "rehype-slug": "^6.0.0",
+    "unified": "^11.0.5",
     "zod": "^4.4.3"
   },
   "devDependencies": {
