@@ -11,6 +11,12 @@ const tableIsStriped = variant.boolean({ default: false });
 const tableHighlightOnHover = variant.boolean({ default: false });
 const tableBordered = variant.boolean({ default: false });
 const tableStickyHeader = variant.boolean({ default: false });
+/**
+ * `auto`: the root scrolls a table wider than it (and, given a height, its rows).
+ * `visible`: the root is not a scroll container, so a `stickyHeader` pins to the page or an
+ * ancestor scroller instead (`overflow-x: auto` also makes the root a vertical scrollport).
+ */
+const tableOverflow = variant.enum(['auto', 'visible'], { default: 'auto' });
 
 /**
  * Presentational semantic `<table>` chrome for admin data grids. Pair with the
@@ -59,6 +65,7 @@ export const table = typestyles.recipe({
     stickyHeader: tableStickyHeader,
     textOverflow: tableTextOverflow,
     layout: tableLayout,
+    overflow: tableOverflow,
   },
   vars: {
     headerBg: { ...atProperty.color, value: t.color.background.surface.var },
@@ -263,6 +270,10 @@ export const table = typestyles.recipe({
         layout: {
           auto: {},
           fixed: { table: { tableLayout: 'fixed' } },
+        },
+        overflow: {
+          auto: {},
+          visible: { root: { overflowX: 'visible' } },
         },
       },
     };

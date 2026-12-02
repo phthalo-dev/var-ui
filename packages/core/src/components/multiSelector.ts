@@ -5,7 +5,7 @@ import { focusRing } from '../internal/focusRing';
 import { border } from '../internal/border';
 import { forced } from '../internal/forcedColors';
 import { atForcedColors } from '../theme/conditions';
-import { dropdownPopoverChrome, fieldChrome } from '../internal/fieldChrome';
+import { dropdownPopoverChrome, fieldChrome, fieldMinWidth } from '../internal/fieldChrome';
 import { controlSizeVariants, controlSurfaceSize } from '../internal/controlSize';
 import { controlSize } from '../shared/variantAxes';
 
@@ -93,7 +93,7 @@ export const multiSelector = typestyles.recipe({
       base: {
         root: {
           ...chrome.root,
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         label: chrome.label,
         description: chrome.description,

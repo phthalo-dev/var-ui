@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, type RefCallback } from 'react';
+import {
+  createElement,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type MutableRefObject,
+  type ReactElement,
+  type RefCallback,
+} from 'react';
 import { flushSync } from 'react-dom';
 import type { OverlayOpenChangeReason } from './changeEvent';
 import type { OverlayRoot } from './useOverlayRoot';
@@ -20,10 +28,53 @@ export type DialogElement = {
   element: HTMLDialogElement | null;
   /**
    * Render the dialog's children only while this is `true`: open plus the CSS exit
-   * (`useMountedWhileAnimating`).
+   * (`useMountedWhileAnimating`), and only once the `<dialog>` is attached.
    */
   mounted: boolean;
+  /**
+   * Render as the `<dialog>`'s first child, before the content. It calls `showModal()` in a layout
+   * effect that React commits before the content's, so a React `autoFocus` (applied when the
+   * content commits, not as an attribute) lands on a dialog that is already shown and wins over
+   * `showModal()`'s own initial focus. Renders nothing.
+   */
+  opener: ReactElement;
 };
+
+/**
+ * `open` -> `showModal()`, idempotent (StrictMode double effects, an already-open dialog). Records
+ * where `showModal()` put focus in `shownFocus`.
+ */
+function showIfOpen(
+  element: Element | null,
+  open: boolean,
+  shownFocus: MutableRefObject<Element | null | undefined>,
+): void {
+  if (open && element instanceof HTMLDialogElement && element.isConnected && !element.open) {
+    element.showModal();
+    shownFocus.current = document.activeElement;
+  }
+}
+
+/**
+ * Layout effects commit children first and siblings in order, so this one (the `<dialog>`'s first
+ * child) runs before the content's: the content's `autoFocus` then focuses a shown dialog. Without
+ * it, React's `.focus()` hits a closed (`display: none`) dialog and `showModal()` focuses the first
+ * focusable (the header's close button) instead.
+ */
+function DialogOpener({
+  dialog,
+  open,
+  shownFocus,
+}: {
+  dialog: Element | null;
+  open: boolean;
+  shownFocus: MutableRefObject<Element | null | undefined>;
+}): null {
+  useLayoutEffect(() => {
+    showIfOpen(dialog, open, shownFocus);
+  }, [dialog, open, shownFocus]);
+  return null;
+}
 
 /** An Escape keydown more recent than this explains a `cancel` event (ms). */
 const GESTURE_WINDOW = 500;
@@ -71,7 +122,8 @@ function isOpenOverlay(el: Element): boolean {
  *     `setOpen` is committed with `flushSync` before that `close` runs, so an accepted close
  *     (whose `open` is now false) is not re-shown on the stale pre-render value.
  * - Focus: native. `showModal()` moves focus to `[autofocus]`/the first focusable and `close()`
- *   returns it to the element that was focused before; nothing is written here.
+ *   returns it to the element that was focused before; nothing is written here. Render `opener`
+ *   first inside the `<dialog>` so a React `autoFocus` in the content wins (see `opener`).
  * - Reasons that start at the trigger (`trigger-press`) come from `root.triggerPress`; prop changes
  *   and `root.setOpen(...)` default to `imperative`.
  *
@@ -89,15 +141,24 @@ export function useDialogElement(
   const element = root.popupEl as HTMLDialogElement | null;
 
   const latest = useRef({ root, open, dismissable });
+  /** Where `showModal()` put focus in this commit; `undefined` when it did not run. */
+  const shownFocus = useRef<Element | null | undefined>(undefined);
   useLayoutEffect(() => {
     latest.current = { root, open, dismissable };
   });
 
-  // open -> native state.
+  // open -> native state. `opener` usually opened it already, before the content committed.
   useLayoutEffect(() => {
     if (!element?.isConnected) return;
-    if (open && !element.open) element.showModal();
-    else if (!open && element.open) element.close();
+    if (open) showIfOpen(element, open, shownFocus);
+    else if (element.open) element.close();
+    const focused = shownFocus.current;
+    shownFocus.current = undefined;
+    // An `autofocus` attribute set after `opener` ran (a ref callback in the content) still wins,
+    // unless a React `autoFocus` already moved focus away from where `showModal()` put it.
+    if (focused === undefined || document.activeElement !== focused) return;
+    const target = element.querySelector('[autofocus]');
+    if (target instanceof HTMLElement && target !== focused) target.focus();
   }, [element, open]);
 
   useEffect(() => {
@@ -191,8 +252,15 @@ export function useDialogElement(
     };
   }, [element]);
 
-  const mounted = useMountedWhileAnimating(popupRef, open);
-  return { ref: setPopupEl, element, mounted };
+  const mountedWhileAnimating = useMountedWhileAnimating(popupRef, open);
+  return {
+    ref: setPopupEl,
+    element,
+    // Wait for the `<dialog>` to attach (an initially open dialog's first commit), so the content
+    // mounts after `opener` can reach it.
+    mounted: mountedWhileAnimating && element !== null,
+    opener: createElement(DialogOpener, { dialog: element, open, shownFocus }),
+  };
 }
 
 /** A press inside the dialog's own box (for example its padding) is content, not the backdrop. */

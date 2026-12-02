@@ -44,8 +44,17 @@ export type TableProps<T extends Record<string, unknown> = Record<string, unknow
    * When the root is narrower, it scrolls horizontally instead of squeezing the columns.
    */
   minWidth?: string;
-  /** Pin the header row while the rows scroll. @default false */
+  /**
+   * Pin the header row while the rows scroll: inside the root when it has a height, or set
+   * `overflow="visible"` to pin it to the page or an ancestor scroller. @default false
+   */
   stickyHeader?: boolean;
+  /**
+   * `auto` scrolls a table wider than the root inside it. `visible` keeps the root from being a
+   * scroll container, so `stickyHeader` sticks to the page or the scroller around the table
+   * (the table then overflows its root instead of scrolling). @default 'auto'
+   */
+  overflow?: NonNullable<TableVariantProps['overflow']>;
   textOverflow?: NonNullable<TableVariantProps['textOverflow']>;
   /** @default 'auto' */
   layout?: NonNullable<TableVariantProps['layout']>;
@@ -274,6 +283,7 @@ export function Table<T extends Record<string, unknown> = Record<string, unknown
   bordered = false,
   minWidth,
   stickyHeader = false,
+  overflow = 'auto',
   textOverflow = 'wrap',
   layout = 'auto',
   columnOrder,
@@ -301,6 +311,7 @@ export function Table<T extends Record<string, unknown> = Record<string, unknown
     stickyHeader,
     textOverflow,
     layout,
+    overflow,
   });
   const rows = data ?? [];
 

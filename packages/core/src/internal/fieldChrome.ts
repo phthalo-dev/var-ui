@@ -13,6 +13,16 @@ export type FieldChromeColors = {
 };
 
 /**
+ * A field's minimum width: the `size.field.minWidth` token, but never wider than its container, so
+ * a field in a narrow dialog, toolbar cell or sized wrapper shrinks instead of overflowing (#293,
+ * #321). Set the token to `0px` on a field or wrapper to drop the minimum entirely.
+ */
+export const fieldMinWidth = `min(${t.size.field.minWidth.var}, 100%)`;
+
+/** `fieldMinWidth` for compact fields (time input, meter, progress bar). */
+export const fieldMinWidthCompact = `min(${t.size.field.minWidthCompact.var}, 100%)`;
+
+/**
  * Shared label/description/error declarations composed by every field-shaped
  * recipe (textField, textAreaField, select, and the standalone `field`).
  * Each recipe passes its own `c.vars()` refs so per-component theming keeps

@@ -113,6 +113,28 @@ describe('createDesignTheme', () => {
     );
   });
 
+  // #301: a partial theme passed as `customTheme` replaces the default class on <html>, so its
+  // class must carry every base token or spacing/size resolve to their `@property` 0px.
+  it('deep-merges partial tokens onto the defaults', () => {
+    createDesignTheme({
+      name: 'partial-brand',
+      tokens: {
+        fontFamily: { body: '"Public Sans", sans-serif' },
+        color: { tone: { accent: { foreground: { light: '#123456', dark: '#abcdef' } } } },
+        brand: { glow: '0 0 0 3px red' },
+      },
+    });
+    const block = themeSurfaceBlock(getRegisteredCss(), 'partial-brand') ?? '';
+    expect(block).toContain('--var-ui-space-md:');
+    expect(block).toContain('--var-ui-radius-md:');
+    expect(block).toContain('--var-ui-fontFamily-body: "Public Sans", sans-serif');
+    expect(block).toContain('#123456');
+    expect(block).toContain('--var-ui-brand-glow: 0 0 0 3px red');
+    // Untouched siblings of a patched leaf keep their defaults.
+    expect(block).toContain('--var-ui-color-tone-danger-foreground:');
+    expect(block).toContain('--var-ui-color-text-primary:');
+  });
+
   it('emits dark color values via light-dark() on theme tokens', () => {
     defaultTheme.override({
       name: 'color-only-dark',

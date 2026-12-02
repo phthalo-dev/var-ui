@@ -29,7 +29,7 @@ Enable `striped` and `density="compact"` for denser rosters; add `caption` for a
 
 ## Styling the table
 
-`className` and `style` go to the root, the horizontal scroller that frames the table. Give it a `maxHeight` to scroll rows under a `stickyHeader`. `ref` and every other native attribute (`aria-label`, `id`, `data-*`) go to the `<table>`, the same split as the form fields. To size the table from CSS instead of the prop, set `--var-ui-table-minwidth` on the root or in a theme.
+`className` and `style` go to the root, the horizontal scroller that frames the table. Give it a `maxHeight` to scroll rows under a `stickyHeader`. When the page or a scroller around the table already scrolls, set `overflow="visible"`: the root stops being a scroll container (`overflow-x: auto` makes it a vertical scrollport too), so the sticky header pins to that scroller instead. `ref` and every other native attribute (`aria-label`, `id`, `data-*`) go to the `<table>`, the same split as the form fields. To size the table from CSS instead of the prop, set `--var-ui-table-minwidth` on the root or in a theme.
 
 ## Props
 
