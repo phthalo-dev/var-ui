@@ -1,15 +1,25 @@
 import { act, render } from '@testing-library/react';
 import { I18nProvider } from 'react-aria-components';
 import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, beforeAll, describe, expect, test } from 'vite-plus/test';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import '../../../core/src/theme/base-styles';
 import '../../../core/src/theme/register-default';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { IconProvider } from '../icons';
-import { animating, finishAll, freezeAt, holdMotion, raf, settled } from '../test/browser';
-import { toast } from '../toast/imperativeToast';
+import {
+  animating,
+  finishAll,
+  freezeAt,
+  holdMotion,
+  raf,
+  settled,
+  viewport,
+} from '../test/browser';
+import { createToaster, toast } from '../toast/imperativeToast';
 import { Dialog } from './Dialog';
 import { ToastProvider, ToastQueue, ToastRegion } from './Toast';
+import { toast as toastRecipe } from '@var-ui/core/components/toast';
+import { recipeVars } from '@var-ui/core/components/styleVars';
 
 beforeAll(() => {
   const fast = document.createElement('style');
@@ -129,16 +139,115 @@ describe('Toast region (native popover)', () => {
   });
 });
 
+describe('Toast placement and offset (#242)', () => {
+  test('bottom-center centers the region horizontally', async () => {
+    render(<Shell placement="bottom-center">{null}</Shell>);
+    act(() => {
+      toast.show({ title: 'Centered', durationMs: 0 });
+    });
+    await raf();
+    // Measured against the usable viewport: Linux CI reserves a classic scrollbar gutter.
+    const r = region()!.getBoundingClientRect();
+    const v = viewport();
+    expect(Math.abs(r.left + r.width / 2 - (v.left + v.right) / 2)).toBeLessThanOrEqual(1);
+    expect(Math.round(v.bottom - r.bottom)).toBe(0);
+  });
+
+  test('offset moves the region off its edges; className and style reach it', async () => {
+    render(
+      <Shell placement="bottom-end" offset={{ block: 64, inline: '1rem' }} className="mine">
+        {null}
+      </Shell>,
+    );
+    act(() => {
+      toast.show({ title: 'Above the bar', durationMs: 0 });
+    });
+    await raf();
+    const r = region()!.getBoundingClientRect();
+    const v = viewport();
+    expect(Math.round(v.bottom - r.bottom)).toBe(64);
+    expect(Math.round(v.right - r.right)).toBe(16);
+    expect(region()!.classList.contains('mine')).toBe(true);
+  });
+
+  test('the offset custom property works from plain CSS on :root (it inherits)', async () => {
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty(recipeVars(toastRecipe).offsetBlock.name, '40px');
+    try {
+      const queue = new ToastQueue();
+      render(
+        <DesignSystemProvider applyToDocument>
+          <IconProvider icons={{}}>
+            <ToastRegion queue={queue} />
+          </IconProvider>
+        </DesignSystemProvider>,
+      );
+      act(() => {
+        queue.add({ title: 'CSS' });
+      });
+      await raf();
+      expect(Math.round(viewport().bottom - region()!.getBoundingClientRect().bottom)).toBe(40);
+    } finally {
+      rootStyle.removeProperty(recipeVars(toastRecipe).offsetBlock.name);
+    }
+  });
+
+  test('ToastProvider keeps the limit of an app-owned queue unless maxVisibleToasts is passed', async () => {
+    const queue = new ToastQueue({ maxVisibleToasts: 5 });
+    render(<Shell queue={queue}>{null}</Shell>);
+    act(() => {
+      for (let i = 0; i < 6; i++) queue.add({ title: `T${i}` });
+    });
+    await raf();
+    expect(queue.visibleToasts).toHaveLength(5);
+    act(() => queue.clear());
+  });
+
+  test('createToaster targets an app-owned queue and region', async () => {
+    const queue = new ToastQueue();
+    const notify = createToaster(queue);
+    render(
+      <DesignSystemProvider applyToDocument>
+        <IconProvider icons={{}}>
+          <ToastRegion queue={queue} />
+        </IconProvider>
+      </DesignSystemProvider>,
+    );
+    let id = '';
+    act(() => {
+      id = notify({ title: 'Added to favorites', durationMs: 0 });
+    });
+    await raf();
+    expect(text('Added to favorites')).toBeTruthy();
+    act(() => notify.dismiss(id));
+    await expect.poll(region).toBeNull();
+  });
+
+  test('ToastProvider takes an existing queue, and toast() reaches it', async () => {
+    const queue = new ToastQueue();
+    render(<Shell queue={queue}>{null}</Shell>);
+    act(() => {
+      toast.show({ title: 'Shared', durationMs: 0 });
+    });
+    await raf();
+    expect(queue.visibleToasts.map((t) => t.content.title)).toEqual(['Shared']);
+    act(() => queue.clear());
+    await expect.poll(region).toBeNull();
+  });
+});
+
 describe('Toast above modal dialogs', () => {
-  function Page({ open }: { open: boolean }) {
+  function Page({ open, dialog = true }: { open: boolean; dialog?: boolean }) {
     return (
       <Shell>
-        <Dialog.Root open={open}>
-          <Dialog.Popup data-testid="dlg">
-            <Dialog.Title>Modal</Dialog.Title>
-            <Dialog.Description>Body</Dialog.Description>
-          </Dialog.Popup>
-        </Dialog.Root>
+        {dialog ? (
+          <Dialog.Root open={open}>
+            <Dialog.Popup data-testid="dlg">
+              <Dialog.Title>Modal</Dialog.Title>
+              <Dialog.Description>Body</Dialog.Description>
+            </Dialog.Popup>
+          </Dialog.Root>
+        ) : null}
       </Shell>
     );
   }
@@ -164,7 +273,7 @@ describe('Toast above modal dialogs', () => {
     act(() => toast.dismissAll());
   });
 
-  test('a toast shown before a modal opened is re-promoted above it', async () => {
+  test('a toast shown before a modal opened moves into it and is shown again above it', async () => {
     const view = render(<Page open={false} />);
     act(() => {
       toast.show({ title: 'Before', durationMs: 0 });
@@ -175,9 +284,83 @@ describe('Toast above modal dialogs', () => {
     await settled(document.querySelector('dialog')!);
     await raf();
     expect(document.querySelector('dialog')!.matches(':modal')).toBe(true);
+    expect(document.querySelector('dialog')!.contains(region())).toBe(true);
     expect(shown()).toBe(true);
-    expect(states).toEqual(['closed', 'open']);
+    // Moving the node hides the popover without events; it is then shown again.
+    expect(states).toEqual(['open']);
     act(() => toast.dismissAll());
+  });
+
+  test('toasts stay usable inside an open modal: the action is clickable', async () => {
+    const onAction = vi.fn();
+    render(<Page open />);
+    await settled(document.querySelector('dialog')!);
+    act(() => {
+      toast.show({ title: 'Invite revoked', action: { label: 'Undo', onAction }, durationMs: 0 });
+    });
+    await raf();
+    const action = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Undo')!;
+    expect(document.querySelector('dialog')!.contains(action)).toBe(true);
+    expect(action.closest('[inert]')).toBeNull();
+    await userEvent.click(action);
+    expect(onAction).toHaveBeenCalledOnce();
+    await expect.poll(() => text('Invite revoked')).toBeUndefined();
+  });
+
+  test('the region returns home when the modal closes, or unmounts without closing', async () => {
+    const host = () => document.querySelector('[data-var-ui-toast-host]')!;
+    const view = render(<Page open />);
+    await settled(document.querySelector('dialog')!);
+    act(() => {
+      toast.show({ title: 'Kept', durationMs: 0 });
+    });
+    await raf();
+    expect(host().parentElement).toBe(document.querySelector('dialog'));
+    view.rerender(<Page open={false} />);
+    await expect.poll(() => host().parentElement).toBe(document.body);
+    expect(shown()).toBe(true);
+
+    view.rerender(<Page open />);
+    await settled(document.querySelector('dialog')!);
+    expect(host().parentElement).toBe(document.querySelector('dialog'));
+    view.rerender(<Page open dialog={false} />);
+    await expect.poll(() => host().parentElement).toBe(document.body);
+    await raf();
+    expect(shown()).toBe(true);
+    expect(text('Kept')).toBeTruthy();
+    act(() => toast.dismissAll());
+  });
+});
+
+describe('Toast announcements and actions', () => {
+  const content = (title: string) => text(title)!.closest('[role="status"], [role="alert"]');
+
+  test('content is a polite status unless the toast is urgent (danger by default)', async () => {
+    render(<Shell>{null}</Shell>);
+    act(() => {
+      toast.show({ title: 'Saved', tone: 'success', durationMs: 0 });
+      toast.show({ title: 'Failed', tone: 'danger', durationMs: 0 });
+      toast.show({ title: 'Offline', tone: 'warning', urgent: true, durationMs: 0 });
+    });
+    await raf();
+    expect(content('Saved')!.getAttribute('role')).toBe('status');
+    expect(content('Failed')!.getAttribute('role')).toBe('alert');
+    expect(content('Offline')!.getAttribute('role')).toBe('alert');
+    act(() => toast.dismissAll());
+  });
+
+  test('the action runs and dismisses its toast', async () => {
+    const onAction = vi.fn();
+    render(<Shell>{null}</Shell>);
+    act(() => {
+      toast.show({ title: 'Deleted', action: { label: 'Undo', onAction }, durationMs: 0 });
+    });
+    await raf();
+    const action = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Undo')!;
+    expect(action.className).toContain('toast__action');
+    await userEvent.click(action);
+    expect(onAction).toHaveBeenCalledOnce();
+    await expect.poll(() => text('Deleted')).toBeUndefined();
   });
 });
 

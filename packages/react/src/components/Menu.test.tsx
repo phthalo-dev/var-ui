@@ -138,6 +138,60 @@ describe('Menu', () => {
     expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeTruthy();
   });
 
+  it('renders href items as links, opening external ones in a new tab', async () => {
+    wrap(
+      <Menu.FromSections
+        trigger={<Button>Links</Button>}
+        sections={[
+          {
+            items: [
+              { id: 'docs', label: 'Docs', href: '/docs' },
+              { id: 'claude', label: 'Ask Claude', href: 'https://claude.ai/new', external: true },
+            ],
+          },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Links' }));
+    const docs = await screen.findByRole('menuitem', { name: 'Docs' });
+    const claude = screen.getByRole('menuitem', { name: 'Ask Claude' });
+    expect(docs.tagName).toBe('A');
+    expect(docs.getAttribute('href')).toBe('/docs');
+    expect(docs.hasAttribute('target')).toBe(false);
+    expect(claude.getAttribute('href')).toBe('https://claude.ai/new');
+    expect(claude.getAttribute('target')).toBe('_blank');
+    expect(claude.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('preset items reserve a check column only in single-choice sections', async () => {
+    wrap(
+      <Menu.FromSections
+        trigger={<Button>View</Button>}
+        sections={[
+          { items: [{ id: 'edit', label: 'Edit' }] },
+          {
+            defaultValue: 'grid',
+            items: [
+              { id: 'grid', label: 'Grid' },
+              { id: 'list', label: 'List' },
+            ],
+          },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'View' }));
+    await screen.findByText('Edit');
+    const check = (name: string) =>
+      screen
+        .getByText(name)
+        .closest('[role^="menuitem"]')!
+        .querySelector('.var-ui-menu__itemCheck');
+    // A plain action item: no empty column pushing its label in.
+    expect(check('Edit')).toBeNull();
+    expect(check('Grid')).not.toBeNull();
+    expect(check('List')).not.toBeNull();
+  });
+
   it('opens Menu.ContextMenu on contextmenu only', async () => {
     wrap(
       <Menu.ContextMenu sections={[{ items: [{ id: 'copy', label: 'Copy' }] }]}>
@@ -150,7 +204,9 @@ describe('Menu', () => {
 
     fireEvent.contextMenu(host, { clientX: 120, clientY: 240 });
     expect(await screen.findByRole('menuitem', { name: 'Copy' })).toBeTruthy();
-    const anchor = document.querySelector('[data-context-menu-anchor]') as HTMLElement | null;
+    const anchor = document.querySelector(
+      '[data-var-ui-context-menu-anchor]',
+    ) as HTMLElement | null;
     expect(anchor).toBeTruthy();
     expect(anchor?.style.left).toBe('120px');
     expect(anchor?.style.top).toBe('240px');
@@ -207,7 +263,7 @@ describe('Menu', () => {
       }) as DOMRect;
     fireEvent.contextMenu(surface, { clientX: 0, clientY: 0 });
     const anchor = await waitFor(() => {
-      const el = document.querySelector('[data-context-menu-anchor]') as HTMLElement;
+      const el = document.querySelector('[data-var-ui-context-menu-anchor]') as HTMLElement;
       expect(el).toBeTruthy();
       return el;
     });

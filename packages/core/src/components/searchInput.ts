@@ -10,6 +10,7 @@ import {
   controlSurfaceSize,
 } from '../internal/controlSize';
 import { controlSize } from '../shared/variantAxes';
+import { fieldMinWidth, invalidControl } from '../internal/fieldChrome';
 
 /** `default` — inline search input; `command` — read-only command-palette trigger. */
 const searchInputVariant = variant.enum(['default', 'command'], { default: 'default' });
@@ -65,7 +66,7 @@ function collapseAt(bp: 'sm' | 'md' | 'lg' | 'xl', iconColorVar: string) {
  *
  * - `default` — a real `<input type="search">` for inline filtering.
  * - `command` — read-only trigger chrome with a shortcut hint; pair with
- *   `CommandPalette` via `data-command-palette` on the Astro component.
+ *   `CommandPalette` via `data-var-ui-command-palette` on the Astro component.
  */
 export const searchInput = typestyles.recipe({
   name: 'search-input',
@@ -106,7 +107,7 @@ export const searchInput = typestyles.recipe({
           display: 'inline-flex',
           alignItems: 'center',
           gap: t.space.xs.var,
-          minWidth: `min(${t.size.field.minWidth.var}, 100%)`,
+          minWidth: fieldMinWidth,
           maxWidth: '100%',
           boxSizing: 'border-box',
           ...border(vars.border.var),
@@ -119,6 +120,7 @@ export const searchInput = typestyles.recipe({
           },
           // One ring on the field: the inner input/trigger draws none of its own.
           '&:has(:focus-visible)': focusRing,
+          ...invalidControl(vars.border),
         },
         icon: {
           flexShrink: 0,

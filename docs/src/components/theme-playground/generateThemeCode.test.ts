@@ -14,15 +14,13 @@ describe('generateThemeCode', () => {
     expect(code).toContain('@var-ui/core');
   });
 
-  it('exports createDesignTheme from preset for forest', () => {
+  it('re-exports the forest preset theme when nothing is edited', () => {
     const { code } = generateThemeCode({
       ...DEFAULT_THEME_PLAYGROUND_STATE,
       presetId: 'forest',
     });
-    expect(code).toContain('createDesignTheme');
-    expect(code).toContain('forestPreset');
-    expect(code).toContain("name: 'forest'");
-    expect(code).toContain('from: forestPreset');
+    expect(code).toContain("export { forestTheme } from './themes/forest';");
+    expect(code).not.toContain('from:');
   });
 
   it('exports ai-glow preset', () => {
@@ -30,7 +28,7 @@ describe('generateThemeCode', () => {
       ...DEFAULT_THEME_PLAYGROUND_STATE,
       presetId: 'ai-glow',
     });
-    expect(code).toContain('aiGlowPreset');
+    expect(code).toContain('aiGlowTheme');
   });
 
   it('exports token overrides on default preset', () => {
@@ -51,7 +49,10 @@ describe('generateThemeCode', () => {
       colors: { 'color.tone.accent.foreground': '#3b82f6' },
       typography: { ...DEFAULT_THEME_PLAYGROUND_TYPOGRAPHY, baseSize: 'lg' },
     });
-    expect(code).toContain('from: forestPreset');
+    // `forestTheme` is a `defaultTheme.override`; forking it keeps its tokens and restyles (#302).
+    expect(code).toContain("import { forestTheme } from './themes/forest';");
+    expect(code).toContain('export const myForestTheme = forestTheme.override({');
+    expect(code).toContain("name: 'my-forest'");
     expect(code).toContain('tokens:');
     expect(code).toContain('fontSize');
   });

@@ -22,6 +22,36 @@ describe('Toast presentational', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onDismiss).toHaveBeenCalled();
   });
+
+  it('is a status unless urgent (danger by default); an explicit role wins', () => {
+    const { rerender } = wrap(<Toast tone="success" title="Saved" />);
+    expect(screen.getByRole('status')).toBeTruthy();
+    rerender(
+      <IconProvider icons={{}}>
+        <Toast tone="danger" title="Failed" />
+      </IconProvider>,
+    );
+    expect(screen.getByRole('alert')).toBeTruthy();
+    rerender(
+      <IconProvider icons={{}}>
+        <Toast tone="danger" title="Failed" urgent={false} />
+      </IconProvider>,
+    );
+    expect(screen.getByRole('status')).toBeTruthy();
+    rerender(
+      <IconProvider icons={{}}>
+        <Toast tone="info" title="Note" role="log" />
+      </IconProvider>,
+    );
+    expect(screen.getByRole('log')).toBeTruthy();
+  });
+
+  it('renders an action button that calls onAction', async () => {
+    const onAction = vi.fn();
+    wrap(<Toast title="Deleted" action={{ label: 'Undo', onAction }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onAction).toHaveBeenCalledOnce();
+  });
 });
 
 describe('useToast', () => {
@@ -76,7 +106,7 @@ describe('ToastRegion', () => {
     });
     const region = document.querySelector('[popover]') as HTMLElement;
     expect(region.getAttribute('popover')).toBe('manual');
-    expect(region.hasAttribute('data-popover-open')).toBe(true);
+    expect(region.hasAttribute('data-var-ui-popover-open')).toBe(true);
     act(() => queue.close(id));
     expect(document.querySelector('[popover]')).toBeNull();
   });
