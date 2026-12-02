@@ -64,6 +64,16 @@
       "types": "./dist/icons/arrowsUpDown.d.mts",
       "import": "./dist/icons/arrowsUpDown.mjs"
     },
+    "./glyphs/box": {
+      "@var-ui/source": "./src/glyph-data/box.ts",
+      "types": "./dist/glyph-data/box.d.mts",
+      "import": "./dist/glyph-data/box.mjs"
+    },
+    "./box": {
+      "@var-ui/source": "./src/icons/box.tsx",
+      "types": "./dist/icons/box.d.mts",
+      "import": "./dist/icons/box.mjs"
+    },
     "./glyphs/check": {
       "@var-ui/source": "./src/glyph-data/check.ts",
       "types": "./dist/glyph-data/check.d.mts",
@@ -123,6 +133,16 @@
       "@var-ui/source": "./src/icons/close.tsx",
       "types": "./dist/icons/close.d.mts",
       "import": "./dist/icons/close.mjs"
+    },
+    "./glyphs/code": {
+      "@var-ui/source": "./src/glyph-data/code.ts",
+      "types": "./dist/glyph-data/code.d.mts",
+      "import": "./dist/glyph-data/code.mjs"
+    },
+    "./code": {
+      "@var-ui/source": "./src/icons/code.tsx",
+      "types": "./dist/icons/code.d.mts",
+      "import": "./dist/icons/code.mjs"
     },
     "./glyphs/colorModeDark": {
       "@var-ui/source": "./src/glyph-data/colorModeDark.ts",
@@ -184,6 +204,16 @@
       "types": "./dist/icons/error.d.mts",
       "import": "./dist/icons/error.mjs"
     },
+    "./glyphs/externalLink": {
+      "@var-ui/source": "./src/glyph-data/externalLink.ts",
+      "types": "./dist/glyph-data/externalLink.d.mts",
+      "import": "./dist/glyph-data/externalLink.mjs"
+    },
+    "./externalLink": {
+      "@var-ui/source": "./src/icons/externalLink.tsx",
+      "types": "./dist/icons/externalLink.d.mts",
+      "import": "./dist/icons/externalLink.mjs"
+    },
     "./glyphs/eye": {
       "@var-ui/source": "./src/glyph-data/eye.ts",
       "types": "./dist/glyph-data/eye.d.mts",
@@ -204,6 +234,26 @@
       "types": "./dist/icons/eyeOff.d.mts",
       "import": "./dist/icons/eyeOff.mjs"
     },
+    "./glyphs/file": {
+      "@var-ui/source": "./src/glyph-data/file.ts",
+      "types": "./dist/glyph-data/file.d.mts",
+      "import": "./dist/glyph-data/file.mjs"
+    },
+    "./file": {
+      "@var-ui/source": "./src/icons/file.tsx",
+      "types": "./dist/icons/file.d.mts",
+      "import": "./dist/icons/file.mjs"
+    },
+    "./glyphs/github": {
+      "@var-ui/source": "./src/glyph-data/github.ts",
+      "types": "./dist/glyph-data/github.d.mts",
+      "import": "./dist/glyph-data/github.mjs"
+    },
+    "./github": {
+      "@var-ui/source": "./src/icons/github.tsx",
+      "types": "./dist/icons/github.d.mts",
+      "import": "./dist/icons/github.mjs"
+    },
     "./glyphs/info": {
       "@var-ui/source": "./src/glyph-data/info.ts",
       "types": "./dist/glyph-data/info.d.mts",
@@ -213,6 +263,16 @@
       "@var-ui/source": "./src/icons/info.tsx",
       "types": "./dist/icons/info.d.mts",
       "import": "./dist/icons/info.mjs"
+    },
+    "./glyphs/markdown": {
+      "@var-ui/source": "./src/glyph-data/markdown.ts",
+      "types": "./dist/glyph-data/markdown.d.mts",
+      "import": "./dist/glyph-data/markdown.mjs"
+    },
+    "./markdown": {
+      "@var-ui/source": "./src/icons/markdown.tsx",
+      "types": "./dist/icons/markdown.d.mts",
+      "import": "./dist/icons/markdown.mjs"
     },
     "./glyphs/menu": {
       "@var-ui/source": "./src/glyph-data/menu.ts",
@@ -264,6 +324,16 @@
       "types": "./dist/icons/search.d.mts",
       "import": "./dist/icons/search.mjs"
     },
+    "./glyphs/sliders": {
+      "@var-ui/source": "./src/glyph-data/sliders.ts",
+      "types": "./dist/glyph-data/sliders.d.mts",
+      "import": "./dist/glyph-data/sliders.mjs"
+    },
+    "./sliders": {
+      "@var-ui/source": "./src/icons/sliders.tsx",
+      "types": "./dist/icons/sliders.d.mts",
+      "import": "./dist/icons/sliders.mjs"
+    },
     "./glyphs/star": {
       "@var-ui/source": "./src/glyph-data/star.ts",
       "types": "./dist/glyph-data/star.d.mts",
@@ -294,6 +364,16 @@
       "types": "./dist/icons/success.d.mts",
       "import": "./dist/icons/success.mjs"
     },
+    "./glyphs/terminal": {
+      "@var-ui/source": "./src/glyph-data/terminal.ts",
+      "types": "./dist/glyph-data/terminal.d.mts",
+      "import": "./dist/glyph-data/terminal.mjs"
+    },
+    "./terminal": {
+      "@var-ui/source": "./src/icons/terminal.tsx",
+      "types": "./dist/icons/terminal.d.mts",
+      "import": "./dist/icons/terminal.mjs"
+    },
     "./glyphs/warning": {
       "@var-ui/source": "./src/glyph-data/warning.ts",
       "types": "./dist/glyph-data/warning.d.mts",
@@ -320,6 +400,7 @@
   },
   "scripts": {
     "build": "vp pack",
+    "generate": "node scripts/generate-icon-entries.mjs && vp fmt src package.json",
     "pack": "vp pack",
     "dev": "vp pack --watch"
   },
