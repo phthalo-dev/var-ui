@@ -13,6 +13,16 @@ Single-line text input with label and validation.
 
 <Demo id="text-field.default" />
 
+### Width
+
+Fields fill the width their container gives them, with a minimum of `size.field.minWidth` (15rem) that never exceeds the container. To make one narrower, size a wrapper (a toolbar cell, a grid column); the field shrinks with it. To set the width on the field itself, drop the minimum by setting the token to `0px` there:
+
+```tsx
+<TextField label="Code" style={{ width: 160, '--var-ui-size-field-minWidth': '0px' }} />
+```
+
+Setting the token in your theme (`size.field.minWidth`) changes it for every field.
+
 ## Props
 
 <PropsTable slug="text-field" />

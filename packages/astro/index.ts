@@ -95,6 +95,7 @@ export {
   initToastRegion,
   initToastRegions,
   toast,
+  type ToastAction,
   type ToastController,
   type ToastShowInput,
 } from './src/scripts/toast';
@@ -123,9 +124,11 @@ export {
   flattenCommandPaletteGroups,
   groupCommandPaletteResults,
   matchCommandPaletteItem,
+  mergeCommandPaletteSearchIndex,
   moveCommandPaletteActiveIndex,
   type CommandPaletteGroup,
   type CommandPaletteItem,
+  type CommandPaletteSearchIndexEntry,
 } from './src/scripts/commandPaletteUtils';
 export { initSearchInput, initSearchInputs } from './src/scripts/searchInput';
 export {

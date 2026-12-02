@@ -3,7 +3,7 @@ import { designTokens as t } from '../tokens';
 import { focusRing } from '../internal/focusRing';
 import { border } from '../internal/border';
 import { controlSizeMetrics, controlSizeVariants } from '../internal/controlSize';
-import { fieldChrome } from '../internal/fieldChrome';
+import { fieldChrome, invalidControl } from '../internal/fieldChrome';
 import { controlSize, type ControlSize } from '../shared/variantAxes';
 import { atProperty, type RecipeVariants } from 'typestyles';
 
@@ -89,6 +89,7 @@ export const pinInput = typestyles.recipe({
           '&:disabled': {
             cursor: 'not-allowed',
           },
+          ...invalidControl(vars.cellBorder),
         },
         description: chrome.description,
         error: chrome.error,

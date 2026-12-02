@@ -6,4 +6,4 @@ export {
   type ToastShowInput,
 } from './imperativeToast';
 export { ToastQueue } from './toastQueue';
-export type { ToastContentData } from './types';
+export type { ToastAction, ToastContentData } from './types';

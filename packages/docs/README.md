@@ -39,6 +39,8 @@ export default defineConfig({
 
 Guide-only sites do **not** need React. The header (`DocsTopBar`: brand, section links, search, a `tools` slot and the `DocsAppearanceMenu` for colour mode and `theme.presets`) is plain Astro + JS, like the rest of the kit chrome, and is shared by `DocsPage` and `DocsMarketingPage` (or use it directly in a custom layout with `DocsMobileMenu`). It persists across view transitions, so it never jumps or cross-fades between pages. `theme.presets` CSS extraction does not require React either.
 
+For a full-height tool page (an editor beside a preview, a playground), use `<DocsMarketingPage fill>`: the same props, slots and `<head>` wiring, with the content filling the area under the top bar, unpadded and without the page scroller, so the page lays out and scrolls its own panes. `bleed` only drops the padding of the scrolling main.
+
 `output: 'static'` is supported. Injected `/docs` routes prerender, including when Astro `base` is set. Static injected routes accept **exactly one** `routes` prefix in this release (default `/docs`). Sites with several prefixes should use `output: 'server'`, or `disableGuideRoutes` plus `DocsGuidePage` in their own pages:
 
 ```astro
@@ -136,6 +138,41 @@ import DocsPage from '@var-ui/docs/DocsPage';
 >
   <article slot="default">…</article>
 </DocsPage>
+```
+
+### Full-text search (`searchIndexUrl`)
+
+`searchItems` are inlined into every page, so keep them to titles, descriptions, keywords and headings. For body text, serve a JSON array of `DocsSearchIndexEntry` (`{ id, body }`, `id` matching a search item's `id`) and pass its URL as `searchIndexUrl` to `DocsPage` / `DocsMarketingPage` (or `DocsTopBar` / `DocsSearch`). The palette fetches it the first time it opens and matches bodies after every other field, at word starts (phrases too), showing the passage around the match. If the fetch fails, search keeps working on the inline fields.
+
+```ts
+// src/pages/search-index.json.ts
+import type { DocsSearchIndexEntry } from '@var-ui/docs';
+
+export async function GET() {
+  const entries: DocsSearchIndexEntry[] = pages.map((page) => ({ id: page.url, body: page.text }));
+  return new Response(JSON.stringify(entries), { headers: { 'Content-Type': 'application/json' } });
+}
+```
+
+`topNav` items are `{ text, link, match?, external?, icon?, iconOnly? }`. `match` is the path
+prefix that selects the item; when several match, only the longest is selected, so
+`{ match: '/docs' }` and `{ match: '/docs/changelog' }` select just `Changelog` on
+`/docs/changelog/…`. Leave `match` out for links that never select. `external` opens the link in
+a new tab, and `icon` (inline SVG markup) with `iconOnly` renders an icon button with `text` as
+its accessible name; the mobile menu always shows `text`:
+
+```ts
+const topNav = [
+  { text: 'Docs', link: '/docs', match: '/docs' },
+  { text: 'Changelog', link: '/docs/changelog', match: '/docs/changelog' },
+  {
+    text: 'GitHub',
+    link: 'https://github.com/acme/kit',
+    external: true,
+    icon: githubSvg,
+    iconOnly: true,
+  },
+];
 ```
 
 ### Install commands (`PackageInstall`, `packageInstallMarkup`)

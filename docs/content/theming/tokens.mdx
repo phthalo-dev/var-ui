@@ -99,8 +99,8 @@ Map `color.code` to your toolchain:
 - **Shiki** — build a theme object from the token values at compile time
 - **Prism** — map token groups to Prism's theme format
 
-Override defaults via `createDesignTheme({ tokens: { color: { code: … } } })` or
-`colorMode.dark`. Token groups:
+Override defaults via `createDesignTheme({ tokens: { color: { code: … } } })`, with
+`{ light, dark }` leaves for mode-specific values. Token groups:
 
 | Token                             | Typical use                               |
 | --------------------------------- | ----------------------------------------- |

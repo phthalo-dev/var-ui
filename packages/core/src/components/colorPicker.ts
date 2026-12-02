@@ -7,6 +7,7 @@ import { forced } from '../internal/forcedColors';
 import { atForcedColors } from '../theme/conditions';
 import { controlSize, type ControlSize } from '../shared/variantAxes';
 import { controlSizeVariants } from '../internal/controlSize';
+import { fieldMinWidth } from '../internal/fieldChrome';
 
 /** Picker geometry per control size: saturation panel, hue/alpha rail, thumbs, preset swatches. */
 const colorPickerSize: Record<
@@ -85,7 +86,7 @@ export const colorPicker = typestyles.recipe({
         root: {
           display: 'grid',
           width: '100%',
-          minWidth: t.size.field.minWidth.var,
+          minWidth: fieldMinWidth,
         },
         saturation: {
           position: 'relative',

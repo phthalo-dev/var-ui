@@ -33,4 +33,17 @@ describe('IconButton', () => {
       'xl',
     );
   });
+
+  it('renders a link with href (#307)', () => {
+    render(
+      <IconProvider icons={{ chevronLeft: <svg data-testid="glyph" /> }}>
+        <IconButton href="/projects" icon="chevronLeft" aria-label="Back to projects" />
+      </IconProvider>,
+    );
+    const link = screen.getByRole('link', { name: 'Back to projects' });
+    expect(link.tagName).toBe('A');
+    expect(link.getAttribute('href')).toBe('/projects');
+    expect(link.getAttribute('data-layout')).toBe('icon');
+    expect(link.contains(screen.getByTestId('glyph'))).toBe(true);
+  });
 });

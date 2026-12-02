@@ -39,6 +39,9 @@
     "pack": "vp pack",
     "dev": "vp pack --watch"
   },
+  "dependencies": {
+    "react-aria": "catalog:"
+  },
   "devDependencies": {
     "@hookform/resolvers": "catalog:",
     "@internationalized/date": "catalog:",

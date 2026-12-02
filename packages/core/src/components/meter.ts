@@ -6,6 +6,7 @@ import { transitionOf } from '../internal/motion';
 import { designTokens as t } from '../tokens';
 import { mapTone, semanticTone, toneWithDefault, type Tone } from '../shared/semanticTone';
 import { controlSize, fillAppearance } from '../shared/variantAxes';
+import { fieldMinWidthCompact } from '../internal/fieldChrome';
 
 export type MeterThresholds = {
   value: number;
@@ -65,7 +66,7 @@ export const meter = typestyles.recipe({
   },
   styles: ({ vars }) => ({
     base: {
-      root: { display: 'grid', gap: t.space.xxs.var, minWidth: t.size.field.minWidthCompact.var },
+      root: { display: 'grid', gap: t.space.xxs.var, minWidth: fieldMinWidthCompact },
       header: { display: 'flex', justifyContent: 'space-between', gap: t.space.sm.var },
       label: { fontSize: t.fontSize.sm.var, fontWeight: t.fontWeight.medium.var },
       valueText: { fontSize: t.fontSize.sm.var, color: t.color.text.secondary.var },

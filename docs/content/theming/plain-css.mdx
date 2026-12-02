@@ -265,8 +265,10 @@ or attribute listed in the contract.
 .var-ui-text-field__input[data-size='lg'] {
   font-size: var(--var-ui-fontSize-lg);
 }
+/* Invalid fields already have a danger border and focus ring; restyle them like this. */
 .var-ui-text-field[data-invalid] .var-ui-text-field__input {
   --var-ui-text-field-inputborder: var(--var-ui-color-tone-danger-foreground);
+  border-width: 2px;
 }
 
 /* Dialog */

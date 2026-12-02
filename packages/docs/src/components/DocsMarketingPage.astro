@@ -1,7 +1,8 @@
 ---
 /**
  * Marketing shell: top nav and search without sidebar or TOC grid.
- * Use for homepages, landing pages, and other full-width marketing content.
+ * Use for homepages, landing pages, and other full-width marketing content, and with `fill` for
+ * full-height tool pages (an editor beside a preview, a playground).
  */
 import { ClientRouter } from 'astro:transitions';
 import { AppShell, Layout, LayoutContent, mergeProps, ThemeScript, combine } from '@var-ui/astro';
@@ -19,9 +20,11 @@ const {
   bodyClassName,
   topNav,
   searchItems = [],
+  searchIndexUrl,
   brand = { heading: 'Docs', href: '/' },
   htmlAttributes = {},
   bleed = false,
+  fill = false,
   searchEmptyHint,
 } = Astro.props as {
   title?: string;
@@ -29,6 +32,11 @@ const {
   bodyClassName?: string;
   topNav: readonly TopNavItemType[];
   searchItems?: readonly DocsSearchItem[];
+  /**
+   * URL of a JSON array of `{ id, body }` (each page's full text), fetched when search first
+   * opens and searched after titles, descriptions, keywords and headings.
+   */
+  searchIndexUrl?: string;
   brand?: DocsBrand;
   /** Second line of the search palette's empty state. */
   searchEmptyHint?: string;
@@ -39,6 +47,13 @@ const {
    * @default false
    */
   bleed?: boolean;
+  /**
+   * Full-height tool page: the content fills the area under the top bar, unpadded and without
+   * the page scroller, so the page lays out (and scrolls) its own panes. The `footer` slot is
+   * not rendered.
+   * @default false
+   */
+  fill?: boolean;
 };
 
 const pathname = stripAstroBase(Astro.url.pathname, import.meta.env.BASE_URL);
@@ -51,14 +66,14 @@ const hasDrawerBrandSlot = Astro.slots.has('drawerBrand');
 const hasThemeScriptSlot = Astro.slots.has('themeScript');
 const showMobileNav = topNav.length > 0;
 
-const page = docsMarketingPage({ bleed });
-const hasFooterSlot = Astro.slots.has('footer');
+const page = docsMarketingPage({ bleed, fill });
+const hasFooterSlot = !fill && Astro.slots.has('footer');
 ---
 
 <html lang="en" class={themeClassName} {...htmlAttributes}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <DocsFavicon />
     <ThemeScript themeClass={themeClassName} />
@@ -73,6 +88,7 @@ const hasFooterSlot = Astro.slots.has('footer');
         slot="topNav"
         topNav={topNav}
         searchItems={searchItems}
+        searchIndexUrl={searchIndexUrl}
         brand={brand}
         currentPath={currentPath}
         mobileNav={showMobileNav}
@@ -96,7 +112,7 @@ const hasFooterSlot = Astro.slots.has('footer');
       }
 
       <Layout height="fill" padding="none" {...combine(page.siteLayout)}>
-        <LayoutContent label="Main content">
+        <LayoutContent label="Main content" scrollable={!fill}>
           <div {...mergeProps(page.main)}>
             <slot />
           </div>
