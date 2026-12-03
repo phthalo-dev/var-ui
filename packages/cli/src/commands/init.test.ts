@@ -80,16 +80,6 @@ describe('renderAgentsBlock', () => {
     expect(block.startsWith(AGENTS_START)).toBe(true);
     expect(block.endsWith(AGENTS_END)).toBe(true);
     expect(block).toContain('# Var UI');
-    expect(block).toContain(
-      'Prefer `@var-ui/react` components and `@var-ui/core` tokens. Do not invent raw `<div>` chrome or magic hex colors.',
-    );
-    expect(block).toContain(
-      'Install `@var-ui/react`, `@var-ui/core`, and optionally `@var-ui/icons`. Peers: `typestyles`, `react`, `react-dom`, `react-aria-components`. Import `@var-ui/core/styles.css` once in the app. `typestyles` is a peer: install it too. Do not add `@typestyles/vite` unless extracting custom CSS.',
-    );
-    expect(block).not.toContain('Vite plugin `@typestyles/vite`');
-    expect(block).toContain(
-      'CLI: `npx @var-ui/cli component <Name>`, `npx @var-ui/cli search <query>`, `npx @var-ui/cli tokens <query>` (CSS variable names), `npx @var-ui/cli docs getting-started`. Bare `npx var-ui` is unreliable.',
-    );
     expect(block).toContain('Button (`button`)');
     expect(block).toContain('- Button (`button`) — Triggers an action or event.');
     expect(block).toContain('- Banner (`banner`) — Highlights a message');

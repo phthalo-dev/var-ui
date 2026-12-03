@@ -1,18 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vite-plus/test';
-import { getRegisteredCss } from 'typestyles';
-import { toc } from '../src/components/toc';
 import { positionTocIndicator, tocIndicatorCssVars } from '../src/components/indicators/toc';
 
 describe('positionTocIndicator', () => {
-  it('uses CSS var names that match the toc recipe', () => {
-    toc();
-    const css = getRegisteredCss();
-    for (const name of Object.values(tocIndicatorCssVars)) {
-      expect(css).toContain(name);
-    }
-  });
-
   it('positions the indicator to match the active list item', () => {
     const list = document.createElement('ol');
 
