@@ -1,33 +1,22 @@
-import { render } from '@testing-library/react';
-import { afterEach, describe, expect, test } from 'vite-plus/test';
+import { describe, expect, test } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
 import { raf } from '../test/browser';
+import { renderUI } from '../test/render';
 import { Button } from './Button';
 import { TopNav } from './TopNav';
-
-afterEach(async () => {
-  await page.viewport(1280, 800);
-});
 
 const SECTIONS = ['Home', 'Albums', 'Artists', 'Playlists', 'Mixes', 'All songs'];
 
 describe('TopNav on a narrow screen (#231)', () => {
   test('items scroll sideways instead of running under the end zone; selected is in view', async () => {
     await page.viewport(390, 800);
-    render(
-      <DesignSystemProvider>
-        <IconProvider icons={{}}>
-          <TopNav endContent={<Button>New</Button>}>
-            {SECTIONS.map((label) => (
-              <TopNav.Item key={label} label={label} href="#" selected={label === 'All songs'} />
-            ))}
-          </TopNav>
-        </IconProvider>
-      </DesignSystemProvider>,
+    renderUI(
+      <TopNav endContent={<Button>New</Button>}>
+        {SECTIONS.map((label) => (
+          <TopNav.Item key={label} label={label} href="#" selected={label === 'All songs'} />
+        ))}
+      </TopNav>,
+      { strict: false },
     );
     await raf();
     await raf();
@@ -47,16 +36,14 @@ describe('TopNav on a narrow screen (#231)', () => {
   });
 
   test('a wide bar does not scroll', async () => {
-    render(
-      <DesignSystemProvider>
-        <IconProvider icons={{}}>
-          <TopNav endContent={<Button>New</Button>}>
-            {SECTIONS.map((label) => (
-              <TopNav.Item key={label} label={label} href="#" />
-            ))}
-          </TopNav>
-        </IconProvider>
-      </DesignSystemProvider>,
+    await page.viewport(1280, 800);
+    renderUI(
+      <TopNav endContent={<Button>New</Button>}>
+        {SECTIONS.map((label) => (
+          <TopNav.Item key={label} label={label} href="#" />
+        ))}
+      </TopNav>,
+      { strict: false },
     );
     await raf();
     const start = document.querySelector<HTMLElement>('[data-var-ui-top-nav-start]')!;
@@ -64,17 +51,14 @@ describe('TopNav on a narrow screen (#231)', () => {
   });
 
   test('an open mega panel is not clipped by the scrolling start zone', async () => {
-    render(
-      <DesignSystemProvider>
-        <IconProvider icons={{}}>
-          <TopNav>
-            <TopNav.MegaMenu
-              label="Solutions"
-              items={[{ id: 's', title: 'For startups', href: '#' }]}
-            />
-          </TopNav>
-        </IconProvider>
-      </DesignSystemProvider>,
+    renderUI(
+      <TopNav>
+        <TopNav.MegaMenu
+          label="Solutions"
+          items={[{ id: 's', title: 'For startups', href: '#' }]}
+        />
+      </TopNav>,
+      { strict: false },
     );
     (document.querySelector('[aria-haspopup="true"]') as HTMLElement).click();
     await raf();
