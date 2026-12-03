@@ -4,6 +4,7 @@ exports[`@var-ui/core public exports > matches the export inventory snapshot 1`]
 {
   "runtimeExports": {
     "constant": [
+      "LAYOUT_PANEL_POPUP_ATTRIBUTE",
       "NOT_PROSE_ATTRIBUTE",
       "THEME_CLASS_PREFIX",
     ],
@@ -207,7 +208,7 @@ exports[`@var-ui/core public exports > matches the export inventory snapshot 1`]
   },
   "summary": {
     "runtimeByCategory": {
-      "constant": 2,
+      "constant": 3,
       "fonts": 4,
       "helper": 66,
       "icons": 1,
@@ -223,9 +224,9 @@ exports[`@var-ui/core public exports > matches the export inventory snapshot 1`]
       "function": 152,
       "number": 4,
       "object": 18,
-      "string": 5,
+      "string": 6,
     },
-    "runtimeExports": 179,
+    "runtimeExports": 180,
     "typeOnlyExports": 155,
   },
   "typeOnlyExports": [
