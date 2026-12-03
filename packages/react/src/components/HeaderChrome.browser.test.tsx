@@ -1,8 +1,6 @@
 import { render } from '@testing-library/react';
 import { userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { IconProvider } from '../icons';
 import { raf, settled } from '../test/browser';

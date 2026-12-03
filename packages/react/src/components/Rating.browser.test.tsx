@@ -1,22 +1,9 @@
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { useState } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
 import { settled } from '../test/browser';
 import { Rating } from './Rating';
-
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument>
-        <div dir={dir}>{children}</div>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
+import { renderUI } from '../test/render';
 
 const radios = (c: HTMLElement) => [...c.querySelectorAll<HTMLInputElement>('input[type=radio]')];
 const items = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.var-ui-rating__item')];
@@ -31,12 +18,12 @@ const fillShare = (c: HTMLElement, i: number) => {
 
 describe('Rating (real browser)', () => {
   test('Tab enters the group once on the checked star; arrows move and select', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <>
         <button type="button">before</button>
         <Rating defaultValue={2} label="Quality" />
         <button type="button">after</button>
-      </Wrap>,
+      </>,
     );
     await userEvent.tab();
     await userEvent.tab();
@@ -51,10 +38,10 @@ describe('Rating (real browser)', () => {
   });
 
   test('arrow keys follow the visual direction in RTL', async () => {
-    const { container } = render(
-      <Wrap dir="rtl">
+    const { container } = renderUI(
+      <div dir="rtl">
         <Rating defaultValue={3} />
-      </Wrap>,
+      </div>,
     );
     radios(container)[2]!.focus();
     await userEvent.keyboard('{ArrowLeft}');
@@ -64,11 +51,7 @@ describe('Rating (real browser)', () => {
   });
 
   test('shows a focus ring on the focused star only', async () => {
-    const { container } = render(
-      <Wrap>
-        <Rating defaultValue={2} />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Rating defaultValue={2} />);
     await userEvent.tab();
     const [a, b] = items(container);
     expect(getComputedStyle(b!).outlineStyle).toBe('solid');
@@ -78,13 +61,13 @@ describe('Rating (real browser)', () => {
   test('hover previews up to the hovered star, then restores', async () => {
     // Park the pointer off the stars first: a leftover/default cursor on star 1 triggers the
     // CSS hover-preview rules (`:hover ~ &` → 0%) and makes the resting fill look like 1/5.
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <>
         <button type="button" data-testid="away">
           away
         </button>
         <Rating defaultValue={4} />
-      </Wrap>,
+      </>,
     );
     const away = container.querySelector<HTMLElement>('[data-testid="away"]')!;
     await userEvent.hover(away);
@@ -106,13 +89,13 @@ describe('Rating (real browser)', () => {
   });
 
   test('hover preview follows the DOM order in RTL (stars fill from the inline start)', async () => {
-    const { container } = render(
-      <Wrap dir="rtl">
+    const { container } = renderUI(
+      <div dir="rtl">
         <button type="button" data-testid="away">
           away
         </button>
         <Rating defaultValue={0} />
-      </Wrap>,
+      </div>,
     );
     const away = container.querySelector<HTMLElement>('[data-testid="away"]')!;
     const list = items(container);
@@ -127,20 +110,16 @@ describe('Rating (real browser)', () => {
   });
 
   test('read-only fractional value clips the next star at the fraction', async () => {
-    const { container } = render(
-      <Wrap>
-        <Rating readOnly value={3.5} />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Rating readOnly value={3.5} />);
     await settled(document.body);
     expect([0, 1, 2, 3, 4].map((i) => fillShare(container, i))).toEqual([100, 100, 100, 50, 0]);
   });
 
   test('read-only fractions fill from the inline start in RTL', async () => {
-    const { container } = render(
-      <Wrap dir="rtl">
+    const { container } = renderUI(
+      <div dir="rtl">
         <Rating readOnly value={0.5} />
-      </Wrap>,
+      </div>,
     );
     await settled(document.body);
     const item = items(container)[0]!.getBoundingClientRect();
@@ -151,12 +130,10 @@ describe('Rating (real browser)', () => {
   });
 
   test('clicking a star picks it and posts the number with a form', async () => {
-    const { container } = render(
-      <Wrap>
-        <form>
-          <Rating name="quality" />
-        </form>
-      </Wrap>,
+    const { container } = renderUI(
+      <form>
+        <Rating name="quality" />
+      </form>,
     );
     const form = container.querySelector('form')!;
     expect(new FormData(form).get('quality')).toBeNull();
@@ -165,23 +142,19 @@ describe('Rating (real browser)', () => {
   });
 
   test('an unnamed rating posts nothing', async () => {
-    const { container } = render(
-      <Wrap>
-        <form>
-          <Rating defaultValue={3} />
-        </form>
-      </Wrap>,
+    const { container } = renderUI(
+      <form>
+        <Rating defaultValue={3} />
+      </form>,
     );
     expect([...new FormData(container.querySelector('form')!).keys()]).toEqual([]);
   });
 
   test('required blocks submission until a star is picked', async () => {
-    const { container } = render(
-      <Wrap>
-        <form>
-          <Rating name="q" required />
-        </form>
-      </Wrap>,
+    const { container } = renderUI(
+      <form>
+        <Rating name="q" required />
+      </form>,
     );
     const form = container.querySelector('form')!;
     expect(form.checkValidity()).toBe(false);
@@ -199,11 +172,7 @@ describe('Rating (real browser)', () => {
         </>
       );
     }
-    const { container } = render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Controlled />);
     await userEvent.click(items(container)[2]!);
     expect(container.querySelector('output')?.textContent).toBe('0');
     expect(radios(container).some((r) => r.checked)).toBe(false);
@@ -221,11 +190,7 @@ describe('Rating (real browser)', () => {
         </>
       );
     }
-    const { container } = render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Controlled />);
     radios(container)[2]!.focus();
     await userEvent.keyboard(' ');
     expect(container.querySelector('output')?.textContent).toBe('0');
@@ -233,12 +198,12 @@ describe('Rating (real browser)', () => {
   });
 
   test('disabled stars are not tabbable and ignore clicks', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <>
         <button type="button">before</button>
         <Rating disabled defaultValue={1} />
         <button type="button">after</button>
-      </Wrap>,
+      </>,
     );
     await userEvent.tab();
     await userEvent.tab();
@@ -248,12 +213,12 @@ describe('Rating (real browser)', () => {
   });
 
   test('read-only has no focusable stars', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <>
         <button type="button">before</button>
         <Rating readOnly value={2} />
         <button type="button">after</button>
-      </Wrap>,
+      </>,
     );
     await userEvent.tab();
     await userEvent.tab();

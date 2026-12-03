@@ -1,19 +1,8 @@
-import { render } from '@testing-library/react';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
 import { raf } from '../test/browser';
 import { Meter } from './Meter';
 import { ProgressCircle } from './ProgressCircle';
-
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <DesignSystemProvider applyToDocument>
-      <div dir={dir}>{children}</div>
-    </DesignSystemProvider>
-  );
-}
+import { renderUI } from '../test/render';
 
 const fillOf = () => document.querySelector<SVGCircleElement>('.var-ui-progress-circle__fill')!;
 /** First number of the computed `stroke-dasharray`, in pathLength (0..100) units. */
@@ -22,30 +11,21 @@ const dash = (el: Element) =>
 
 describe('ProgressCircle (browser)', () => {
   test('the fill dash length equals the value', async () => {
-    const { rerender } = render(
-      <Wrap>
-        <ProgressCircle label="Upload" value={25} />
-      </Wrap>,
-    );
+    const { rerender } = renderUI(<ProgressCircle label="Upload" value={25} />, { strict: false });
     await raf();
     expect(dash(fillOf())).toBeCloseTo(25, 0);
-    rerender(
-      <Wrap>
-        <ProgressCircle label="Upload" value={3} min={0} max={4} />
-      </Wrap>,
-    );
+    rerender(<ProgressCircle label="Upload" value={3} min={0} max={4} />);
     await raf();
     await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
     expect(dash(fillOf())).toBeCloseTo(75, 0);
   });
 
   test('draws a ring sized by the size axis, with children centered', async () => {
-    render(
-      <Wrap>
-        <ProgressCircle label="Upload" value={50} size="lg">
-          50%
-        </ProgressCircle>
-      </Wrap>,
+    renderUI(
+      <ProgressCircle label="Upload" value={50} size="lg">
+        50%
+      </ProgressCircle>,
+      { strict: false },
     );
     await raf();
     const root = document.querySelector<HTMLElement>('[role=progressbar]')!;
@@ -59,11 +39,7 @@ describe('ProgressCircle (browser)', () => {
   });
 
   test('indeterminate spins a quarter arc', async () => {
-    render(
-      <Wrap>
-        <ProgressCircle label="Loading" />
-      </Wrap>,
-    );
+    renderUI(<ProgressCircle label="Loading" />, { strict: false });
     await raf();
     const fill = fillOf();
     expect(dash(fill)).toBeCloseTo(25, 0);
@@ -72,20 +48,17 @@ describe('ProgressCircle (browser)', () => {
   });
 
   test('RTL mirrors the sweep', async () => {
-    render(
-      <Wrap dir="rtl">
+    renderUI(
+      <div dir="rtl">
         <ProgressCircle label="Upload" value={50} />
-      </Wrap>,
+      </div>,
+      { strict: false },
     );
     await raf();
     const ring = document.querySelector<SVGElement>('.var-ui-progress-circle__ring')!;
     // rotate(-90deg) gives c = 1; the RTL scaleX(-1) flips it to -1 (the sweep runs the other way).
     expect(new DOMMatrix(getComputedStyle(ring).transform).c).toBeCloseTo(-1, 5);
-    const ltr = render(
-      <Wrap>
-        <ProgressCircle label="Upload" value={50} />
-      </Wrap>,
-    );
+    const ltr = renderUI(<ProgressCircle label="Upload" value={50} />, { strict: false });
     await raf();
     const ringLtr = ltr.container.querySelector<SVGElement>('.var-ui-progress-circle__ring')!;
     expect(new DOMMatrix(getComputedStyle(ringLtr).transform).c).toBeCloseTo(1, 5);
@@ -94,11 +67,12 @@ describe('ProgressCircle (browser)', () => {
 
 describe('Meter (browser)', () => {
   test('the fill width follows the value and the tone paints the fill', async () => {
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <Meter label="Disk" value={30} />
         <Meter label="Disk full" value={90} high={75} optimum={10} />
-      </Wrap>,
+      </>,
+      { strict: false },
     );
     await raf();
     const [a, b] = [...document.querySelectorAll<HTMLElement>('[role~=meter]')];

@@ -2,8 +2,6 @@ import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { raf } from '../test/browser';
 import { Checkbox } from './Checkbox';

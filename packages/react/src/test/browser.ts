@@ -1,5 +1,5 @@
 import { expect, vi } from 'vite-plus/test';
-import { userEvent } from 'vite-plus/test/browser';
+import { cdp, userEvent } from 'vite-plus/test/browser';
 
 /** Shared helpers for `*.browser.test.ts(x)` files (real Chromium). */
 
@@ -104,6 +104,74 @@ export function freezeAt(el: Element, fraction: number): number {
 export async function finishAll(el: Element): Promise<void> {
   for (const animation of el.getAnimations({ subtree: true })) animation.finish();
   await raf();
+}
+
+/**
+ * Resolves once the closing popups in `els` have finished their exit transition (skipped to the
+ * end) and the resulting unmount has landed.
+ */
+export async function closed(...els: Array<Element | null | undefined>): Promise<void> {
+  await raf();
+  for (const el of els) if (el) await finishAll(el);
+  await raf();
+}
+
+/** A CSS colour as sRGBA bytes, resolved by the browser (canvas handles `oklch()` / `color-mix()`). */
+export function srgba(color: string): number[] {
+  const ctx = document.createElement('canvas').getContext('2d')!;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 1, 1);
+  return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+}
+
+function luminance(color: string): number {
+  const [r, g, b] = srgba(color)
+    .slice(0, 3)
+    .map((v) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** WCAG contrast ratio of two CSS colours (1 to 21). */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+// The Playwright provider's CDP session; typed loosely because the augmentation is not in this tsconfig.
+const cdpSend = (method: string, params: Record<string, unknown>) =>
+  (cdp() as unknown as { send: (m: string, p: Record<string, unknown>) => Promise<unknown> }).send(
+    method,
+    params,
+  );
+
+let mediaEmulated = false;
+
+/**
+ * Emulate user preference media features for the rest of the test (CSS media queries and
+ * `matchMedia` both see them). `setup.browser.ts` resets them after every test.
+ */
+export async function emulateMedia(media: {
+  reducedMotion?: 'reduce' | 'no-preference';
+  forcedColors?: 'active' | 'none';
+  colorScheme?: 'light' | 'dark';
+}): Promise<void> {
+  const features = [
+    { name: 'prefers-reduced-motion', value: media.reducedMotion },
+    { name: 'forced-colors', value: media.forcedColors },
+    { name: 'prefers-color-scheme', value: media.colorScheme },
+  ].filter((feature) => feature.value !== undefined);
+  mediaEmulated = true;
+  await cdpSend('Emulation.setEmulatedMedia', { features });
+}
+
+/** Undo {@link emulateMedia}. */
+export async function resetMedia(): Promise<void> {
+  if (!mediaEmulated) return;
+  mediaEmulated = false;
+  await cdpSend('Emulation.setEmulatedMedia', { features: [] });
 }
 
 let held: HTMLStyleElement | null = null;

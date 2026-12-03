@@ -1,17 +1,11 @@
 import { render } from '@testing-library/react';
 import { page } from 'vite-plus/test/browser';
-import { afterEach, describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
+import { describe, expect, test } from 'vite-plus/test';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { Grid } from './Grid';
 
 /** Number of column tracks the browser actually laid out. */
 const tracks = (el: Element) => getComputedStyle(el).gridTemplateColumns.split(' ').length;
-
-afterEach(async () => {
-  await page.viewport(1280, 800);
-});
 
 describe('Grid responsive columns (#196)', () => {
   function Cells({ columns }: { columns: React.ComponentProps<typeof Grid>['columns'] }) {

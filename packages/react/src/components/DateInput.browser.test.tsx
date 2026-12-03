@@ -1,17 +1,13 @@
 import { CalendarDate, CalendarDateTime } from '@internationalized/date';
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { useState } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
-import { animating, finishAll, holdMotion, raf, settled } from '../test/browser';
+import { animating, finishAll, holdMotion, raf, settled, closed } from '../test/browser';
 import { DateInput } from './DateInput';
 import { DateRangeInput } from './DateRangeInput';
 import { DateTimeInput } from './DateTimeInput';
 import { Dialog } from './Dialog';
+import { renderUI } from '../test/render';
 
 // The range calendar is ~370-380px wide and the vitest viewport 414px minus a 15px classic-scrollbar
 // gutter on Linux, so pin the field near the edge: the popup then fits beside it (a popup wider than
@@ -22,18 +18,6 @@ beforeAll(() => {
     .pin { position: fixed; left: 8px; width: 300px; }`;
   document.head.append(style);
 });
-
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument>
-        <IconProvider icons={{}}>
-          <div dir={dir}>{children}</div>
-        </IconProvider>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
 
 type Kind = 'date' | 'range' | 'datetime';
 
@@ -103,20 +87,10 @@ const day = (n: number) =>
     .find((c) => c.textContent === String(n))!;
 const field = () => document.querySelector<HTMLElement>('[role="group"]')!;
 
-async function closed() {
-  await raf();
-  await finishAll(popup());
-  await raf();
-}
-
 describe.each<Kind>(['date', 'datetime', 'range'])('%s picker on a native popover', (kind) => {
   test('opens by click in the top layer, in place, with a calendar dialog; reports open', async () => {
     const onOpenChange = vi.fn();
-    const { container } = render(
-      <Wrap>
-        <Picker kind={kind} onOpenChange={onOpenChange} />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Picker kind={kind} onOpenChange={onOpenChange} />);
     expect(grid()).toBeNull();
     await userEvent.click(trigger());
     await raf();
@@ -131,17 +105,13 @@ describe.each<Kind>(['date', 'datetime', 'range'])('%s picker on a native popove
   });
 
   test('opens by keyboard (Enter on the trigger) and Escape closes, returning focus', async () => {
-    render(
-      <Wrap>
-        <Picker kind={kind} />
-      </Wrap>,
-    );
+    renderUI(<Picker kind={kind} />);
     trigger().focus();
     await userEvent.keyboard('{Enter}');
     await raf();
     expect(isOpen()).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(grid()).toBeNull();
     expect(document.activeElement).toBe(trigger());
@@ -149,41 +119,33 @@ describe.each<Kind>(['date', 'datetime', 'range'])('%s picker on a native popove
 
   test('an outside click closes it and lands on the target', async () => {
     const onClick = vi.fn();
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <button type="button" data-testid="outside" onClick={onClick}>
           outside
         </button>
         <Picker kind={kind} />
-      </Wrap>,
+      </>,
     );
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(document.querySelector('[data-testid="outside"]')!);
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('clicking the calendar button again closes it', async () => {
-    render(
-      <Wrap>
-        <Picker kind={kind} />
-      </Wrap>,
-    );
+    renderUI(<Picker kind={kind} />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 
   test('clicking a date segment (inside the anchor) does not count as an outside press', async () => {
-    render(
-      <Wrap>
-        <Picker kind={kind} />
-      </Wrap>,
-    );
+    renderUI(<Picker kind={kind} />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(document.querySelector('[role="spinbutton"]')!);
@@ -194,12 +156,10 @@ describe.each<Kind>(['date', 'datetime', 'range'])('%s picker on a native popove
   });
 
   test('anchored below the field; flips above near the viewport bottom', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: 40 }}>
-          <Picker kind={kind} />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: 40 }}>
+        <Picker kind={kind} />
+      </div>,
     );
     await userEvent.click(trigger());
     await settled(popup());
@@ -212,12 +172,10 @@ describe.each<Kind>(['date', 'datetime', 'range'])('%s picker on a native popove
   });
 
   test('flips above', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: window.innerHeight - 70 }}>
-          <Picker kind={kind} />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: window.innerHeight - 70 }}>
+        <Picker kind={kind} />
+      </div>,
     );
     await userEvent.click(trigger());
     await settled(popup());
@@ -227,12 +185,12 @@ describe.each<Kind>(['date', 'datetime', 'range'])('%s picker on a native popove
   });
 
   test('RTL: aligns to the right (start) edge of the field', async () => {
-    render(
-      <Wrap dir="rtl">
+    renderUI(
+      <div dir="rtl">
         <div className="pin" style={{ top: 40, left: 'auto', right: 8 }}>
           <Picker kind={kind} />
         </div>
-      </Wrap>,
+      </div>,
     );
     await userEvent.click(trigger());
     await settled(popup());
@@ -243,11 +201,7 @@ describe.each<Kind>(['date', 'datetime', 'range'])('%s picker on a native popove
 
   test('exit keeps the calendar mounted until the animation ends', async () => {
     holdMotion();
-    render(
-      <Wrap>
-        <Picker kind={kind} />
-      </Wrap>,
-    );
+    renderUI(<Picker kind={kind} />);
     await userEvent.click(trigger());
     await animating(popup());
     await finishAll(popup());
@@ -264,15 +218,11 @@ describe.each<Kind>(['date', 'datetime', 'range'])('%s picker on a native popove
 describe('selecting a date', () => {
   test('DateInput: clicking a day reports it and closes the popup', async () => {
     const onValueChange = vi.fn();
-    render(
-      <Wrap>
-        <Picker kind="date" onValueChange={onValueChange} />
-      </Wrap>,
-    );
+    renderUI(<Picker kind="date" onValueChange={onValueChange} />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(day(20));
-    await closed();
+    await closed(popup());
     expect(onValueChange).toHaveBeenCalled();
     expect(String(onValueChange.mock.lastCall![0])).toBe('2026-07-20');
     expect(isOpen()).toBe(false);
@@ -280,16 +230,12 @@ describe('selecting a date', () => {
 
   test('DateRangeInput: picking start and end reports the range', async () => {
     const onValueChange = vi.fn();
-    render(
-      <Wrap>
-        <Picker kind="range" onValueChange={onValueChange} />
-      </Wrap>,
-    );
+    renderUI(<Picker kind="range" onValueChange={onValueChange} />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(day(5));
     await userEvent.click(day(8));
-    await closed();
+    await closed(popup());
     const last = onValueChange.mock.lastCall![0] as { start: CalendarDate; end: CalendarDate };
     expect(String(last.start)).toBe('2026-07-05');
     expect(String(last.end)).toBe('2026-07-08');
@@ -300,34 +246,32 @@ describe('selecting a date', () => {
 describe('date pickers inside a modal Dialog (no shim)', () => {
   const dialog = () => document.querySelector<HTMLDialogElement>('dialog')!;
   const inDialog = (
-    <Wrap>
-      <Dialog.Root defaultOpen>
-        <Dialog.Popup>
-          <Dialog.Title>Pick</Dialog.Title>
-          <Picker kind="date" />
-        </Dialog.Popup>
-      </Dialog.Root>
-    </Wrap>
+    <Dialog.Root defaultOpen>
+      <Dialog.Popup>
+        <Dialog.Title>Pick</Dialog.Title>
+        <Picker kind="date" />
+      </Dialog.Popup>
+    </Dialog.Root>
   );
 
   test('the calendar opens inside the dialog and a trusted click selects a day', async () => {
-    render(inDialog);
+    renderUI(inDialog);
     await settled(dialog());
     await userEvent.click(trigger());
     await raf();
     expect(dialog().contains(popup())).toBe(true);
     await userEvent.click(day(21));
-    await closed();
+    await closed(popup());
     expect(dialog().matches(':modal')).toBe(true);
   });
 
   test('Escape closes the calendar first; the dialog stays open', async () => {
-    render(inDialog);
+    renderUI(inDialog);
     await settled(dialog());
     await userEvent.click(trigger());
     await raf();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(dialog().matches(':modal')).toBe(true);
   });

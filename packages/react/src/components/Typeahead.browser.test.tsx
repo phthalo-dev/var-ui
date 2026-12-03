@@ -1,13 +1,8 @@
-import { render } from '@testing-library/react';
-import { StrictMode } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
-import { finishAll, raf, settled } from '../test/browser';
+import { raf, settled, closed } from '../test/browser';
 import { Typeahead } from './Typeahead';
+import { renderUI } from '../test/render';
 
 beforeAll(() => {
   const style = document.createElement('style');
@@ -23,18 +18,6 @@ const OPTIONS = [
   { value: 'cherry', label: 'Cherry' },
 ];
 
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument>
-        <IconProvider icons={{}}>
-          <div dir={dir}>{children}</div>
-        </IconProvider>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
-
 const input = () => document.querySelector<HTMLInputElement>('input[role="combobox"]')!;
 const popup = () => document.querySelector<HTMLElement>('[popover]')!;
 const option = (label: string) =>
@@ -43,21 +26,11 @@ const option = (label: string) =>
   )!;
 const isOpen = () => popup().matches(':popover-open');
 
-async function closed() {
-  await raf();
-  await finishAll(popup());
-  await raf();
-}
-
 describe('Typeahead on a native popover', () => {
-  const typeahead = () => (
-    <Wrap>
-      <Typeahead label="Fruit" options={OPTIONS} />
-    </Wrap>
-  );
+  const typeahead = () => <Typeahead label="Fruit" options={OPTIONS} />;
 
   test('filters as you type, selects with a click, and the clear button resets', async () => {
-    render(typeahead());
+    renderUI(typeahead());
     await userEvent.click(input());
     await userEvent.keyboard('ap');
     await raf();
@@ -67,7 +40,7 @@ describe('Typeahead on a native popover', () => {
     ]);
     expect(document.activeElement).toBe(input());
     await userEvent.click(option('Apple'));
-    await closed();
+    await closed(popup());
     expect(input().value).toBe('Apple');
     await userEvent.click(document.querySelector('button[aria-label="Clear"]')!);
     await raf();
@@ -75,13 +48,13 @@ describe('Typeahead on a native popover', () => {
   });
 
   test('Escape closes while typing; the input keeps focus', async () => {
-    render(typeahead());
+    renderUI(typeahead());
     await userEvent.click(input());
     await userEvent.keyboard('ch');
     await raf();
     expect(isOpen()).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(document.activeElement).toBe(input());
   });
@@ -89,12 +62,10 @@ describe('Typeahead on a native popover', () => {
 
 describe('Typeahead extra', () => {
   test('flips above near the bottom of the viewport and matches the field width', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: window.innerHeight - 70 }}>
-          <Typeahead label="Fruit" options={OPTIONS} />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: window.innerHeight - 70 }}>
+        <Typeahead label="Fruit" options={OPTIONS} />
+      </div>,
     );
     await userEvent.click(input());
     await userEvent.keyboard('a');
@@ -107,18 +78,16 @@ describe('Typeahead extra', () => {
   });
 
   test('inside a <form> the value submits', async () => {
-    const { container } = render(
-      <Wrap>
-        <form>
-          <Typeahead label="Fruit" name="fruit" options={OPTIONS} />
-        </form>
-      </Wrap>,
+    const { container } = renderUI(
+      <form>
+        <Typeahead label="Fruit" name="fruit" options={OPTIONS} />
+      </form>,
     );
     await userEvent.click(input());
     await userEvent.keyboard('ban');
     await raf();
     await userEvent.click(option('Banana'));
-    await closed();
+    await closed(popup());
     expect(new FormData(container.querySelector('form')!).get('fruit')).toBe('banana');
   });
 });

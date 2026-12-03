@@ -70,6 +70,23 @@ export default defineConfig({
         plugins: ['typescript', 'vitest'],
       },
       {
+        // Browser tests query by role, label or text (AGENTS.md, "Writing a browser test").
+        // Warnings until the existing files move to that pattern (#368), then errors.
+        files: ['packages/react/src/**/*.browser.test.tsx'],
+        jsPlugins: [{ name: 'browser-tests', specifier: './scripts/oxlint-browser-tests.mjs' }],
+        rules: {
+          'no-restricted-properties': [
+            'warn',
+            ...['querySelector', 'querySelectorAll'].map((property) => ({
+              object: 'document',
+              property,
+              message: 'Query by role, label or text with page.getBy* instead.',
+            })),
+          ],
+          'browser-tests/no-test-id': 'warn',
+        },
+      },
+      {
         files: ['packages/core/**'],
         jsPlugins: [{ name: 'typestyles', specifier: '@typestyles/eslint-plugin' }],
         rules: {

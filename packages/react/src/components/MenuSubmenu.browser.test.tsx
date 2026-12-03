@@ -1,15 +1,10 @@
-import { render } from '@testing-library/react';
-import { StrictMode } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
-import { finishAll, raf } from '../test/browser';
+import { finishAll, raf, closed } from '../test/browser';
 import { Dialog } from './Dialog';
 import { Menu } from './Menu';
 import { Menubar } from './Menubar';
+import { renderUI } from '../test/render';
 
 beforeAll(() => {
   const style = document.createElement('style');
@@ -20,18 +15,6 @@ beforeAll(() => {
   document.head.append(style);
 });
 
-function Wrap({ children, direction }: { children: React.ReactNode; direction?: 'rtl' | 'ltr' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument direction={direction}>
-        <IconProvider icons={{}}>
-          <div className={direction === 'rtl' ? 'pin-rtl' : 'pin'}>{children}</div>
-        </IconProvider>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
-
 const trigger = () => document.querySelector<HTMLElement>('button[aria-haspopup]')!;
 const popovers = () => [...document.querySelectorAll<HTMLElement>('[popover]')];
 const openPopovers = () => popovers().filter((p) => p.matches(':popover-open'));
@@ -39,12 +22,6 @@ const item = (label: string) =>
   [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
     (o) => o.textContent === label,
   )!;
-const settleClosed = async () => {
-  await raf();
-  for (const p of popovers()) await finishAll(p);
-  await raf();
-};
-
 type Props = {
   onAction?: (id: string) => void;
   direction?: 'rtl' | 'ltr';
@@ -52,7 +29,7 @@ type Props = {
 
 function Fixture({ onAction = () => {}, direction }: Props) {
   return (
-    <Wrap direction={direction}>
+    <div className={direction === 'rtl' ? 'pin-rtl' : 'pin'}>
       <Menu.Root>
         <Menu.Trigger>
           <button type="button">File</button>
@@ -85,7 +62,7 @@ function Fixture({ onAction = () => {}, direction }: Props) {
           </Menu.Item>
         </Menu.Popup>
       </Menu.Root>
-    </Wrap>
+    </div>
   );
 }
 
@@ -97,7 +74,7 @@ async function openMenuWithKeyboard() {
 
 describe('Menu.Submenu', () => {
   test('the trigger item announces the submenu and the child menu is named by it', async () => {
-    render(<Fixture />);
+    renderUI(<Fixture />);
     await openMenuWithKeyboard();
     const exportItem = item('Export');
     expect(exportItem.getAttribute('aria-haspopup')).toBeTruthy();
@@ -113,7 +90,7 @@ describe('Menu.Submenu', () => {
   });
 
   test('ArrowRight opens, first item focused, arrows move, ArrowLeft closes and returns focus', async () => {
-    render(<Fixture />);
+    renderUI(<Fixture />);
     await openMenuWithKeyboard();
     await userEvent.keyboard('{ArrowDown}');
     expect(document.activeElement).toBe(item('Export'));
@@ -127,38 +104,38 @@ describe('Menu.Submenu', () => {
     await userEvent.keyboard('{ArrowUp}');
     expect(document.activeElement).toBe(item('PDF'));
     await userEvent.keyboard('{ArrowLeft}');
-    await settleClosed();
+    await closed(...popovers());
     expect(openPopovers()).toHaveLength(1);
     expect(document.activeElement).toBe(item('Export'));
   });
 
   test('Enter and Space on the trigger item open it', async () => {
-    render(<Fixture />);
+    renderUI(<Fixture />);
     await openMenuWithKeyboard();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     await raf();
     expect(openPopovers()).toHaveLength(2);
     expect(document.activeElement).toBe(item('PDF'));
     await userEvent.keyboard('{ArrowLeft}');
-    await settleClosed();
+    await closed(...popovers());
     await userEvent.keyboard(' ');
     await raf();
     expect(openPopovers()).toHaveLength(2);
   });
 
   test('Escape closes only the submenu and focuses the parent item', async () => {
-    render(<Fixture />);
+    renderUI(<Fixture />);
     await openMenuWithKeyboard();
     await userEvent.keyboard('{ArrowDown}{ArrowRight}');
     await raf();
     await userEvent.keyboard('{Escape}');
-    await settleClosed();
+    await closed(...popovers());
     expect(openPopovers()).toHaveLength(1);
     expect(document.activeElement).toBe(item('Export'));
   });
 
   test('hover opens after a short delay, and moving to a sibling item closes it', async () => {
-    render(<Fixture />);
+    renderUI(<Fixture />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.hover(item('Export'));
@@ -172,7 +149,7 @@ describe('Menu.Submenu', () => {
   });
 
   test('a disabled submenu does not open', async () => {
-    render(<Fixture />);
+    renderUI(<Fixture />);
     await openMenuWithKeyboard();
     const locked = item('Locked');
     expect(locked.getAttribute('aria-disabled')).toBe('true');
@@ -182,7 +159,7 @@ describe('Menu.Submenu', () => {
   });
 
   test('the submenu sits beside the item with its first item level with it', async () => {
-    render(<Fixture />);
+    renderUI(<Fixture />);
     await openMenuWithKeyboard();
     await userEvent.keyboard('{ArrowDown}{ArrowRight}');
     await raf();
@@ -200,7 +177,7 @@ describe('Menu.Submenu', () => {
 
   test('two levels: the nested item acts once and the whole chain closes', async () => {
     const onAction = vi.fn();
-    render(<Fixture onAction={onAction} />);
+    renderUI(<Fixture onAction={onAction} />);
     await openMenuWithKeyboard();
     await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowDown}{ArrowRight}');
     await raf();
@@ -209,14 +186,14 @@ describe('Menu.Submenu', () => {
     await userEvent.keyboard('{Enter}');
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction).toHaveBeenCalledWith('png');
-    await settleClosed();
+    await closed(...popovers());
     expect(openPopovers()).toHaveLength(0);
     expect(document.activeElement).toBe(trigger());
   });
 
   test('clicking a submenu item acts once and closes every menu', async () => {
     const onAction = vi.fn();
-    render(<Fixture onAction={onAction} />);
+    renderUI(<Fixture onAction={onAction} />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.hover(item('Export'));
@@ -224,26 +201,26 @@ describe('Menu.Submenu', () => {
     await userEvent.click(item('PDF'));
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction).toHaveBeenCalledWith('pdf');
-    await settleClosed();
+    await closed(...popovers());
     expect(openPopovers()).toHaveLength(0);
   });
 
   test('Escape at level two then level one closes step by step', async () => {
-    render(<Fixture />);
+    renderUI(<Fixture />);
     await openMenuWithKeyboard();
     await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowDown}{ArrowRight}');
     await raf();
     await userEvent.keyboard('{Escape}');
-    await settleClosed();
+    await closed(...popovers());
     expect(openPopovers()).toHaveLength(2);
     expect(document.activeElement).toBe(item('Image'));
     await userEvent.keyboard('{Escape}');
-    await settleClosed();
+    await closed(...popovers());
     expect(openPopovers()).toHaveLength(1);
   });
 
   test('RTL: the submenu opens to the inline end (left) with ArrowLeft, ArrowRight closes it', async () => {
-    render(<Fixture direction="rtl" />);
+    renderUI(<Fixture direction="rtl" />, { direction: 'rtl' });
     await openMenuWithKeyboard();
     await userEvent.keyboard('{ArrowDown}{ArrowLeft}');
     await raf();
@@ -260,15 +237,15 @@ describe('Menu.Submenu', () => {
     const chevron = item('Export').querySelector<HTMLElement>('[class*="submenuChevron"]');
     expect(getComputedStyle(chevron!).transform).not.toBe('none');
     await userEvent.keyboard('{ArrowRight}');
-    await settleClosed();
+    await closed(...popovers());
     expect(openPopovers()).toHaveLength(1);
     expect(document.activeElement).toBe(item('Export'));
   });
 
   test('works inside a modal Dialog with trusted clicks', async () => {
     const onAction = vi.fn();
-    render(
-      <Wrap>
+    renderUI(
+      <div className="pin">
         <Dialog.Root defaultOpen>
           <Dialog.Popup>
             <Dialog.Title>Pick</Dialog.Title>
@@ -286,7 +263,7 @@ describe('Menu.Submenu', () => {
             </Menu.Root>
           </Dialog.Popup>
         </Dialog.Root>
-      </Wrap>,
+      </div>,
     );
     await raf();
     await userEvent.click(trigger());
@@ -300,8 +277,8 @@ describe('Menu.Submenu', () => {
 
   test('presets: an item with `items` renders a submenu', async () => {
     const onAction = vi.fn();
-    render(
-      <Wrap>
+    renderUI(
+      <div className="pin">
         <Menu.FromSections
           trigger={<button type="button">Actions</button>}
           sections={[
@@ -317,7 +294,7 @@ describe('Menu.Submenu', () => {
             },
           ]}
         />
-      </Wrap>,
+      </div>,
     );
     await userEvent.click(trigger());
     await raf();
@@ -331,7 +308,7 @@ describe('Menu.Submenu', () => {
 describe('Menu.Submenu inside Menubar', () => {
   function Bar({ onAction = () => {}, direction }: Props) {
     return (
-      <Wrap direction={direction}>
+      <div className={direction === 'rtl' ? 'pin-rtl' : 'pin'}>
         <Menubar aria-label="Application">
           <Menubar.Menu label="File">
             <Menu.Item id="new">New</Menu.Item>
@@ -348,7 +325,7 @@ describe('Menu.Submenu inside Menubar', () => {
             <Menu.Item id="undo">Undo</Menu.Item>
           </Menubar.Menu>
         </Menubar>
-      </Wrap>
+      </div>
     );
   }
   const barTrigger = (label: string) =>
@@ -366,20 +343,20 @@ describe('Menu.Submenu inside Menubar', () => {
   }
 
   test('Right on a submenu trigger opens it; Left inside closes the submenu first', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     await openExport();
     await userEvent.keyboard('{ArrowLeft}');
-    await settleClosed();
+    await closed(...popovers());
     expect(openPopovers()).toHaveLength(1);
     expect(document.activeElement).toBe(item('Export'));
     expect(barTrigger('File').getAttribute('aria-expanded')).toBe('true');
   });
 
   test('Right on a plain item inside the submenu moves to the next top-level menu', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     await openExport();
     await userEvent.keyboard('{ArrowRight}');
-    await settleClosed();
+    await closed(...popovers());
     expect(barTrigger('Edit').getAttribute('aria-expanded')).toBe('true');
     expect(barTrigger('File').getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(item('Undo'));
@@ -387,20 +364,20 @@ describe('Menu.Submenu inside Menubar', () => {
 
   test('an item in the submenu acts once and closes the menu, focus on the top-level item', async () => {
     const onAction = vi.fn();
-    render(<Bar onAction={onAction} />);
+    renderUI(<Bar onAction={onAction} />);
     await openExport();
     await userEvent.keyboard('{Enter}');
     expect(onAction).toHaveBeenCalledTimes(1);
-    await settleClosed();
+    await closed(...popovers());
     expect(openPopovers()).toHaveLength(0);
     expect(document.activeElement).toBe(barTrigger('File'));
   });
 
   test('RTL: Left opens the submenu, Right closes it', async () => {
-    render(<Bar direction="rtl" />);
+    renderUI(<Bar direction="rtl" />, { direction: 'rtl' });
     await openExport('rtl');
     await userEvent.keyboard('{ArrowRight}');
-    await settleClosed();
+    await closed(...popovers());
     expect(openPopovers()).toHaveLength(1);
     expect(document.activeElement).toBe(item('Export'));
   });

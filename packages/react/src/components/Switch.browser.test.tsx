@@ -1,33 +1,9 @@
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { Surface } from './Surface';
 import { Switch } from './Switch';
-
-/** A CSS colour as sRGBA bytes, resolved by the browser (canvas handles `oklch()` / `color-mix()`). */
-function srgba(color: string): number[] {
-  const ctx = document.createElement('canvas').getContext('2d')!;
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 1, 1);
-  return Array.from(ctx.getImageData(0, 0, 1, 1).data);
-}
-
-function luminance(color: string): number {
-  const [r, g, b] = srgba(color)
-    .slice(0, 3)
-    .map((v) => {
-      const c = v / 255;
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-
-function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
+import { contrast, srgba } from '../test/browser';
 
 /** The nearest opaque ancestor background. */
 function backdrop(el: Element): string {

@@ -1,19 +1,9 @@
-import { render } from '@testing-library/react';
 import { useState } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
+import { describe, expect, test, vi } from 'vite-plus/test';
 import { raf } from '../test/browser';
 import { SideNav } from './SideNav';
-
-const Wrap = ({ children }: { children: React.ReactNode }) => (
-  <DesignSystemProvider>
-    <IconProvider icons={{}}>{children}</IconProvider>
-  </DesignSystemProvider>
-);
+import { renderUI } from '../test/render';
 const details = (title: string) =>
   [...document.querySelectorAll('details')].find((d) =>
     d.querySelector('summary')?.textContent?.includes(title),
@@ -23,8 +13,6 @@ const toggled = async () => {
   await raf();
   await raf();
 };
-
-afterEach(() => localStorage.clear());
 
 describe('SideNav.Section open state (#200)', () => {
   test('controlled: onOpenChange reports the toggle, and the prop decides', async () => {
@@ -47,21 +35,13 @@ describe('SideNav.Section open state (#200)', () => {
         </SideNav>
       );
     }
-    const { rerender } = render(
-      <Wrap>
-        <Controlled accept />
-      </Wrap>,
-    );
+    const { rerender } = renderUI(<Controlled accept />, { strict: false });
     await userEvent.click(summary('Guides'));
     await toggled();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
     expect(details('Guides').open).toBe(false);
 
-    rerender(
-      <Wrap>
-        <Controlled accept={false} />
-      </Wrap>,
-    );
+    rerender(<Controlled accept={false} />);
     await userEvent.click(summary('Guides'));
     await toggled();
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
@@ -71,25 +51,23 @@ describe('SideNav.Section open state (#200)', () => {
 
   test('persistKey remembers sections across mounts; the current page section stays open', async () => {
     const nav = () => (
-      <Wrap>
-        <SideNav persistKey="test-nav">
-          <SideNav.Section title="Guides" collapsible>
-            <SideNav.Item label="Intro" href="#intro" />
-          </SideNav.Section>
-          <SideNav.Section title="API" collapsible>
-            <SideNav.Item label="Button" href="#button" selected />
-          </SideNav.Section>
-        </SideNav>
-      </Wrap>
+      <SideNav persistKey="test-nav">
+        <SideNav.Section title="Guides" collapsible>
+          <SideNav.Item label="Intro" href="#intro" />
+        </SideNav.Section>
+        <SideNav.Section title="API" collapsible>
+          <SideNav.Item label="Button" href="#button" selected />
+        </SideNav.Section>
+      </SideNav>
     );
-    const first = render(nav());
+    const first = renderUI(nav(), { strict: false });
     await userEvent.click(summary('Guides'));
     await userEvent.click(summary('API'));
     await toggled();
     expect(JSON.parse(localStorage.getItem('test-nav')!)).toEqual({ Guides: false, API: false });
     first.unmount();
 
-    render(nav());
+    renderUI(nav(), { strict: false });
     await toggled();
     expect(details('Guides').open).toBe(false);
     // Holds `aria-current="page"`: opened whatever was stored.

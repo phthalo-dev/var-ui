@@ -1,14 +1,10 @@
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { useState } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
-import { animating, finishAll, holdMotion, raf, settled } from '../test/browser';
+import { animating, finishAll, holdMotion, raf, settled, closed } from '../test/browser';
 import { Dialog } from './Dialog';
 import { Tokenizer } from './Tokenizer';
+import { renderUI } from '../test/render';
 
 beforeAll(() => {
   const style = document.createElement('style');
@@ -23,18 +19,6 @@ const OPTIONS = [
   { value: 'plum', label: 'Plum' },
   { value: 'pear', label: 'Pear' },
 ];
-
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument>
-        <IconProvider icons={{}}>
-          <div dir={dir}>{children}</div>
-        </IconProvider>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
 
 function Controlled({
   onValueChange,
@@ -69,12 +53,6 @@ const option = (label: string) =>
   )!;
 const isOpen = () => popup().matches(':popover-open');
 
-async function closed() {
-  await raf();
-  await finishAll(popup());
-  await raf();
-}
-
 async function openByTyping(text = 'p') {
   await userEvent.click(input());
   await userEvent.keyboard(text);
@@ -83,11 +61,7 @@ async function openByTyping(text = 'p') {
 
 describe('Tokenizer on a native popover', () => {
   test('typing opens the list in place; the input keeps focus', async () => {
-    const { container } = render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Controlled />);
     expect(listbox()).toBeNull();
     await openByTyping('ap');
     expect(isOpen()).toBe(true);
@@ -102,14 +76,10 @@ describe('Tokenizer on a native popover', () => {
 
   test('clicking an option adds a token, closes the list and keeps focus in the input', async () => {
     const onValueChange = vi.fn();
-    render(
-      <Wrap>
-        <Controlled onValueChange={onValueChange} />
-      </Wrap>,
-    );
+    renderUI(<Controlled onValueChange={onValueChange} />);
     await openByTyping('pl');
     await userEvent.click(option('Plum'));
-    await closed();
+    await closed(popup());
     expect(onValueChange).toHaveBeenCalledWith(['plum']);
     expect(isOpen()).toBe(false);
     expect(document.activeElement).toBe(input());
@@ -117,58 +87,48 @@ describe('Tokenizer on a native popover', () => {
 
   test('arrows + Enter add a token while the input keeps focus (aria-activedescendant)', async () => {
     const onValueChange = vi.fn();
-    render(
-      <Wrap>
-        <Controlled onValueChange={onValueChange} />
-      </Wrap>,
-    );
+    renderUI(<Controlled onValueChange={onValueChange} />);
     await openByTyping('ap');
     await userEvent.keyboard('{ArrowDown}');
     await raf();
     expect(document.activeElement).toBe(input());
     expect(input().getAttribute('aria-activedescendant')).toBeTruthy();
     await userEvent.keyboard('{Enter}');
-    await closed();
+    await closed(popup());
     expect(onValueChange).toHaveBeenCalledWith(['apple']);
   });
 
   test('Escape closes the list; focus stays in the input', async () => {
-    render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
+    renderUI(<Controlled />);
     await openByTyping();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(document.activeElement).toBe(input());
   });
 
   test('an outside click closes it and lands on the target', async () => {
     const onClick = vi.fn();
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <button type="button" data-testid="outside" onClick={onClick}>
           outside
         </button>
         <Controlled />
-      </Wrap>,
+      </>,
     );
     await openByTyping();
     await userEvent.click(document.querySelector('[data-testid="outside"]')!);
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('the list is at least as wide as the input and sits below it', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: 40 }}>
-          <Controlled />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: 40 }}>
+        <Controlled />
+      </div>,
     );
     await openByTyping();
     await settled(popup());
@@ -179,12 +139,10 @@ describe('Tokenizer on a native popover', () => {
   });
 
   test('flips above near the bottom of the viewport', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: window.innerHeight - 70 }}>
-          <Controlled />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: window.innerHeight - 70 }}>
+        <Controlled />
+      </div>,
     );
     await openByTyping();
     await settled(popup());
@@ -194,12 +152,12 @@ describe('Tokenizer on a native popover', () => {
   });
 
   test('RTL: the list aligns to the right (start) edge of the input', async () => {
-    render(
-      <Wrap dir="rtl">
+    renderUI(
+      <div dir="rtl">
         <div className="pin" style={{ top: 40, left: 'auto', right: 40 }}>
           <Controlled />
         </div>
-      </Wrap>,
+      </div>,
     );
     await openByTyping();
     await settled(popup());
@@ -210,11 +168,7 @@ describe('Tokenizer on a native popover', () => {
 
   test('exit keeps the list mounted until the animation ends', async () => {
     holdMotion();
-    render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
+    renderUI(<Controlled />);
     await openByTyping();
     await animating(popup());
     await finishAll(popup());
@@ -229,16 +183,14 @@ describe('Tokenizer on a native popover', () => {
 
   test('inside a <form> every token submits; opening does not submit', async () => {
     const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
-    const { container } = render(
-      <Wrap>
-        <form onSubmit={onSubmit}>
-          <Controlled name="fruit" initial={['apple']} />
-        </form>
-      </Wrap>,
+    const { container } = renderUI(
+      <form onSubmit={onSubmit}>
+        <Controlled name="fruit" initial={['apple']} />
+      </form>,
     );
     await openByTyping('pl');
     await userEvent.click(option('Plum'));
-    await closed();
+    await closed(popup());
     expect(onSubmit).not.toHaveBeenCalled();
     expect(new FormData(container.querySelector('form')!).getAll('fruit')).toEqual([
       'apple',
@@ -250,43 +202,39 @@ describe('Tokenizer on a native popover', () => {
 describe('Tokenizer inside a modal Dialog (no shim)', () => {
   const dialog = () => document.querySelector<HTMLDialogElement>('dialog')!;
   const inDialog = (
-    <Wrap>
-      <Dialog.Root defaultOpen>
-        <Dialog.Popup>
-          <Dialog.Title>Pick</Dialog.Title>
-          <Controlled />
-        </Dialog.Popup>
-      </Dialog.Root>
-    </Wrap>
+    <Dialog.Root defaultOpen>
+      <Dialog.Popup>
+        <Dialog.Title>Pick</Dialog.Title>
+        <Controlled />
+      </Dialog.Popup>
+    </Dialog.Root>
   );
 
   test('opens inside the dialog and a trusted click adds a token', async () => {
     const onChange = vi.fn();
-    render(
-      <Wrap>
-        <Dialog.Root defaultOpen>
-          <Dialog.Popup>
-            <Dialog.Title>Pick</Dialog.Title>
-            <Controlled onValueChange={onChange} />
-          </Dialog.Popup>
-        </Dialog.Root>
-      </Wrap>,
+    renderUI(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Dialog.Title>Pick</Dialog.Title>
+          <Controlled onValueChange={onChange} />
+        </Dialog.Popup>
+      </Dialog.Root>,
     );
     await settled(dialog());
     await openByTyping('pe');
     expect(dialog().contains(popup())).toBe(true);
     await userEvent.click(option('Pear'));
-    await closed();
+    await closed(popup());
     expect(onChange).toHaveBeenCalledWith(['pear']);
     expect(dialog().matches(':modal')).toBe(true);
   });
 
   test('Escape closes the list first; the dialog stays open', async () => {
-    render(inDialog);
+    renderUI(inDialog);
     await settled(dialog());
     await openByTyping();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(dialog().matches(':modal')).toBe(true);
   });

@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { StrictMode, useState, type ReactNode } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vite-plus/test';
+import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import { animating, finishAll, holdMotion, raf } from '../test/browser';
 import type { OverlayOpenChangeHandler } from './changeEvent';
 import { OverlayTrigger } from './OverlayTrigger';
@@ -112,13 +112,6 @@ const calls = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
 
 /** A point outside every test popover and trigger. */
 const clickOutside = () => userEvent.click(document.body, { position: { x: 380, y: 400 } });
-
-afterEach(async () => {
-  // Unmount first (RTL cleanup in setup) happens after this; close anything left in the top layer.
-  for (const el of document.querySelectorAll('[popover]:popover-open')) {
-    (el as HTMLElement).hidePopover();
-  }
-});
 
 describe('open sync', () => {
   test('defaultOpen shows a real popover in the top layer and mounts the body', async () => {

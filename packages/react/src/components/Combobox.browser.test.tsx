@@ -1,14 +1,9 @@
-import { render } from '@testing-library/react';
-import { StrictMode } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
-import { animating, finishAll, holdMotion, raf, settled } from '../test/browser';
+import { animating, finishAll, holdMotion, raf, settled, closed } from '../test/browser';
 import { Combobox } from './Combobox';
 import { Dialog } from './Dialog';
+import { renderUI } from '../test/render';
 
 beforeAll(() => {
   const style = document.createElement('style');
@@ -23,18 +18,6 @@ const OPTIONS = [
   { value: 'banana', label: 'Banana' },
   { value: 'cherry', label: 'Cherry' },
 ];
-
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument>
-        <IconProvider icons={{}}>
-          <div dir={dir}>{children}</div>
-        </IconProvider>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
 
 function Box(props: Partial<React.ComponentProps<typeof Combobox.Root>> = {}) {
   return (
@@ -59,19 +42,9 @@ const option = (label: string) =>
 const isOpen = () => popup().matches(':popover-open');
 const wrapper = () => input().parentElement!;
 
-async function closed() {
-  await raf();
-  await finishAll(popup());
-  await raf();
-}
-
 describe('Combobox on a native popover', () => {
   test('typing opens the list in place; the input keeps focus and the shell takes none', async () => {
-    const { container } = render(
-      <Wrap>
-        <Box />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Box />);
     expect(listbox()).toBeNull();
     await userEvent.click(input());
     await userEvent.keyboard('a');
@@ -86,11 +59,7 @@ describe('Combobox on a native popover', () => {
 
   test('arrows move aria-activedescendant while the input keeps focus; Enter selects and closes', async () => {
     const onValueChange = vi.fn();
-    render(
-      <Wrap>
-        <Box onValueChange={onValueChange} />
-      </Wrap>,
-    );
+    renderUI(<Box onValueChange={onValueChange} />);
     await userEvent.click(input());
     await userEvent.keyboard('{ArrowDown}');
     await raf();
@@ -102,7 +71,7 @@ describe('Combobox on a native popover', () => {
     expect(active).toBeTruthy();
     expect(document.getElementById(active!)?.getAttribute('role')).toBe('option');
     await userEvent.keyboard('{Enter}');
-    await closed();
+    await closed(popup());
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(isOpen()).toBe(false);
     expect(listbox()).toBeNull();
@@ -111,16 +80,12 @@ describe('Combobox on a native popover', () => {
 
   test('clicking an option selects it, sets the input text and keeps focus on the input', async () => {
     const onValueChange = vi.fn();
-    render(
-      <Wrap>
-        <Box onValueChange={onValueChange} />
-      </Wrap>,
-    );
+    renderUI(<Box onValueChange={onValueChange} />);
     await userEvent.click(input());
     await userEvent.keyboard('a');
     await raf();
     await userEvent.click(option('Apricot'));
-    await closed();
+    await closed(popup());
     expect(onValueChange).toHaveBeenCalledWith('apricot');
     expect(input().value).toBe('Apricot');
     expect(isOpen()).toBe(false);
@@ -128,11 +93,7 @@ describe('Combobox on a native popover', () => {
   });
 
   test('clicking inside the input while open does not close it', async () => {
-    render(
-      <Wrap>
-        <Box />
-      </Wrap>,
-    );
+    renderUI(<Box />);
     await userEvent.click(input());
     await userEvent.keyboard('a');
     await raf();
@@ -142,61 +103,55 @@ describe('Combobox on a native popover', () => {
   });
 
   test('Escape closes the list; focus stays in the input', async () => {
-    render(
-      <Wrap>
-        <Box />
-      </Wrap>,
-    );
+    renderUI(<Box />);
     await userEvent.click(input());
     await userEvent.keyboard('a');
     await raf();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(document.activeElement).toBe(input());
   });
 
   test('an outside click closes it and the click lands on the target', async () => {
     const onClick = vi.fn();
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <button type="button" data-testid="outside" onClick={onClick}>
           outside
         </button>
         <Box />
-      </Wrap>,
+      </>,
     );
     await userEvent.click(input());
     await userEvent.keyboard('a');
     await raf();
     await userEvent.click(document.querySelector('[data-testid="outside"]')!);
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('Tab moves focus away and closes it', async () => {
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <Box />
         <button type="button">next</button>
-      </Wrap>,
+      </>,
     );
     await userEvent.click(input());
     await userEvent.keyboard('a');
     await raf();
     await userEvent.tab();
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 
   test('the list is as wide as the field and sits below it, aligned at the start', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: 40 }}>
-          <Box />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: 40 }}>
+        <Box />
+      </div>,
     );
     await userEvent.click(input());
     await userEvent.keyboard('a');
@@ -209,12 +164,10 @@ describe('Combobox on a native popover', () => {
   });
 
   test('flips above the field near the bottom of the viewport', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: window.innerHeight - 70 }}>
-          <Box />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: window.innerHeight - 70 }}>
+        <Box />
+      </div>,
     );
     await userEvent.click(input());
     await userEvent.keyboard('a');
@@ -225,12 +178,12 @@ describe('Combobox on a native popover', () => {
   });
 
   test('RTL: the list aligns to the start (right) edge of the field', async () => {
-    render(
-      <Wrap dir="rtl">
+    renderUI(
+      <div dir="rtl">
         <div className="pin" style={{ top: 40, left: 'auto', right: 40 }}>
           <Box />
         </div>
-      </Wrap>,
+      </div>,
     );
     await userEvent.click(input());
     await userEvent.keyboard('a');
@@ -242,11 +195,7 @@ describe('Combobox on a native popover', () => {
 
   test('exit keeps the list mounted until the animation ends', async () => {
     holdMotion();
-    render(
-      <Wrap>
-        <Box />
-      </Wrap>,
-    );
+    renderUI(<Box />);
     await userEvent.click(input());
     await userEvent.keyboard('a');
     await animating(popup());
@@ -262,19 +211,17 @@ describe('Combobox on a native popover', () => {
 
   test('inside a <form> the selected value submits and opening does not submit', async () => {
     const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
-    const { container } = render(
-      <Wrap>
-        <form onSubmit={onSubmit}>
-          <Box name="fruit" />
-        </form>
-      </Wrap>,
+    const { container } = renderUI(
+      <form onSubmit={onSubmit}>
+        <Box name="fruit" />
+      </form>,
     );
     await userEvent.click(input());
     await userEvent.keyboard('b');
     await raf();
     expect(onSubmit).not.toHaveBeenCalled();
     await userEvent.click(option('Banana'));
-    await closed();
+    await closed(popup());
     expect(onSubmit).not.toHaveBeenCalled();
     expect(new FormData(container.querySelector('form')!).get('fruit')).toBe('banana');
   });
@@ -285,15 +232,13 @@ describe('Combobox inside a modal Dialog (no shim)', () => {
 
   test('opens inside the dialog, is hit-testable, a trusted click selects, dialog stays modal', async () => {
     const onValueChange = vi.fn();
-    render(
-      <Wrap>
-        <Dialog.Root defaultOpen>
-          <Dialog.Popup>
-            <Dialog.Title>Pick</Dialog.Title>
-            <Box onValueChange={onValueChange} />
-          </Dialog.Popup>
-        </Dialog.Root>
-      </Wrap>,
+    renderUI(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Dialog.Title>Pick</Dialog.Title>
+          <Box onValueChange={onValueChange} />
+        </Dialog.Popup>
+      </Dialog.Root>,
     );
     await settled(dialog());
     await userEvent.click(input());
@@ -301,28 +246,26 @@ describe('Combobox inside a modal Dialog (no shim)', () => {
     await raf();
     expect(dialog().contains(popup())).toBe(true);
     await userEvent.click(option('Cherry'));
-    await closed();
+    await closed(popup());
     expect(onValueChange).toHaveBeenCalledWith('cherry');
     expect(dialog().matches(':modal')).toBe(true);
   });
 
   test('Escape closes the list first, the dialog stays open', async () => {
-    render(
-      <Wrap>
-        <Dialog.Root defaultOpen>
-          <Dialog.Popup>
-            <Dialog.Title>Pick</Dialog.Title>
-            <Box />
-          </Dialog.Popup>
-        </Dialog.Root>
-      </Wrap>,
+    renderUI(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Dialog.Title>Pick</Dialog.Title>
+          <Box />
+        </Dialog.Popup>
+      </Dialog.Root>,
     );
     await settled(dialog());
     await userEvent.click(input());
     await userEvent.keyboard('a');
     await raf();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(dialog().matches(':modal')).toBe(true);
   });

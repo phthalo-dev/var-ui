@@ -1,32 +1,22 @@
-import { render } from '@testing-library/react';
 import { userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
 import { Checkbox } from './Checkbox';
 import { Fieldset } from './Fieldset';
 import { TextField } from './TextField';
-
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <DesignSystemProvider applyToDocument>
-      <div dir={dir}>{children}</div>
-    </DesignSystemProvider>
-  );
-}
+import { renderUI } from '../test/render';
 
 describe('Fieldset (browser)', () => {
   test('a disabled fieldset disables its controls and Tab skips them', async () => {
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <button type="button">before</button>
         <Fieldset legend="Profile" disabled>
           <TextField label="Name" />
           <Checkbox>Subscribe</Checkbox>
         </Fieldset>
         <button type="button">after</button>
-      </Wrap>,
+      </>,
+      { strict: false },
     );
     const input = document.querySelector<HTMLInputElement>(
       'input[type="text"], input:not([type])',
@@ -44,13 +34,12 @@ describe('Fieldset (browser)', () => {
   });
 
   test('an enabled fieldset keeps its controls in the Tab order', async () => {
-    render(
-      <Wrap>
-        <Fieldset legend="Profile">
-          <TextField label="Name" />
-          <Checkbox>Subscribe</Checkbox>
-        </Fieldset>
-      </Wrap>,
+    renderUI(
+      <Fieldset legend="Profile">
+        <TextField label="Name" />
+        <Checkbox>Subscribe</Checkbox>
+      </Fieldset>,
+      { strict: false },
     );
     const input = document.querySelector<HTMLInputElement>('input:not([type="checkbox"])')!;
     await userEvent.tab();
@@ -60,12 +49,11 @@ describe('Fieldset (browser)', () => {
   });
 
   test('the disabled fieldset is dimmed and the legend keeps its place', () => {
-    render(
-      <Wrap>
-        <Fieldset legend="Profile" disabled data-testid="fs">
-          <span>x</span>
-        </Fieldset>
-      </Wrap>,
+    renderUI(
+      <Fieldset legend="Profile" disabled data-testid="fs">
+        <span>x</span>
+      </Fieldset>,
+      { strict: false },
     );
     const el = document.querySelector<HTMLElement>('fieldset')!;
     expect(getComputedStyle(el).opacity).toBe('0.5');
@@ -73,47 +61,43 @@ describe('Fieldset (browser)', () => {
   });
 
   test('horizontal orientation lays controls in a row; vertical in a column; RTL mirrors', () => {
-    const { rerender } = render(
-      <Wrap>
-        <Fieldset legend="L" orientation="horizontal">
-          <span>a</span>
-          <span>b</span>
-        </Fieldset>
-      </Wrap>,
+    const { rerender } = renderUI(
+      <Fieldset legend="L" orientation="horizontal">
+        <span>a</span>
+        <span>b</span>
+      </Fieldset>,
+      { strict: false },
     );
     const content = () => document.querySelector<HTMLElement>('fieldset > div')!;
     const [a, b] = Array.from(content().children) as HTMLElement[];
     expect(a.getBoundingClientRect().top).toBe(b.getBoundingClientRect().top);
     expect(a.getBoundingClientRect().left).toBeLessThan(b.getBoundingClientRect().left);
     rerender(
-      <Wrap dir="rtl">
+      <div dir="rtl">
         <Fieldset legend="L" orientation="horizontal">
           <span>a</span>
           <span>b</span>
         </Fieldset>
-      </Wrap>,
+      </div>,
     );
     const [ra, rb] = Array.from(content().children) as HTMLElement[];
     expect(ra.getBoundingClientRect().left).toBeGreaterThan(rb.getBoundingClientRect().left);
     rerender(
-      <Wrap>
-        <Fieldset legend="L" orientation="vertical">
-          <span>a</span>
-          <span>b</span>
-        </Fieldset>
-      </Wrap>,
+      <Fieldset legend="L" orientation="vertical">
+        <span>a</span>
+        <span>b</span>
+      </Fieldset>,
     );
     const [va, vb] = Array.from(content().children) as HTMLElement[];
     expect(va.getBoundingClientRect().top).toBeLessThan(vb.getBoundingClientRect().top);
   });
 
   test('a hidden legend takes no space but still names the group', () => {
-    render(
-      <Wrap>
-        <Fieldset legend="Secret" legendHidden>
-          <span>x</span>
-        </Fieldset>
-      </Wrap>,
+    renderUI(
+      <Fieldset legend="Secret" legendHidden>
+        <span>x</span>
+      </Fieldset>,
+      { strict: false },
     );
     const legend = document.querySelector<HTMLElement>('legend')!;
     expect(legend.getBoundingClientRect().width).toBeLessThanOrEqual(1);

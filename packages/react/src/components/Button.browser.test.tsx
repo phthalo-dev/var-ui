@@ -2,8 +2,6 @@ import { render } from '@testing-library/react';
 import { userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
 import { defaultIcons } from '@var-ui/icons';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { IconProvider } from '../icons';
 import { Button } from './Button';

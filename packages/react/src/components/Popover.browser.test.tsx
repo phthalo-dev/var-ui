@@ -1,15 +1,11 @@
-import { render } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
+import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import type { OverlayOpenChangeHandler } from '../overlays';
 import { finishAll, raf, settled } from '../test/browser';
 import { Dialog } from './Dialog';
 import { Popover, type PopoverRootProps } from './Popover';
+import { renderUI } from '../test/render';
 
 beforeAll(() => {
   const slow = document.createElement('style');
@@ -18,26 +14,14 @@ beforeAll(() => {
   document.head.append(slow);
 });
 
-afterEach(() => {
-  document.documentElement.style.overflow = '';
-});
-
 const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const shown = (el: Element) => el.matches(':popover-open');
 const reasons = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
   h.mock.calls.map(([open, d]) => [open, d.reason]);
 
-function Wrap({ children }: { children: React.ReactNode }) {
-  return (
-    <DesignSystemProvider applyToDocument>
-      <IconProvider icons={{}}>{children}</IconProvider>
-    </DesignSystemProvider>
-  );
-}
-
 function TestPopover(props: Partial<PopoverRootProps>) {
   return (
-    <Wrap>
+    <>
       <button data-testid="outside">outside</button>
       <Popover.Root {...props}>
         <Popover.Trigger>
@@ -57,14 +41,14 @@ function TestPopover(props: Partial<PopoverRootProps>) {
           </Popover.Content>
         </Popover.Popup>
       </Popover.Root>
-    </Wrap>
+    </>
   );
 }
 
 describe('open and close sync', () => {
   test('closed by default with no children mounted; a trigger click opens and a second closes (no double toggle)', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<TestPopover onOpenChange={onOpenChange} />);
+    renderUI(<TestPopover onOpenChange={onOpenChange} />, { strict: false });
     expect(shown(q('popup'))).toBe(false);
     expect(q('input')).toBeNull();
     await userEvent.click(q('trigger'));
@@ -82,7 +66,7 @@ describe('open and close sync', () => {
   });
 
   test('keeps the element until the exit ends', async () => {
-    render(<TestPopover defaultOpen />);
+    renderUI(<TestPopover defaultOpen />, { strict: false });
     await settled(q('popup'));
     expect(q('input')).not.toBeNull();
     await userEvent.click(q('close'));
@@ -95,10 +79,11 @@ describe('open and close sync', () => {
   });
 
   test('works in StrictMode', async () => {
-    render(
+    renderUI(
       <StrictMode>
         <TestPopover />
       </StrictMode>,
+      { strict: false },
     );
     await userEvent.click(q('trigger'));
     await raf();
@@ -118,7 +103,7 @@ describe('open and close sync', () => {
         />
       );
     }
-    render(<Controlled />);
+    renderUI(<Controlled />, { strict: false });
     await userEvent.click(q('trigger'));
     await raf();
     expect(shown(q('popup'))).toBe(true);
@@ -132,7 +117,7 @@ describe('open and close sync', () => {
 describe('reasons', () => {
   test('escape-key and outside-press', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<TestPopover onOpenChange={onOpenChange} />);
+    renderUI(<TestPopover onOpenChange={onOpenChange} />, { strict: false });
     await userEvent.click(q('trigger'));
     await raf();
     await userEvent.keyboard('{Escape}');
@@ -148,7 +133,7 @@ describe('reasons', () => {
 
   test('Popover.Close reports close-press', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<TestPopover defaultOpen onOpenChange={onOpenChange} />);
+    renderUI(<TestPopover defaultOpen onOpenChange={onOpenChange} />, { strict: false });
     await settled(q('popup'));
     await userEvent.click(q('close'));
     await raf();
@@ -158,7 +143,7 @@ describe('reasons', () => {
 
 describe('focus and semantics', () => {
   test('opening does not move focus; closing returns it to the trigger', async () => {
-    render(<TestPopover />);
+    renderUI(<TestPopover />, { strict: false });
     await userEvent.click(q('trigger'));
     await raf();
     expect(document.activeElement).toBe(q('trigger'));
@@ -170,17 +155,16 @@ describe('focus and semantics', () => {
 
   test('role=dialog named by the Title; ref and native props reach the popup', async () => {
     const ref = { current: null as HTMLDivElement | null };
-    render(
-      <Wrap>
-        <Popover.Root defaultOpen>
-          <Popover.Trigger>
-            <button type="button">Open</button>
-          </Popover.Trigger>
-          <Popover.Popup data-testid="popup" ref={ref} className="mine" placement="top end">
-            <Popover.Title>Details</Popover.Title>
-          </Popover.Popup>
-        </Popover.Root>
-      </Wrap>,
+    renderUI(
+      <Popover.Root defaultOpen>
+        <Popover.Trigger>
+          <button type="button">Open</button>
+        </Popover.Trigger>
+        <Popover.Popup data-testid="popup" ref={ref} className="mine" placement="top end">
+          <Popover.Title>Details</Popover.Title>
+        </Popover.Popup>
+      </Popover.Root>,
+      { strict: false },
     );
     const popup = q('popup');
     expect(ref.current).toBe(popup);
@@ -194,24 +178,23 @@ describe('focus and semantics', () => {
 
 describe('placement', () => {
   test('opens below the trigger by default and above with placement="top"', async () => {
-    const { rerender } = render(<TestPopover defaultOpen />);
+    const { rerender } = renderUI(<TestPopover defaultOpen />, { strict: false });
     await settled(q('popup'));
     const trg = q('trigger').getBoundingClientRect();
     expect(q('popup').getBoundingClientRect().top).toBeGreaterThanOrEqual(trg.bottom - 1);
     rerender(<div />);
-    render(
-      <Wrap>
-        <Popover.Root defaultOpen>
-          <Popover.Trigger>
-            <button type="button" className="trigger" data-testid="trigger">
-              Open
-            </button>
-          </Popover.Trigger>
-          <Popover.Popup data-testid="popup" placement="top" offset={20}>
-            Body
-          </Popover.Popup>
-        </Popover.Root>
-      </Wrap>,
+    renderUI(
+      <Popover.Root defaultOpen>
+        <Popover.Trigger>
+          <button type="button" className="trigger" data-testid="trigger">
+            Open
+          </button>
+        </Popover.Trigger>
+        <Popover.Popup data-testid="popup" placement="top" offset={20}>
+          Body
+        </Popover.Popup>
+      </Popover.Root>,
+      { strict: false },
     );
     await settled(q('popup'));
     const t2 = q('trigger').getBoundingClientRect();
@@ -224,26 +207,25 @@ describe('inside a modal dialog and nesting', () => {
   test('a popover inside a modal <dialog> opens, is clickable, and Escape closes only the popover first', async () => {
     const dialogChange = vi.fn<OverlayOpenChangeHandler>();
     const popChange = vi.fn<OverlayOpenChangeHandler>();
-    render(
-      <Wrap>
-        <Dialog.Root defaultOpen onOpenChange={dialogChange}>
-          <Dialog.Popup data-testid="dialog">
-            <Dialog.Title>Modal</Dialog.Title>
-            <Popover.Root onOpenChange={popChange}>
-              <Popover.Trigger>
-                <button type="button" data-testid="trigger">
-                  Open
-                </button>
-              </Popover.Trigger>
-              <Popover.Popup data-testid="popup" aria-label="Inner">
-                <button type="button" data-testid="inner">
-                  Inner
-                </button>
-              </Popover.Popup>
-            </Popover.Root>
-          </Dialog.Popup>
-        </Dialog.Root>
-      </Wrap>,
+    renderUI(
+      <Dialog.Root defaultOpen onOpenChange={dialogChange}>
+        <Dialog.Popup data-testid="dialog">
+          <Dialog.Title>Modal</Dialog.Title>
+          <Popover.Root onOpenChange={popChange}>
+            <Popover.Trigger>
+              <button type="button" data-testid="trigger">
+                Open
+              </button>
+            </Popover.Trigger>
+            <Popover.Popup data-testid="popup" aria-label="Inner">
+              <button type="button" data-testid="inner">
+                Inner
+              </button>
+            </Popover.Popup>
+          </Popover.Root>
+        </Dialog.Popup>
+      </Dialog.Root>,
+      { strict: false },
     );
     await settled(q('dialog'));
     await userEvent.click(q('trigger'));
@@ -264,30 +246,29 @@ describe('inside a modal dialog and nesting', () => {
 
   test('two nested popovers: opening/closing the child does not dismiss the parent', async () => {
     const parentChange = vi.fn<OverlayOpenChangeHandler>();
-    render(
-      <Wrap>
-        <Popover.Root onOpenChange={parentChange}>
-          <Popover.Trigger>
-            <button type="button" data-testid="ptrigger">
-              Parent
-            </button>
-          </Popover.Trigger>
-          <Popover.Popup data-testid="parent" aria-label="Parent">
-            <Popover.Root>
-              <Popover.Trigger>
-                <button type="button" data-testid="ctrigger">
-                  Child
-                </button>
-              </Popover.Trigger>
-              <Popover.Popup data-testid="child" aria-label="Child">
-                <button type="button" data-testid="cinner">
-                  x
-                </button>
-              </Popover.Popup>
-            </Popover.Root>
-          </Popover.Popup>
-        </Popover.Root>
-      </Wrap>,
+    renderUI(
+      <Popover.Root onOpenChange={parentChange}>
+        <Popover.Trigger>
+          <button type="button" data-testid="ptrigger">
+            Parent
+          </button>
+        </Popover.Trigger>
+        <Popover.Popup data-testid="parent" aria-label="Parent">
+          <Popover.Root>
+            <Popover.Trigger>
+              <button type="button" data-testid="ctrigger">
+                Child
+              </button>
+            </Popover.Trigger>
+            <Popover.Popup data-testid="child" aria-label="Child">
+              <button type="button" data-testid="cinner">
+                x
+              </button>
+            </Popover.Popup>
+          </Popover.Root>
+        </Popover.Popup>
+      </Popover.Root>,
+      { strict: false },
     );
     await userEvent.click(q('ptrigger'));
     await raf();
@@ -305,7 +286,7 @@ describe('inside a modal dialog and nesting', () => {
   });
 
   test('outside click light-dismisses an auto popover', async () => {
-    render(<TestPopover />);
+    renderUI(<TestPopover />, { strict: false });
     await userEvent.click(q('trigger'));
     await raf();
     expect(shown(q('popup'))).toBe(true);

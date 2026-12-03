@@ -14,7 +14,7 @@ import {
 } from 'react-aria-components';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import { animating, finishAll, freezeAt, holdMotion, raf, settled } from '../test/browser';
+import { animating, finishAll, freezeAt, holdMotion, raf, settled, closed } from '../test/browser';
 import { NativePopover, toAnchorPlacement } from './NativePopover';
 
 // Bare positioning (no design system): the contract under test is the adapter, not the recipe.
@@ -39,12 +39,6 @@ const item = (label: string) =>
   [...document.querySelectorAll<HTMLElement>('[role="option"], [role="menuitem"]')].find(
     (o) => o.textContent === label,
   )!;
-async function closed() {
-  await raf();
-  await finishAll(popup());
-  await raf();
-}
-
 const FruitSelect = ({ children }: { children?: ReactNode }) => (
   <Select aria-label="Fruit" data-testid="root">
     <Button data-testid="trigger">
@@ -269,7 +263,7 @@ describe('shell contract (Select)', () => {
     await raf();
     expect(isOpen()).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 });
@@ -288,7 +282,7 @@ describe('dismissal', () => {
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(document.querySelector('[data-testid="out"]')!);
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -298,7 +292,7 @@ describe('dismissal', () => {
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 
@@ -313,7 +307,7 @@ describe('dismissal', () => {
     await raf();
     expect(dialog.contains(popup())).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(dialog.open).toBe(true);
     dialog.close();
@@ -331,13 +325,13 @@ describe('dismissal', () => {
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(item('Apple'));
-    await closed();
+    await closed(popup());
     expect(document.activeElement).toBe(trigger());
 
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(document.querySelector('[data-testid="out"]')!);
-    await closed();
+    await closed(popup());
     expect(document.activeElement).toBe(document.querySelector('[data-testid="out"]'));
   });
 });
@@ -388,7 +382,7 @@ describe('ComboBox (non-modal: focus stays in the input)', () => {
     await raf();
     expect(isOpen()).toBe(true);
     await userEvent.click(item('Banana'));
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(input.value).toBe('Banana');
   });

@@ -1,14 +1,9 @@
-import { render } from '@testing-library/react';
-import { StrictMode } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
 import { finishAll, raf } from '../test/browser';
 import { Menu } from './Menu';
 import { Menubar } from './Menubar';
+import { renderUI } from '../test/render';
 
 beforeAll(() => {
   const style = document.createElement('style');
@@ -17,18 +12,6 @@ beforeAll(() => {
     .pin-rtl { position: fixed; right: 40px; top: 40px; }`;
   document.head.append(style);
 });
-
-function Wrap({ children, direction }: { children: React.ReactNode; direction?: 'rtl' | 'ltr' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument direction={direction}>
-        <IconProvider icons={{}}>
-          <div className={direction === 'rtl' ? 'pin-rtl' : 'pin'}>{children}</div>
-        </IconProvider>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
 
 type BarProps = {
   onAction?: (id: string) => void;
@@ -40,7 +23,7 @@ function Bar({ onAction = () => {}, onOpenChange = () => {}, direction }: BarPro
   const change = (menu: string) => (open: boolean, details: { reason: string }) =>
     onOpenChange(menu, open, details.reason);
   return (
-    <Wrap direction={direction}>
+    <div className={direction === 'rtl' ? 'pin-rtl' : 'pin'}>
       <button type="button">before</button>
       <Menubar aria-label="Application">
         <Menubar.Menu label="File" onOpenChange={change('file')}>
@@ -83,7 +66,7 @@ function Bar({ onAction = () => {}, onOpenChange = () => {}, direction }: BarPro
         </Menubar.Menu>
       </Menubar>
       <button type="button">after</button>
-    </Wrap>
+    </div>
   );
 }
 
@@ -101,7 +84,7 @@ const outside = (name: string) =>
 
 describe('Menubar (real browser)', () => {
   test('roles, aria wiring and a single Tab stop', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     const bar = document.querySelector('[role="menubar"]')!;
     expect(bar.getAttribute('aria-label')).toBe('Application');
     for (const name of ['File', 'Edit', 'View', 'Help']) {
@@ -123,7 +106,7 @@ describe('Menubar (real browser)', () => {
   });
 
   test('Left/Right move between items, wrap and skip the disabled one; Home/End', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     top('File').focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(document.activeElement).toBe(top('Edit'));
@@ -147,7 +130,7 @@ describe('Menubar (real browser)', () => {
   test.each([['{ArrowDown}'], ['{Enter}'], [' ']])(
     '%s opens the menu and focuses the first item',
     async (key) => {
-      render(<Bar />);
+      renderUI(<Bar />);
       top('Edit').focus();
       await userEvent.keyboard(key);
       await raf();
@@ -159,7 +142,7 @@ describe('Menubar (real browser)', () => {
   );
 
   test('ArrowUp opens the menu and focuses the last item', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     top('File').focus();
     await userEvent.keyboard('{ArrowUp}');
     await raf();
@@ -167,7 +150,7 @@ describe('Menubar (real browser)', () => {
   });
 
   test('the open menu is named by its trigger and sits below it', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     await userEvent.click(top('File'));
     await raf();
     const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
@@ -181,7 +164,7 @@ describe('Menubar (real browser)', () => {
 
   test('Left/Right in an open menu switch to the adjacent menu, first item focused', async () => {
     const onOpenChange = vi.fn();
-    render(<Bar onOpenChange={onOpenChange} />);
+    renderUI(<Bar onOpenChange={onOpenChange} />);
     top('File').focus();
     await userEvent.keyboard('{ArrowDown}');
     await raf();
@@ -212,7 +195,7 @@ describe('Menubar (real browser)', () => {
 
   test('Escape closes the menu and focus returns to its top-level item', async () => {
     const onOpenChange = vi.fn();
-    render(<Bar onOpenChange={onOpenChange} />);
+    renderUI(<Bar onOpenChange={onOpenChange} />);
     top('View').focus();
     await userEvent.keyboard('{Enter}');
     await raf();
@@ -225,7 +208,7 @@ describe('Menubar (real browser)', () => {
   });
 
   test('Escape after switching returns focus to the new top-level item', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     top('File').focus();
     await userEvent.keyboard('{Enter}');
     await raf();
@@ -240,7 +223,7 @@ describe('Menubar (real browser)', () => {
 
   test('hovering another top-level item while a menu is open switches to it', async () => {
     const onOpenChange = vi.fn();
-    render(<Bar onOpenChange={onOpenChange} />);
+    renderUI(<Bar onOpenChange={onOpenChange} />);
     await userEvent.hover(top('File'));
     expect(openMenus()).toHaveLength(0); // hover alone does not open
     await userEvent.click(top('File'));
@@ -259,7 +242,7 @@ describe('Menubar (real browser)', () => {
   });
 
   test('only one menu is open at a time, whichever way the menus change', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     top('File').focus();
     await userEvent.keyboard('{Enter}');
     await raf();
@@ -274,7 +257,7 @@ describe('Menubar (real browser)', () => {
 
   test('clicking the open trigger closes it; outside press closes with its reason', async () => {
     const onOpenChange = vi.fn();
-    render(<Bar onOpenChange={onOpenChange} />);
+    renderUI(<Bar onOpenChange={onOpenChange} />);
     await userEvent.click(top('File'));
     await raf();
     await userEvent.click(top('File'));
@@ -292,7 +275,7 @@ describe('Menubar (real browser)', () => {
 
   test('activating an item runs onAction, closes the menu and returns focus', async () => {
     const onAction = vi.fn();
-    render(<Bar onAction={onAction} />);
+    renderUI(<Bar onAction={onAction} />);
     top('File').focus();
     await userEvent.keyboard('{Enter}');
     await raf();
@@ -304,14 +287,14 @@ describe('Menubar (real browser)', () => {
   });
 
   test('disabled menu items are skipped inside the menu', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     top('File').focus();
     await userEvent.keyboard('{Enter}{ArrowDown}{ArrowDown}');
     expect(document.activeElement).toBe(item('Recent file'));
   });
 
   test('with a menu open, a click-opened menu moves with Left/Right from the trigger', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     await userEvent.click(top('File'));
     await raf();
     top('File').focus();
@@ -323,7 +306,7 @@ describe('Menubar (real browser)', () => {
   });
 
   test('RTL mirrors the arrow keys and the placement', async () => {
-    render(<Bar direction="rtl" />);
+    renderUI(<Bar direction="rtl" />, { direction: 'rtl' });
     // First item sits at the inline start, the right edge.
     expect(top('File').getBoundingClientRect().left).toBeGreaterThan(
       top('Help').getBoundingClientRect().left,
@@ -346,14 +329,14 @@ describe('Menubar (real browser)', () => {
   });
 
   test('a veto from onOpenChange keeps the menu closed', async () => {
-    render(
-      <Wrap>
+    renderUI(
+      <div className="pin">
         <Menubar aria-label="Veto">
           <Menubar.Menu label="File" onOpenChange={(_, d) => d.cancel()}>
             <Menu.Item id="a">A</Menu.Item>
           </Menubar.Menu>
         </Menubar>
-      </Wrap>,
+      </div>,
     );
     await userEvent.click(top('File'));
     await raf();
@@ -362,7 +345,7 @@ describe('Menubar (real browser)', () => {
   });
 
   test('open and focused triggers are visibly distinct', async () => {
-    render(<Bar />);
+    renderUI(<Bar />);
     const rest = getComputedStyle(top('Edit')).backgroundColor;
     await userEvent.click(top('File'));
     await raf();
