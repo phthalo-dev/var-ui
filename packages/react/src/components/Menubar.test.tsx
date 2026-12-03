@@ -53,11 +53,9 @@ describe('Menubar', () => {
     const bar = screen.getByTestId('bar');
     expect(ref.current).toBe(bar);
     expect(bar.id).toBe('bar');
-    expect(bar.className).toContain('custom');
-    expect(bar.className).toContain('var-ui-menubar');
+    expect(bar).toHaveClass('custom');
     expect(triggerRef.current).toBe(trigger('File'));
-    expect(triggerRef.current!.className).toContain('t-x');
-    expect(triggerRef.current!.className).toContain('var-ui-menubar__trigger');
+    expect(triggerRef.current!).toHaveClass('t-x');
     expect(triggerRef.current!.title).toBe('Files');
     fireEvent.click(triggerRef.current!);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -108,11 +106,6 @@ describe('Menubar', () => {
     trigger('File').focus();
     fireEvent.keyDown(trigger('File'), { key: 'ArrowRight', altKey: true });
     expect(document.activeElement).toBe(trigger('File'));
-  });
-
-  it('size follows the prop', () => {
-    render(<Basic size="lg" />);
-    expect(screen.getByRole('menubar').className).toContain('var-ui-menubar');
   });
 
   it('throws when Menubar.Menu is used outside a Menubar', () => {

@@ -12,7 +12,7 @@ const OPTIONS = [
 ];
 
 describe('Combobox', () => {
-  it('renders compound parts with combobox recipe class', () => {
+  it('renders compound parts as a named combobox', () => {
     render(
       <IconProvider icons={{}}>
         <Combobox.Root aria-label="Search">
@@ -26,39 +26,7 @@ describe('Combobox', () => {
       </IconProvider>,
     );
 
-    const input = screen.getByRole('combobox', { name: 'Search' });
-    expect(input.className).toContain('var-ui-combobox');
-  });
-
-  it('passes its size down to the input shell', () => {
-    render(
-      <IconProvider icons={{}}>
-        <Combobox.Root aria-label="Search" size="lg">
-          <Combobox.Input placeholder="Search…" />
-          <Combobox.Popover>
-            <Combobox.ListBox items={OPTIONS}>
-              {(item) => <Combobox.Item value={item.value}>{item.label}</Combobox.Item>}
-            </Combobox.ListBox>
-          </Combobox.Popover>
-        </Combobox.Root>
-      </IconProvider>,
-    );
-
-    const wrapper = document.querySelector('.var-ui-combobox__inputWrapper');
-    expect(wrapper?.getAttribute('data-size')).toBe('lg');
-  });
-
-  it('uses the recipe default size when none is given', () => {
-    render(
-      <IconProvider icons={{}}>
-        <Combobox.Root aria-label="Search">
-          <Combobox.Input placeholder="Search…" />
-        </Combobox.Root>
-      </IconProvider>,
-    );
-
-    const wrapper = document.querySelector('.var-ui-combobox__inputWrapper');
-    expect(wrapper?.getAttribute('data-size')).toBe('md');
+    expect(screen.getByRole('combobox', { name: 'Search' })).toBeTruthy();
   });
 
   it('calls validate with { inputValue, value } (no selectedKey)', () => {

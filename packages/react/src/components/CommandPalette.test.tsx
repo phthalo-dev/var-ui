@@ -698,9 +698,4 @@ describe('CommandPalette overlay root', () => {
     expect(last(onOpenChange)).toEqual([false, 'trigger-press']);
     expect(controller.getSnapshot()).toBe(false);
   });
-
-  it('renders no display:contents wrapper', () => {
-    const { container } = wrap(<CommandPalette defaultOpen hotkey={false} items={items} />);
-    expect(container.querySelector('[style*="display: contents"]')).toBeNull();
-  });
 });

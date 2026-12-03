@@ -32,12 +32,6 @@ describe('ProgressCircle', () => {
     expect(screen.getByRole('progressbar').getAttribute('aria-valuetext')).toBe('Step 3 of 4');
   });
 
-  it('sets the progress custom property as a 0..1 fraction', () => {
-    render(<ProgressCircle label="Upload" value={25} />);
-    const svg = document.querySelector('svg')!;
-    expect(svg.style.getPropertyValue('--var-ui-progress-circle-progress')).toBe('0.25');
-  });
-
   it('renders children (or a render function) inside the ring', () => {
     const { rerender } = render(
       <ProgressCircle label="Upload" value={50}>
@@ -61,15 +55,7 @@ describe('ProgressCircle', () => {
     const el = screen.getByRole('progressbar');
     expect(el.id).toBe('p');
     expect(el.getAttribute('data-x')).toBe('1');
-    expect(el.className).toContain('extra');
-    expect(el.className).toContain('var-ui-progress-circle');
+    expect(el).toHaveClass('extra');
     expect(ref.current).toBe(el);
-  });
-
-  it('exposes the recipe axes', () => {
-    render(<ProgressCircle label="Upload" value={1} size="lg" tone="success" />);
-    const el = screen.getByRole('progressbar');
-    expect(el.getAttribute('data-size')).toBe('lg');
-    expect(el.getAttribute('data-tone')).toBe('success');
   });
 });

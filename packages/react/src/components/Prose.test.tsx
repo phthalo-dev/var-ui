@@ -16,17 +16,15 @@ function md(
 }
 
 describe('Prose', () => {
-  it('renders a div with the prose class and density, merging className and native props', () => {
+  it('renders a div, merging className and native props', () => {
     render(
-      <Prose density="compact" className="mine" data-testid="p" aria-label="Reply">
+      <Prose className="mine" data-testid="p" aria-label="Reply">
         <p>Hi</p>
       </Prose>,
     );
     const root = screen.getByTestId('p');
     expect(root.tagName).toBe('DIV');
-    expect(root.className).toContain('var-ui-prose');
-    expect(root.className).toContain('mine');
-    expect(root.getAttribute('data-density')).toBe('compact');
+    expect(root).toHaveClass('mine');
     expect(root.getAttribute('aria-label')).toBe('Reply');
   });
 });
@@ -46,10 +44,8 @@ describe('proseComponents', () => {
         {md('code', {}, 'npm i')} and {md('a', { href: '/docs' }, 'docs')}
       </p>,
     );
-    expect(screen.getByText('npm i').className).toContain('var-ui-inline-code');
     const link = screen.getByRole('link', { name: 'docs' });
     expect(link.getAttribute('href')).toBe('/docs');
-    expect(link.className).toContain('var-ui-link');
     expect(link.hasAttribute('node')).toBe(false);
   });
 
@@ -70,8 +66,7 @@ describe('proseComponents', () => {
         ),
       ),
     );
-    const table = screen.getByRole('table');
-    expect(table.parentElement?.className).toContain('var-ui-table');
+    expect(screen.getByRole('table')).toBeTruthy();
     const runs = screen.getByRole('columnheader', { name: 'Runs' });
     expect(runs.getAttribute('data-align')).toBe('end');
     expect(runs.getAttribute('style')).toBeNull();

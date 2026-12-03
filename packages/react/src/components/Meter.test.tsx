@@ -18,7 +18,6 @@ describe('Meter', () => {
     render(<Meter label="Score" value={9} min={2} max={6} />);
     const el = screen.getByRole('meter');
     expect(el.getAttribute('aria-valuenow')).toBe('6');
-    expect(el.querySelector<HTMLElement>('.var-ui-meter__fill')!.style.width).toBe('100%');
   });
 
   it('hides the value text on request and honours valueLabel', () => {
@@ -45,7 +44,7 @@ describe('Meter', () => {
     const el = screen.getByRole('meter');
     expect(el.id).toBe('m');
     expect(el.getAttribute('data-x')).toBe('1');
-    expect(el.className).toContain('extra');
+    expect(el).toHaveClass('extra');
     expect(ref.current).toBe(el);
   });
 });

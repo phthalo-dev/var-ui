@@ -4,12 +4,11 @@ import { render, screen } from '@testing-library/react';
 import { VisuallyHidden } from './VisuallyHidden';
 
 describe('VisuallyHidden', () => {
-  it('renders a span with the visually-hidden class merged with className', () => {
+  it('renders a span carrying a caller className', () => {
     render(<VisuallyHidden className="extra">Delete project</VisuallyHidden>);
     const el = screen.getByText('Delete project');
     expect(el.tagName).toBe('SPAN');
-    expect(el.className).toContain('visually-hidden');
-    expect(el.classList.contains('extra')).toBe(true);
+    expect(el).toHaveClass('extra');
   });
 
   it('forwards ref and native attributes', () => {

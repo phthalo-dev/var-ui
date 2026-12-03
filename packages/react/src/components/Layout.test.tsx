@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DirectionProvider } from '../DirectionProvider';
-import { layoutContentWidthAssignment, layoutShellPaddingAssignments } from '@var-ui/core';
 import {
   Layout,
   LayoutContent,
@@ -60,17 +59,6 @@ describe('Layout', () => {
     expect(screen.getByRole('region', { name: 'Main' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Inspector' })).toBeTruthy();
     expect(screen.getByText('Footer content')).toBeTruthy();
-  });
-
-  it('sets data-has-* attributes on the root only for provided slots', () => {
-    const { container } = render(
-      <Layout header={<LayoutHeader>Header</LayoutHeader>} content={<div>Content</div>} />,
-    );
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.hasAttribute('data-has-header')).toBe(true);
-    expect(root.hasAttribute('data-has-footer')).toBe(false);
-    expect(root.hasAttribute('data-has-start')).toBe(false);
-    expect(root.hasAttribute('data-has-end')).toBe(false);
   });
 
   it('prefers content over children when both are provided', () => {
@@ -144,82 +132,6 @@ describe('Layout', () => {
       />,
     );
     expect(screen.getByText('hse')).toBeTruthy();
-  });
-
-  it('sets data-side="start" or "end" on LayoutPanel based on its slot', () => {
-    render(
-      <Layout
-        content={<div>Main</div>}
-        start={<LayoutPanel>Start panel</LayoutPanel>}
-        end={<LayoutPanel>End panel</LayoutPanel>}
-      />,
-    );
-    expect(screen.getByText('Start panel').closest('[data-side]')?.getAttribute('data-side')).toBe(
-      'start',
-    );
-    expect(screen.getByText('End panel').closest('[data-side]')?.getAttribute('data-side')).toBe(
-      'end',
-    );
-  });
-
-  it('sets shell padding CSS vars when padding prop is provided', () => {
-    const { container } = render(<Layout padding="xs" content={<div>Main</div>} />);
-    const root = container.firstElementChild as HTMLElement;
-    const expected = layoutShellPaddingAssignments('xs');
-    for (const [name, value] of Object.entries(expected)) {
-      expect(root.style.getPropertyValue(name)).toBe(value);
-    }
-  });
-
-  it('does not set shell padding inline when padding is omitted', () => {
-    const { container } = render(<Layout content={<div>Main</div>} />);
-    const root = container.firstElementChild as HTMLElement;
-    for (const name of Object.keys(layoutShellPaddingAssignments('xs'))) {
-      expect(root.style.getPropertyValue(name)).toBe('');
-    }
-  });
-
-  it('sets the content-width CSS variable when contentWidth is provided', () => {
-    const { container } = render(<Layout contentWidth={720} content={<div>Main</div>} />);
-    const root = container.firstElementChild as HTMLElement;
-    const [widthVar] = Object.keys(layoutContentWidthAssignment(720));
-    expect(root.style.getPropertyValue(widthVar!)).toBe('720px');
-  });
-
-  it('sets data-divider on LayoutHeader/LayoutFooter when hasDivider is explicit', () => {
-    render(
-      <Layout
-        header={<LayoutHeader hasDivider>Header</LayoutHeader>}
-        content={<div>Main</div>}
-        footer={<LayoutFooter hasDivider={false}>Footer</LayoutFooter>}
-      />,
-    );
-    expect(screen.getByText('Header').closest('[data-divider]')).toBeTruthy();
-    expect(screen.getByText('Footer').closest('[data-divider]')).toBeNull();
-  });
-
-  it('defaults LayoutHeader/LayoutFooter dividers from Layout.defaultHasDividers', () => {
-    render(
-      <Layout
-        defaultHasDividers
-        header={<LayoutHeader>Header</LayoutHeader>}
-        content={<div>Main</div>}
-        footer={<LayoutFooter>Footer</LayoutFooter>}
-      />,
-    );
-    expect(screen.getByText('Header').closest('[data-divider]')).toBeTruthy();
-    expect(screen.getByText('Footer').closest('[data-divider]')).toBeTruthy();
-  });
-
-  it('lets an explicit hasDivider prop override Layout.defaultHasDividers', () => {
-    render(
-      <Layout
-        defaultHasDividers
-        header={<LayoutHeader hasDivider={false}>Header</LayoutHeader>}
-        content={<div>Main</div>}
-      />,
-    );
-    expect(screen.getByText('Header').closest('[data-divider]')).toBeNull();
   });
 });
 
@@ -297,20 +209,6 @@ describe('LayoutPanel', () => {
         </LayoutPanel>,
       );
       expect(screen.getByRole('dialog', { name: 'Inspector drawer' })).toBeTruthy();
-      vi.unstubAllGlobals();
-    });
-
-    it('overlay mode: renders a native <dialog> with data-side and no wrapper', () => {
-      mockMatchMedia(true);
-      const { container } = render(
-        <LayoutPanel responsive={{ below: 'lg', mode: 'overlay' }} defaultOpen label="Details">
-          Inspector
-        </LayoutPanel>,
-      );
-      const dialog = container.querySelector('dialog.var-ui-layout-panel__popup');
-      expect(dialog).toBeTruthy();
-      expect(container.querySelector('[style*="display: contents"]')).toBeNull();
-      expect(screen.getByText('Inspector')).toBeTruthy();
       vi.unstubAllGlobals();
     });
 

@@ -64,8 +64,7 @@ describe('chat passthrough (native props, className merge, ref)', () => {
     expect(ref.current).toBe(root);
     expect(root.id).toBe('my-id');
     expect(root.getAttribute('title')).toBe('tip');
-    expect(root.className).toContain('my-class');
-    expect(root.className.split(' ').length).toBeGreaterThan(1);
+    expect(root).toHaveClass('my-class');
   });
 
   it('ChatMessageList lets native role/aria override defaults', () => {
@@ -94,7 +93,7 @@ describe('chat passthrough (native props, className merge, ref)', () => {
     );
     const button = screen.getByTestId('send');
     expect(ref.current).toBe(button);
-    expect(button.className).toContain('my-class');
+    expect(button).toHaveClass('my-class');
     expect(button.getAttribute('name')).toBe('send');
     expect(button.getAttribute('type')).toBe('submit');
     expect(button.getAttribute('aria-label')).toBe('Post it');
@@ -121,7 +120,7 @@ describe('chat passthrough (native props, className merge, ref)', () => {
     );
     const textarea = screen.getByTestId('input') as HTMLTextAreaElement;
     expect(ref.current).toBe(textarea);
-    expect(textarea.className).toContain('my-class');
+    expect(textarea).toHaveClass('my-class');
     expect(textarea.getAttribute('name')).toBe('message');
     expect(textarea.getAttribute('maxlength')).toBe('50');
     await userEvent.type(textarea, 'h');

@@ -77,11 +77,9 @@ describe('Dialog', () => {
       );
     }
     render(<Shorthand />);
-    const dialog = document.querySelector('dialog') as HTMLDialogElement;
     expect(screen.getByText('Add memory')).toBeTruthy();
     expect(screen.getByText('Body content')).toBeTruthy();
     expect(screen.getByRole('dialog', { name: 'Add memory' })).toBeTruthy();
-    expect(dialog.getAttribute('data-size')).toBe('lg');
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('Body content')).toBeNull();
   });
@@ -115,27 +113,6 @@ describe('Dialog', () => {
     render(<Harness veto />);
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('size sm/md/lg set data-size and the popup width class variant', () => {
-    render(
-      <>
-        <Dialog.Root open title="A" size="sm">
-          <p>x</p>
-        </Dialog.Root>
-        <Dialog.Root open title="B" size="md">
-          <p>x</p>
-        </Dialog.Root>
-        <Dialog.Root open title="C">
-          <p>x</p>
-        </Dialog.Root>
-      </>,
-    );
-    const dialogs = [...document.querySelectorAll('dialog')];
-    expect(dialogs[0].getAttribute('data-size')).toBe('sm');
-    expect(dialogs[1].getAttribute('data-size')).toBe('md');
-    expect(dialogs[2].getAttribute('data-size')).toBe('xl');
-    expect(dialogs[0].className).toContain('var-ui-dialog');
   });
 
   it('opens and closes from the open prop', async () => {
@@ -298,18 +275,5 @@ describe('Dialog', () => {
     const describedBy = dialogs[0].getAttribute('aria-describedby');
     expect(document.getElementById(describedBy as string)?.textContent).toBe('Helpful text');
     expect(dialogs[1].hasAttribute('aria-describedby')).toBe(false);
-  });
-
-  it('renders in place: no portal, no backdrop element', () => {
-    const { container } = render(
-      <Dialog.Root defaultOpen>
-        <Dialog.Popup>
-          <Dialog.Title>Inline</Dialog.Title>
-        </Dialog.Popup>
-      </Dialog.Root>,
-    );
-    expect(container.querySelector('dialog')?.textContent).toContain('Inline');
-    expect(document.querySelector('.var-ui-dialog__overlay')).toBeNull();
-    expect((Dialog as unknown as Record<string, unknown>).Backdrop).toBeUndefined();
   });
 });

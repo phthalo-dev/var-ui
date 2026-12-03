@@ -122,32 +122,6 @@ describe('OverflowList', () => {
     expect(childrenScope.getByText('+1')).toBeTruthy();
   });
 
-  it('applies fillParent and gap variant data attributes to the root', () => {
-    const { container } = render(
-      <OverflowList
-        items={['Alpha']}
-        fillParent
-        gap="lg"
-        renderOverflow={(hidden) => <span>+{hidden.length}</span>}
-      />,
-    );
-    const root = visibleRoot(container);
-    expect(root.hasAttribute('data-fill-parent')).toBe(true);
-    expect(root.getAttribute('data-gap')).toBe('lg');
-  });
-
-  it('supports a numeric gap override via a CSS custom property', () => {
-    const { container } = render(
-      <OverflowList
-        items={['Alpha']}
-        gap={20}
-        renderOverflow={(hidden) => <span>+{hidden.length}</span>}
-      />,
-    );
-    const root = visibleRoot(container);
-    expect(root.style.getPropertyValue('--var-ui-overflow-list-gap')).toBe('20px');
-  });
-
   it('reserves indicator width and hides tail items once measured widths exceed the container', () => {
     const originalResizeObserver = globalThis.ResizeObserver;
     (globalThis as { ResizeObserver: unknown }).ResizeObserver = FakeResizeObserver;

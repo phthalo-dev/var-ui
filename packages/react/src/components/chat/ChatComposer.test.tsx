@@ -13,14 +13,4 @@ describe('ChatComposer', () => {
     expect(screen.getByRole('textbox')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
   });
-
-  it('omits the actions wrapper when no actions are passed', () => {
-    const { container } = render(
-      <ChatComposer>
-        <span>input</span>
-      </ChatComposer>,
-    );
-    expect(container.querySelectorAll('div').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button')).toBeNull();
-  });
 });

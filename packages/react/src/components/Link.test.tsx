@@ -16,7 +16,7 @@ describe('Link', () => {
     const a = screen.getByRole('link', { name: 'Docs' });
     expect(ref.current).toBe(a);
     expect(a.getAttribute('target')).toBe('_blank');
-    expect(a.className).toContain('mine');
+    expect(a).toHaveClass('mine');
     await userEvent.click(a);
     expect(onClick).toHaveBeenCalledTimes(1);
   });

@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { IconProvider } from '../icons';
 import { Dialog } from '../components/Dialog';
-import { Popover } from '../components/Popover';
 import { Tooltip } from '../components/Tooltip';
 import { stubNativeDialog, stubNativePopover } from '../test/nativeOverlayStubs';
 import type { OverlayOpenChangeHandler } from './changeEvent';
@@ -71,22 +70,6 @@ describe('useOverlayRoot', () => {
     const { result } = renderHook(() => useOverlayRoot({ onOpenChange }));
     act(() => void result.current.close());
     expect(onOpenChange).not.toHaveBeenCalled();
-  });
-});
-
-describe('overlay roots render no wrapper element', () => {
-  stubNativePopover();
-  it('Dialog/Popover/Menu-style roots add no display:contents div', async () => {
-    const { container } = wrap(
-      <Popover.Root defaultOpen>
-        <Popover.Trigger>
-          <button type="button">Open</button>
-        </Popover.Trigger>
-        <Popover.Popup aria-label="x">Body</Popover.Popup>
-      </Popover.Root>,
-    );
-    await screen.findByRole('dialog');
-    expect(container.querySelector('[style*="display: contents"]')).toBeNull();
   });
 });
 

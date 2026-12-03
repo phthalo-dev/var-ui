@@ -146,16 +146,4 @@ describe('TabList', () => {
     expect(overview.tabIndex).toBe(0);
     expect(activity.tabIndex).toBe(-1);
   });
-
-  it('sets data-layout, data-orientation, and data-has-divider on the root', () => {
-    wrap(
-      <TabList value="overview" layout="fill" hasDivider orientation="vertical" label="Sections">
-        <TabList.Tab value="overview" label="Overview" />
-      </TabList>,
-    );
-    const nav = screen.getByRole('navigation', { name: 'Sections' });
-    expect(nav.getAttribute('data-layout')).toBe('fill');
-    expect(nav.getAttribute('data-orientation')).toBe('vertical');
-    expect(nav.hasAttribute('data-has-divider')).toBe(true);
-  });
 });

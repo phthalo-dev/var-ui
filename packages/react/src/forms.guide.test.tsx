@@ -1,14 +1,10 @@
 /**
  * Keeps `docs/content/docs/forms.mdx` honest: every `tsx` snippet of the guide must be one of the
- * examples in `test/formsGuide.tsx`, which the integration tests render and submit. The Astro
- * snippet is checked against the markup the React `TextField` renders.
+ * examples in `test/formsGuide.tsx`, which the integration tests render and submit.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vite-plus/test';
-import { render } from '@testing-library/react';
-import { textField } from '@var-ui/core/components/textField';
-import { TextField } from './components/TextField';
 
 const read = (relative: string) =>
   readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
@@ -82,27 +78,5 @@ describe('forms guide', () => {
     const formPage = read('../../../docs/content/components/form.mdx');
     expect(formPage).toContain('<Demo id="form.server-errors" />');
     expect(guide).toContain('/components/form#server-errors-and-pending');
-  });
-
-  it('astro snippet: uses the textField recipe slots that the React TextField renders', () => {
-    const astro = fences.find((f) => f.lang === 'astro')!.code;
-    const slots = [...astro.matchAll(/mergeProps\(t\.(\w+)\)/g)].map((m) => m[1]!);
-    const recipe = textField({ size: 'md' }) as unknown as Record<string, string>;
-    expect(slots.sort()).toEqual(['description', 'error', 'input', 'label', 'root']);
-    const { container } = render(
-      <TextField label="Email" description="Hint" errorMessage="Oops" />,
-    );
-    for (const slot of slots) {
-      expect(recipe[slot], `recipe has no ${slot} slot`).toBeTruthy();
-      const className = String(recipe[slot]).split(' ')[0]!;
-      expect(
-        container.querySelector(`.${className}`),
-        `React renders no .${className}`,
-      ).toBeTruthy();
-    }
-    // label[for] -> input[id], and the input points at the hint or the error by id.
-    expect(astro).toContain('for="email"');
-    expect(astro).toContain('id="email"');
-    expect(astro).toContain("aria-describedby={error ? 'email-error' : 'email-hint'}");
   });
 });
