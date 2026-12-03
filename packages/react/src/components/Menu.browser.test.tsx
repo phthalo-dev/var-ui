@@ -600,13 +600,11 @@ describe('Menu.ContextMenu anchoring', () => {
     await settled(popup());
     expect(isOpen()).toBe(true);
     const p = popup().getBoundingClientRect();
-    // Surface is at 100,100: pointer is at 150,160. `bottom start` opens down from the point.
-    expect(Math.round(p.left)).toBe(150);
-    expect(p.top).toBeGreaterThanOrEqual(160 - 1);
-    expect(p.top).toBeLessThan(160 + 20);
-    const anchor = document.querySelector<HTMLElement>('[data-var-ui-context-menu-anchor]')!;
-    expect(anchor.style.left).toBe('150px');
-    expect(anchor.style.top).toBe('160px');
+    const s = surface().getBoundingClientRect();
+    // The pointer is 50,60 into the surface. `bottom start` opens down from the point.
+    expect(Math.round(p.left)).toBe(Math.round(s.left + 50));
+    expect(p.top).toBeGreaterThanOrEqual(s.top + 60 - 1);
+    expect(p.top).toBeLessThan(s.top + 60 + 20);
     // The menu itself holds focus (opened without a focus strategy); arrows reach the items.
     expect(menuEl()!.contains(document.activeElement)).toBe(true);
     await userEvent.keyboard('{ArrowDown}');
@@ -650,9 +648,10 @@ describe('Menu.ContextMenu anchoring', () => {
     await raf();
     sampling = false;
     expect(frames.length).toBeGreaterThan(0);
+    const s = surface().getBoundingClientRect();
     for (const frame of frames) {
-      expect(Math.round(frame.left)).toBe(150);
-      expect(frame.top).toBeGreaterThanOrEqual(160 - 1);
+      expect(Math.round(frame.left)).toBe(Math.round(s.left + 50));
+      expect(frame.top).toBeGreaterThanOrEqual(s.top + 60 - 1);
     }
   });
 
@@ -664,9 +663,11 @@ describe('Menu.ContextMenu anchoring', () => {
     await closed(popup());
     await userEvent.click(surface(), { button: 'right', position: { x: 60, y: 90 } });
     await settled(popup());
-    // Surface is at 100,100: the pointer is at x 160 (far enough from the first click, and close
-    // enough to the start edge that the menu fits without flipping, with or without a gutter).
-    expect(Math.round(popup().getBoundingClientRect().left)).toBe(160);
+    // The pointer is 60 into the surface: far enough from the first click, and close enough to the
+    // start edge that the menu fits without flipping, with or without a gutter.
+    expect(Math.round(popup().getBoundingClientRect().left)).toBe(
+      Math.round(surface().getBoundingClientRect().left + 60),
+    );
   });
 
   test('keyboard invocation (ContextMenu key) anchors to the focused target bottom-start', async () => {

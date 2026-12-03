@@ -66,8 +66,8 @@ test('Close closes the dialog and returns focus to the trigger', async () => {
 - Assert what a user or assistive technology observes: role, name and `aria-*` state, focus, visibility, geometry relative to the anchor or `viewport()`, hit-testing, contrast (`contrast()`), callback arguments and form values.
 - The documented hooks `data-open`, `data-closed` and `data-placement` are public API, so you can assert them.
 - Never assert class names, CSS text, token values, or a computed style string that is not itself the visible outcome.
-- Wait on a condition (`expect.element`, `vi.waitFor`, `animating()`, `closed()`). Never sleep. Use fake timers for time-based behaviour.
-- Leave resets to `setup.browser.ts`. After every test it closes open popovers and dialogs, unmounts, and restores the `<html>` and `<body>` attributes, `localStorage`, the viewport and media emulated with `emulateMedia({ reducedMotion, forcedColors, colorScheme })`. It also loads `@var-ui/core/styles` and puts the default theme class on `<html>`, so a test file does not import or apply the theme.
+- Wait on a condition (`expect.element`, `vi.waitFor`, `animating()`, `closed()`). Never sleep. For a delay (hover intent, auto-dismiss), call `fakeClock()` from `src/test/browser.ts` and step it with the `advance(ms)` it returns: to just before the delay to show nothing happened yet, and just past it to show it did.
+- Leave resets to `setup.browser.ts`. After every test it closes open popovers and dialogs, unmounts, and restores the `<html>` and `<body>` attributes, `localStorage`, real timers, the viewport and media emulated with `emulateMedia({ reducedMotion, forcedColors, colorScheme })`. It also loads `@var-ui/core/styles` and puts the default theme class on `<html>`, so a test file does not import or apply the theme.
 
 ## Running CI locally in Docker
 

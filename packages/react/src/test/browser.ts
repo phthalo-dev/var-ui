@@ -1,3 +1,4 @@
+import { act } from '@testing-library/react';
 import { expect, vi } from 'vite-plus/test';
 import { cdp, userEvent } from 'vite-plus/test/browser';
 
@@ -172,6 +173,18 @@ export async function resetMedia(): Promise<void> {
   if (!mediaEmulated) return;
   mediaEmulated = false;
   await cdpSend('Emulation.setEmulatedMedia', { features: [] });
+}
+
+/**
+ * Put `setTimeout`, `clearTimeout` and `performance.now` on a fake clock for the rest of the test, so
+ * a delay passes when the test says so, not when a loaded runner gets round to it. Returns
+ * `advance(ms)`, which moves the clock, runs the timers that fall due and flushes the React updates
+ * they cause. `setup.browser.ts` restores the real clock after every test. Do not wait with
+ * `vi.waitFor` on a fake clock: it advances the clock on every retry.
+ */
+export function fakeClock(): (ms: number) => void {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  return (ms) => act(() => void vi.advanceTimersByTime(ms));
 }
 
 let held: HTMLStyleElement | null = null;

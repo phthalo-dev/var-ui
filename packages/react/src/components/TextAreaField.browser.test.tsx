@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { TextAreaField } from './TextAreaField';
@@ -22,7 +22,7 @@ describe('TextAreaField (#142)', () => {
     expect(area.scrollHeight).toBeGreaterThan(area.clientHeight);
   });
 
-  test('a required field shows a marker that is not part of its name', () => {
+  test('a required field is required and shows a marker', async () => {
     render(
       <DesignSystemProvider>
         <TextAreaField label="Content" required />
@@ -30,8 +30,6 @@ describe('TextAreaField (#142)', () => {
     );
     const label = document.querySelector('label')!;
     expect(getComputedStyle(label, '::after').content).toContain('*');
-    expect(document.querySelector('textarea')!.getAttribute('aria-required') ?? 'true').toBe(
-      'true',
-    );
+    await expect.element(page.getByLabelText('Content')).toBeRequired();
   });
 });

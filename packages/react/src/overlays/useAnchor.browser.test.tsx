@@ -197,8 +197,10 @@ describe('useVirtualAnchor', () => {
     q('move').click();
     await raf();
     expect(q('point').style.getPropertyValue('anchor-name')).toMatch(/^--var-ui-/);
+    const point = q('point').getBoundingClientRect();
+    expect([point.left, point.top]).toEqual([220, 300]);
     const popup = q('popup-ctx').getBoundingClientRect();
-    expect(popup.top).toBeCloseTo(301, 0);
-    expect(popup.left + popup.width / 2).toBeGreaterThan(200);
+    expect(popup.top).toBeCloseTo(point.bottom, 0);
+    expect(popup.left + popup.width / 2).toBeCloseTo(point.left + point.width / 2, 0);
   });
 });

@@ -1,10 +1,10 @@
-import { act, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vite-plus/test';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { IconProvider } from '../icons';
 import type { OverlayOpenChangeHandler } from '../overlays';
-import { raf } from '../test/browser';
+import { fakeClock, raf } from '../test/browser';
 import { HoverCard, type HoverCardRootProps } from './HoverCard';
 import { Link } from './Link';
 
@@ -79,13 +79,19 @@ describe('HoverCard (real browser)', () => {
 
   test('stays open when the pointer moves onto the card, closes after leaving it', async () => {
     render(<Fixture closeDelay={60} />);
+    const advance = fakeClock();
     await userEvent.hover(q('trigger'));
-    await until(showing);
+    advance(20);
+    expect(showing()).toBe(true);
     await userEvent.hover(q('card'));
-    await new Promise((r) => setTimeout(r, 200));
+    // Far past the close delay: still open because the card is hovered.
+    advance(1000);
     expect(showing()).toBe(true);
     await userEvent.unhover(q('card'));
-    await until(() => !showing());
+    advance(59);
+    expect(showing()).toBe(true);
+    advance(1);
+    expect(showing()).toBe(false);
   });
 
   test('keyboard: Tab opens (focus), Tab into the card keeps it open, Tab out closes, Escape closes', async () => {
@@ -96,9 +102,11 @@ describe('HoverCard (real browser)', () => {
     await until(showing);
     expect(reasons(onOpenChange)[0]).toEqual([true, 'focus']);
     // The card is rendered in place after the trigger, so Tab moves into its link.
+    const advance = fakeClock();
     await userEvent.tab();
     expect(document.activeElement).toBe(q('inner'));
-    await new Promise((r) => setTimeout(r, 120));
+    // Far past the close delay: focus inside the card keeps it open.
+    advance(1000);
     expect(showing()).toBe(true);
     await userEvent.keyboard('{Escape}');
     await until(() => !showing());
@@ -116,63 +124,62 @@ describe('HoverCard (real browser)', () => {
   test('touch pointers do not open it', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<Fixture onOpenChange={onOpenChange} />);
+    const advance = fakeClock();
     q('trigger').dispatchEvent(
       new PointerEvent('pointerover', { pointerType: 'touch', bubbles: true }),
     );
-    await new Promise((r) => setTimeout(r, 120));
+    // Far past the open delay.
+    advance(1000);
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   test('reports nothing after unmount while an open or close delay is pending', () => {
-    // A fake clock, so the pending delay is passed deterministically, not slept through.
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      const enter = () =>
-        q('trigger').dispatchEvent(
-          new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true }),
-        );
-      const leave = () =>
-        q('trigger').dispatchEvent(
-          new PointerEvent('pointerout', { pointerType: 'mouse', bubbles: true }),
-        );
+    const advance = fakeClock();
+    const enter = () =>
+      q('trigger').dispatchEvent(
+        new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true }),
+      );
+    const leave = () =>
+      q('trigger').dispatchEvent(
+        new PointerEvent('pointerout', { pointerType: 'mouse', bubbles: true }),
+      );
 
-      // Still mounted, each delay reports.
-      const mounted = vi.fn<OverlayOpenChangeHandler>();
-      const first = render(<Fixture onOpenChange={mounted} />);
-      enter();
-      act(() => void vi.advanceTimersByTime(1000));
-      leave();
-      act(() => void vi.advanceTimersByTime(1000));
-      expect(reasons(mounted)).toEqual([
-        [true, 'hover'],
-        [false, 'hover'],
-      ]);
-      first.unmount();
+    // Still mounted, each delay reports.
+    const mounted = vi.fn<OverlayOpenChangeHandler>();
+    const first = render(<Fixture onOpenChange={mounted} />);
+    enter();
+    advance(1000);
+    leave();
+    advance(1000);
+    expect(reasons(mounted)).toEqual([
+      [true, 'hover'],
+      [false, 'hover'],
+    ]);
+    first.unmount();
 
-      const opening = vi.fn<OverlayOpenChangeHandler>();
-      const second = render(<Fixture onOpenChange={opening} />);
-      enter();
-      second.unmount();
-      vi.advanceTimersByTime(1000);
-      expect(opening).not.toHaveBeenCalled();
+    const opening = vi.fn<OverlayOpenChangeHandler>();
+    const second = render(<Fixture onOpenChange={opening} />);
+    enter();
+    second.unmount();
+    advance(1000);
+    expect(opening).not.toHaveBeenCalled();
 
-      const closing = vi.fn<OverlayOpenChangeHandler>();
-      const third = render(<Fixture defaultOpen onOpenChange={closing} />);
-      leave();
-      third.unmount();
-      vi.advanceTimersByTime(1000);
-      expect(closing).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
+    const closing = vi.fn<OverlayOpenChangeHandler>();
+    const third = render(<Fixture defaultOpen onOpenChange={closing} />);
+    leave();
+    third.unmount();
+    advance(1000);
+    expect(closing).not.toHaveBeenCalled();
   });
 
   test('disabled: never opens', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<Fixture disabled onOpenChange={onOpenChange} />);
+    const advance = fakeClock();
     await userEvent.hover(q('trigger'));
     await userEvent.tab();
-    await new Promise((r) => setTimeout(r, 120));
+    // Far past the open delay.
+    advance(1000);
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(showing()).toBe(false);
   });

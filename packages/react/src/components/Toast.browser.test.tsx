@@ -160,7 +160,8 @@ describe('Toast placement and offset (#242)', () => {
     const r = region()!.getBoundingClientRect();
     const v = viewport();
     expect(Math.round(v.bottom - r.bottom)).toBe(64);
-    expect(Math.round(v.right - r.right)).toBe(16);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    expect(Math.round(v.right - r.right)).toBe(rem);
     expect(region()!.classList.contains('mine')).toBe(true);
   });
 

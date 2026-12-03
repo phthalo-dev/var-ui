@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vite-plus/test';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { IconProvider } from '../icons';
 import { raf, settled } from '../test/browser';
+import { Button } from './Button';
 import { SegmentedControl } from './SegmentedControl';
 import { SideNavItem, SideNavSection } from './SideNav';
 import { TopNav, TopNavItem } from './TopNav';
@@ -91,7 +92,9 @@ describe('SegmentedControl header metrics', () => {
     );
     await raf();
     const group = getByRole('radiogroup');
-    expect(group.getBoundingClientRect().width).toBe(300);
+    expect(group.getBoundingClientRect().width).toBe(
+      group.parentElement!.getBoundingClientRect().width,
+    );
     const widths = [...group.children].map((el) => el.getBoundingClientRect().width);
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(0.5);
   });
@@ -100,6 +103,7 @@ describe('SegmentedControl header metrics', () => {
     const { getByRole } = render(
       <Shell>
         <SegmentedControl aria-label="Framework" layout="icon" options={options} />
+        <Button>Same size</Button>
       </Shell>,
     );
     await raf();
@@ -107,7 +111,9 @@ describe('SegmentedControl header metrics', () => {
     const segment = group.firstElementChild as HTMLElement;
     const rect = segment.getBoundingClientRect();
     expect(Math.abs(rect.width - rect.height)).toBeLessThan(0.5);
-    expect(group.getBoundingClientRect().height).toBe(32);
+    expect(group.getBoundingClientRect().height).toBe(
+      getByRole('button', { name: 'Same size' }).getBoundingClientRect().height,
+    );
   });
 
   test('the segment (focus ring) radius equals the indicator radius', async () => {
@@ -148,10 +154,10 @@ describe('SegmentedControl header metrics', () => {
 });
 
 describe('TopNav item metrics', () => {
-  test('items match the 32px control height and selecting one does not shift its width', async () => {
-    const { getByText, rerender } = render(
+  test("items match the bar's control height and selecting one does not shift its width", async () => {
+    const { getByText, getByRole, rerender } = render(
       <Shell>
-        <TopNav>
+        <TopNav endContent={<Button>Search</Button>}>
           <TopNavItem label="Components" href="#c" />
         </TopNav>
       </Shell>,
@@ -159,11 +165,13 @@ describe('TopNav item metrics', () => {
     await raf();
     const item = () => getByText('Components').closest('a')!;
     const before = item().getBoundingClientRect();
-    expect(before.height).toBe(32);
+    expect(before.height).toBe(
+      getByRole('button', { name: 'Search' }).getBoundingClientRect().height,
+    );
 
     rerender(
       <Shell>
-        <TopNav>
+        <TopNav endContent={<Button>Search</Button>}>
           <TopNavItem label="Components" href="#c" selected />
         </TopNav>
       </Shell>,

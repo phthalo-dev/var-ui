@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vite-plus/tes
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { IconProvider } from '../icons';
 import { resetHoverWarmUp, type OverlayOpenChangeHandler } from '../overlays';
-import { raf } from '../test/browser';
+import { fakeClock, raf } from '../test/browser';
 import { Button } from './Button';
 import { Tooltip, type TooltipRootProps } from './Tooltip';
 
@@ -107,44 +107,48 @@ describe('Tooltip (real browser)', () => {
 
   test('stays open while the pointer is over the popup (hoverable) and closes after leaving it', async () => {
     render(<Fixture closeDelay={60} />);
+    const advance = fakeClock();
     await userEvent.hover(q('trigger'));
-    await until(showing);
+    advance(20);
+    expect(showing()).toBe(true);
     await userEvent.hover(tip());
-    // Longer than closeDelay: still open because the popup is hovered.
-    await new Promise((r) => setTimeout(r, 200));
+    // Far past the close delay: still open because the popup is hovered.
+    advance(1000);
     expect(showing()).toBe(true);
     await userEvent.unhover(tip());
-    await until(() => !showing());
+    advance(59);
+    expect(showing()).toBe(true);
+    advance(1);
+    expect(showing()).toBe(false);
   });
 
   test('warm-up: a second tooltip opens with no delay right after the first closed', async () => {
-    // The warm window (500ms) is wall clock, and a loaded runner can spend longer than that between
-    // two awaits: freeze the hook's clock so "right after" is exact, and give the tooltip an open
-    // delay it could never wait out (`until` times out in 2s): it opens only if the warm-up skipped it.
-    const frozen = vi.spyOn(performance, 'now').mockReturnValue(performance.now());
-    try {
-      render(<Fixture openDelay={60_000} closeDelay={0} />);
-      await userEvent.hover(q('trigger2'));
-      await until(() => showing('tip2'));
-      await userEvent.unhover(q('trigger2'));
-      await until(() => !showing('tip2'));
-      await userEvent.hover(q('trigger'));
-      await until(showing);
-    } finally {
-      frozen.mockRestore();
-    }
+    render(<Fixture />);
+    const advance = fakeClock();
+    await userEvent.hover(q('trigger2'));
+    advance(20);
+    expect(showing('tip2')).toBe(true);
+    await userEvent.unhover(q('trigger2'));
+    advance(20);
+    expect(showing('tip2')).toBe(false);
+    // The clock never reaches the open delay (20ms): it opens only if the warm-up skipped it.
+    await userEvent.hover(q('trigger'));
+    advance(0);
+    expect(showing()).toBe(true);
   });
 
   test('touch pointers do not open it', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<Fixture onOpenChange={onOpenChange} />);
+    const advance = fakeClock();
     const trigger = q('trigger');
     trigger.dispatchEvent(
       new PointerEvent('pointerenter', { pointerType: 'touch', bubbles: false }),
     );
     // React listens to `pointerover`/`pointerout` for enter/leave.
     trigger.dispatchEvent(new PointerEvent('pointerover', { pointerType: 'touch', bubbles: true }));
-    await new Promise((r) => setTimeout(r, 120));
+    // Far past the open delay.
+    advance(1000);
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(showing()).toBe(false);
   });
@@ -152,9 +156,11 @@ describe('Tooltip (real browser)', () => {
   test('disabled: no tooltip on hover or focus', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<Fixture disabled onOpenChange={onOpenChange} />);
+    const advance = fakeClock();
     await userEvent.hover(q('trigger'));
     await userEvent.tab();
-    await new Promise((r) => setTimeout(r, 120));
+    // Far past the open delay.
+    advance(1000);
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(showing()).toBe(false);
   });

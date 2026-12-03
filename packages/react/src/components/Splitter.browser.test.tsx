@@ -14,6 +14,10 @@ const widths = (c: HTMLElement) =>
 const heights = (c: HTMLElement) =>
   panels(c).map((p) => Math.round(p.getBoundingClientRect().height));
 const now = (el: HTMLElement) => Number(el.getAttribute('aria-valuenow'));
+/** The splitter's width less its dividers: the room the panels share. */
+const room = (c: HTMLElement) =>
+  panels(c)[0]!.parentElement!.getBoundingClientRect().width -
+  seps(c).reduce((sum, sep) => sum + sep.getBoundingClientRect().width, 0);
 
 /** A trusted mouse drag (real pointer events) from `from` to `to`, in viewport coordinates. */
 async function drag(from: { x: number; y: number }, to: { x: number; y: number }) {
@@ -59,8 +63,8 @@ describe('Splitter (real browser)', () => {
     );
     await raf();
     const [a, b] = widths(container);
-    expect(a! + b!).toBe(599);
-    expect(Math.abs(a! - 0.3 * 599)).toBeLessThanOrEqual(1);
+    expect(Math.abs(a! + b! - room(container))).toBeLessThanOrEqual(1);
+    expect(Math.abs(a! - 0.3 * room(container))).toBeLessThanOrEqual(1);
   });
 
   test('a trusted pointer drag resizes the panels, and keeps tracking outside the handle', async () => {
@@ -74,8 +78,8 @@ describe('Splitter (real browser)', () => {
     const start = center(handle);
     await drag(start, { x: start.x + 100, y: start.y + 150 });
     const [a, b] = widths(container);
-    expect(Math.abs(a! - (299.5 + 100))).toBeLessThanOrEqual(3);
-    expect(a! + b!).toBe(599);
+    expect(Math.abs(a! - (room(container) / 2 + 100))).toBeLessThanOrEqual(3);
+    expect(Math.abs(a! + b! - room(container))).toBeLessThanOrEqual(1);
     expect(now(handle)).toBeGreaterThan(62);
     expect(now(handle)).toBeLessThan(71);
   });
@@ -248,8 +252,8 @@ describe('Splitter (real browser)', () => {
     );
     await raf();
     const w = widths(container);
-    expect(w[0]! + w[1]!).toBe(599);
-    expect(Math.abs(w[0]! - 0.2 * 599)).toBeLessThanOrEqual(1);
+    expect(Math.abs(w[0]! + w[1]! - room(container))).toBeLessThanOrEqual(1);
+    expect(Math.abs(w[0]! - 0.2 * room(container))).toBeLessThanOrEqual(1);
   });
 
   test('persists with autoSaveId across mounts', async () => {
@@ -268,7 +272,9 @@ describe('Splitter (real browser)', () => {
     );
     await raf();
     expect(now(seps(second.container)[0]!)).toBe(60);
-    expect(Math.abs(widths(second.container)[0]! - 0.6 * 599)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(widths(second.container)[0]! - 0.6 * room(second.container)),
+    ).toBeLessThanOrEqual(1);
   });
 
   test('nested splitters resize independently', async () => {
