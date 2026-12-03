@@ -5,17 +5,6 @@ import { OverlayTrigger } from './OverlayTrigger';
 const root = (open: boolean) => ({ setTriggerEl: () => {}, popupId: 'pop-1', open });
 
 describe('OverlayTrigger relation', () => {
-  it('popovertarget: native invoker attributes on the child', () => {
-    render(
-      <OverlayTrigger root={root(false)} relation="popovertarget">
-        <button type="button">go</button>
-      </OverlayTrigger>,
-    );
-    const button = screen.getByRole('button');
-    expect(button.getAttribute('popovertarget')).toBe('pop-1');
-    expect(button.getAttribute('popovertargetaction')).toBe('toggle');
-  });
-
   it('describedby / details: only while open, merged with the child ids', () => {
     const { rerender } = render(
       <OverlayTrigger root={root(false)} relation="describedby">

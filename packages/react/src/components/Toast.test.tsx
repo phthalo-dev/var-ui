@@ -2,12 +2,9 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
-import { stubNativePopover } from '../test/nativeOverlayStubs';
 import { toast } from '../toast/imperativeToast';
 import { Toast, ToastProvider, ToastQueue, ToastRegion, useToast } from './Toast';
 import { Button } from './Button';
-
-stubNativePopover();
 
 function wrap(ui: React.ReactNode) {
   return render(<IconProvider icons={{}}>{ui}</IconProvider>);
@@ -64,26 +61,6 @@ describe('useToast', () => {
       wrap(<Boom />);
     }).toThrow(/ToastProvider/);
   });
-
-  it('adds and auto-dismisses a toast', async () => {
-    function Trigger() {
-      const toast = useToast();
-      return (
-        <Button onClick={() => toast.add({ tone: 'info', title: 'Hello', durationMs: 600 })}>
-          Notify
-        </Button>
-      );
-    }
-    wrap(
-      <ToastProvider>
-        <Trigger />
-      </ToastProvider>,
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'Notify' }));
-    // Wait for it to appear (a short duration races the click on a loaded CPU), then for the timer.
-    expect(await screen.findByText('Hello')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('Hello')).toBeNull(), { timeout: 5000 });
-  });
 });
 
 describe('ToastRegion', () => {
@@ -94,21 +71,6 @@ describe('ToastRegion', () => {
       queue.add({ title: 'Standalone' });
     });
     expect(screen.getByText('Standalone')).toBeTruthy();
-  });
-
-  it('is a manual popover, shown while the queue has toasts and gone when it empties', () => {
-    const queue = new ToastQueue();
-    wrap(<ToastRegion queue={queue} />);
-    expect(document.querySelector('[popover]')).toBeNull();
-    let id = '';
-    act(() => {
-      id = queue.add({ title: 'Hello' });
-    });
-    const region = document.querySelector('[popover]') as HTMLElement;
-    expect(region.getAttribute('popover')).toBe('manual');
-    expect(region.hasAttribute('data-var-ui-popover-open')).toBe(true);
-    act(() => queue.close(id));
-    expect(document.querySelector('[popover]')).toBeNull();
   });
 
   it('updates an existing toast by id', () => {

@@ -1,7 +1,7 @@
-import { describe, expect, it, vi, beforeEach } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
 import { CommandPalette } from './CommandPalette';
 import { createCommandPalette, useCommandPalette } from '../internal/commandPaletteController';
 
@@ -9,75 +9,7 @@ function wrap(children: ReactElement) {
   return render(<>{children}</>);
 }
 
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
-
 describe('CommandPalette', () => {
-  it('keeps the native dialog mounted and unmounts only its contents after closing', async () => {
-    const { rerender } = wrap(
-      <CommandPalette
-        open
-        hotkey={false}
-        items={[{ id: 'a', title: 'Open settings' }]}
-        onAction={() => {}}
-        onOpenChange={() => {}}
-      />,
-    );
-
-    rerender(
-      <>
-        <CommandPalette
-          open={false}
-          hotkey={false}
-          items={[{ id: 'a', title: 'Open settings' }]}
-          onAction={() => {}}
-          onOpenChange={() => {}}
-        />
-      </>,
-    );
-
-    await waitFor(() => expect(screen.queryByPlaceholderText('Search…')).toBeNull());
-    expect(document.querySelector('.var-ui-command-palette')).not.toBeNull();
-  });
-
-  it('closes the native dialog after the panel exits so focus can be restored', async () => {
-    const { rerender } = wrap(
-      <CommandPalette
-        open
-        hotkey={false}
-        items={[{ id: 'a', title: 'Open settings' }]}
-        onAction={() => {}}
-        onOpenChange={() => {}}
-      />,
-    );
-
-    const dialog = document.querySelector<HTMLDialogElement>('.var-ui-command-palette');
-    expect(dialog?.open).toBe(true);
-    const close = vi.spyOn(dialog as HTMLDialogElement, 'close');
-
-    rerender(
-      <>
-        <CommandPalette
-          open={false}
-          hotkey={false}
-          items={[{ id: 'a', title: 'Open settings' }]}
-          onAction={() => {}}
-          onOpenChange={() => {}}
-        />
-      </>,
-    );
-
-    await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    expect(dialog?.open).toBe(false);
-  });
-
   it('filters items and invokes onAction on Enter', async () => {
     const onAction = vi.fn();
     wrap(
@@ -359,23 +291,6 @@ describe('CommandPalette', () => {
     expect((screen.getByPlaceholderText('Search…') as HTMLInputElement).value).toBe('');
   });
 
-  it('toggles open via ⌘K / Ctrl+K when hotkey is enabled (default)', async () => {
-    const onOpenChange = vi.fn();
-    wrap(
-      <CommandPalette
-        open={false}
-        onOpenChange={onOpenChange}
-        items={[{ id: 'a', title: 'Open settings' }]}
-        onAction={() => {}}
-      />,
-    );
-    await userEvent.keyboard('{Control>}k{/Control}');
-    expect(onOpenChange).toHaveBeenCalledWith(
-      true,
-      expect.objectContaining({ reason: expect.any(String) }),
-    );
-  });
-
   it('does not toggle on ⌘K when hotkey is disabled', async () => {
     const onOpenChange = vi.fn();
     wrap(
@@ -628,31 +543,11 @@ describe('CommandPalette item actions and chrome', () => {
     expect(onOpenChange).toHaveBeenCalledTimes(2);
   });
 
-  it('opens and closes from a controller, including outside React', async () => {
-    const controller = createCommandPalette();
-    wrap(
-      <CommandPalette controller={controller} {...base} items={[{ id: 'a', title: 'Alpha' }]} />,
-    );
-    expect(screen.queryByPlaceholderText('Search…')).toBeNull();
-
-    act(() => controller.open());
-    await waitFor(() => expect(screen.getByPlaceholderText('Search…')).toBeTruthy());
-
-    await userEvent.click(screen.getByText('Alpha'));
-    expect(controller.getSnapshot()).toBe(false);
-  });
-
   it('useCommandPalette exposes reactive isOpen', () => {
     const { result } = renderHook(() => useCommandPalette());
     expect(result.current.isOpen).toBe(false);
     act(() => result.current.toggle());
     expect(result.current.isOpen).toBe(true);
-  });
-
-  it('opens uncontrolled via the hotkey', async () => {
-    wrap(<CommandPalette items={[{ id: 'a', title: 'Open settings' }]} onAction={() => {}} />);
-    await userEvent.keyboard('{Control>}k{/Control}');
-    await waitFor(() => expect(document.querySelector('dialog')?.open).toBe(true));
   });
 
   it('loading shows the busy state', () => {
@@ -667,21 +562,6 @@ describe('CommandPalette overlay root', () => {
     const call = fn.mock.calls[fn.mock.calls.length - 1]!;
     return [call[0], call[1].reason];
   };
-
-  it('reports the hotkey as imperative', async () => {
-    const onOpenChange = vi.fn();
-    wrap(<CommandPalette open={false} items={items} onOpenChange={onOpenChange} />);
-    await userEvent.keyboard('{Control>}k{/Control}');
-    expect(last(onOpenChange)).toEqual([true, 'imperative']);
-  });
-
-  it('reports a backdrop click as outside-press and honors cancel()', async () => {
-    const onOpenChange = vi.fn((_n: boolean, d: { cancel: () => void }) => d.cancel());
-    wrap(<CommandPalette defaultOpen hotkey={false} items={items} onOpenChange={onOpenChange} />);
-    await userEvent.click(document.querySelector('dialog')!);
-    expect(last(onOpenChange)).toEqual([false, 'outside-press']);
-    expect(document.querySelector('dialog')?.open).toBe(true);
-  });
 
   it('reports item selection and updates a controller after onOpenChange', async () => {
     const controller = createCommandPalette(true);

@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import {
   animating,
@@ -176,6 +176,9 @@ describe('reason matrix', () => {
     await raf();
     await userEvent.click(q('body'));
     await userEvent.click(q('input'));
+    // A click on the dialog with no backdrop pointerdown first (a drag released over the backdrop).
+    dialogEl().click();
+    await raf();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
@@ -288,6 +291,18 @@ describe('veto and dedupe', () => {
     await raf();
     expect(dialog.matches(':modal')).toBe(true);
     expect(show).toHaveBeenCalled();
+  });
+
+  test('two cancel requests in a row report once', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    render(<TestDialog defaultOpen onOpenChange={onOpenChange} />);
+    await raf();
+    const dialog = dialogEl();
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await raf();
+    expect(reasons(onOpenChange)).toEqual([[false, 'imperative']]);
+    expect(dialog.open).toBe(false);
   });
 
   test('a close that follows our own reported request reports once', async () => {
@@ -426,6 +441,41 @@ describe('exit mounting', () => {
     await animating(dialogEl());
     expect(freezeAt(dialogEl(), 0.5)).toBeGreaterThan(0);
     expect((q('field') as HTMLInputElement).value).toBe('ab');
+  });
+
+  test('an infinite animation inside the body does not hold the exit open', async () => {
+    holdMotion();
+    // A script-driven spinner: the browser cancels a CSS animation once the closed dialog is
+    // `display: none`, but not a Web Animations one, so only the hook can ignore it.
+    const spin = (el: HTMLElement | null) =>
+      void el?.animate([{ rotate: '0turn' }, { rotate: '1turn' }], {
+        duration: 1000,
+        iterations: Infinity,
+      });
+    function WithSpinner({ open }: { open: boolean }) {
+      const root = useOverlayRoot({ open });
+      const dialog = useDialogElement(root);
+      return (
+        <dialog ref={dialog.ref} className="fx">
+          {dialog.mounted ? <span ref={spin}>loading</span> : null}
+        </dialog>
+      );
+    }
+    const { rerender } = render(<WithSpinner open />);
+    const spinner = page.getByText('loading');
+    await expect.element(spinner).toBeInTheDocument();
+    const dialog = spinner.element().closest('dialog')!;
+    const finishFinite = () => {
+      for (const animation of dialog.getAnimations({ subtree: true }))
+        if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
+    };
+    await animating(dialog);
+    finishFinite();
+    rerender(<WithSpinner open={false} />);
+    await animating(dialog);
+    await expect.element(spinner).toBeInTheDocument();
+    finishFinite();
+    await expect.element(spinner).not.toBeInTheDocument();
   });
 
   test('without a transition the body unmounts immediately', async () => {

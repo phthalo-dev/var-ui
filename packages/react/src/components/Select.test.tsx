@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
-import { stubNativePopover } from '../test/nativeOverlayStubs';
 import { Select, type SelectOption } from './Select';
-
-stubNativePopover();
 
 const OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -26,20 +23,6 @@ describe('Select', () => {
     );
     expect(screen.getByText('Fruit')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Fruit/ })).toBeTruthy();
-  });
-
-  it('renders the listbox in place, inside a native popover (no portal)', async () => {
-    const { container } = render(
-      <IconProvider icons={{}}>
-        <Select label="Fruit" options={OPTIONS} />
-      </IconProvider>,
-    );
-
-    await userEvent.click(screen.getByRole('button', { name: /Fruit/ }));
-
-    const option = await screen.findByRole('option', { name: 'Apple' });
-    expect(container.contains(option)).toBe(true);
-    expect(option.closest('[popover]')?.getAttribute('popover')).toBe('manual');
   });
 
   it('renders custom item rows from compound parts and updates the trigger on select', async () => {

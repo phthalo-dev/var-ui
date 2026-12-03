@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vite-plus/test';
 import { DesignSystemProvider } from '../DesignSystemProvider';
@@ -121,6 +121,50 @@ describe('HoverCard (real browser)', () => {
     );
     await new Promise((r) => setTimeout(r, 120));
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  test('reports nothing after unmount while an open or close delay is pending', () => {
+    // A fake clock, so the pending delay is passed deterministically, not slept through.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const enter = () =>
+        q('trigger').dispatchEvent(
+          new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true }),
+        );
+      const leave = () =>
+        q('trigger').dispatchEvent(
+          new PointerEvent('pointerout', { pointerType: 'mouse', bubbles: true }),
+        );
+
+      // Still mounted, each delay reports.
+      const mounted = vi.fn<OverlayOpenChangeHandler>();
+      const first = render(<Fixture onOpenChange={mounted} />);
+      enter();
+      act(() => void vi.advanceTimersByTime(1000));
+      leave();
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(reasons(mounted)).toEqual([
+        [true, 'hover'],
+        [false, 'hover'],
+      ]);
+      first.unmount();
+
+      const opening = vi.fn<OverlayOpenChangeHandler>();
+      const second = render(<Fixture onOpenChange={opening} />);
+      enter();
+      second.unmount();
+      vi.advanceTimersByTime(1000);
+      expect(opening).not.toHaveBeenCalled();
+
+      const closing = vi.fn<OverlayOpenChangeHandler>();
+      const third = render(<Fixture defaultOpen onOpenChange={closing} />);
+      leave();
+      third.unmount();
+      vi.advanceTimersByTime(1000);
+      expect(closing).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('disabled: never opens', async () => {

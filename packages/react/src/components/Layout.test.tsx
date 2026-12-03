@@ -11,9 +11,6 @@ import {
   useLayoutSlots,
 } from './Layout';
 import type { UseResizableResult } from '../hooks';
-import { stubNativeDialog } from '../test/nativeOverlayStubs';
-
-stubNativeDialog();
 
 /** Stubs `window.matchMedia` so `useMediaQuery` reports a fixed `matches` value for every query. */
 function mockMatchMedia(matches: boolean) {

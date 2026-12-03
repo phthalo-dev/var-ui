@@ -1,6 +1,5 @@
 import { afterEach, expect } from 'vite-plus/test';
 import { cleanup } from '@testing-library/react';
-import { stubNativeDialog, stubNativePopover } from './nativeOverlayStubs';
 
 class ResizeObserverStub {
   observe() {}
@@ -23,11 +22,46 @@ if (typeof globalThis.CSS.escape !== 'function') {
     String(value).replace(/[^a-zA-Z0-9_-]/g, (char) => `\\${char}`);
 }
 
-// jsdom has no top layer: stub `<dialog>.showModal()` and the `popover` API for every jsdom test
-// (behaviour that needs the platform lives in `*.browser.test.tsx`).
+// jsdom has no top layer. Give `<dialog>` and the `popover` API their observable effects, so
+// components that open one can render: the `open` attribute and `close` event, and
+// `data-var-ui-popover-open` (the `:popover-open` fallback `usePopoverElement` reads) with
+// `beforetoggle` / `toggle` events. Overlay behaviour is tested in `*.browser.test.tsx`.
 if (typeof HTMLDialogElement !== 'undefined') {
-  stubNativeDialog();
-  stubNativePopover();
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    },
+    close(this: HTMLDialogElement) {
+      if (!this.open) return;
+      this.removeAttribute('open');
+      queueMicrotask(() => this.dispatchEvent(new Event('close')));
+    },
+  });
+
+  const isOpen = (el: HTMLElement) => el.hasAttribute('data-var-ui-popover-open');
+  const toggle = (el: HTMLElement, newState: 'open' | 'closed') => {
+    if (isOpen(el) === (newState === 'open')) return;
+    const states = { newState, oldState: newState === 'open' ? 'closed' : 'open', source: null };
+    const before = Object.assign(
+      new Event('beforetoggle', { cancelable: newState === 'open' }),
+      states,
+    );
+    el.dispatchEvent(before);
+    if (before.defaultPrevented) return;
+    el.toggleAttribute('data-var-ui-popover-open', newState === 'open');
+    queueMicrotask(() => el.dispatchEvent(Object.assign(new Event('toggle'), states)));
+  };
+  Object.assign(HTMLElement.prototype, {
+    showPopover(this: HTMLElement) {
+      toggle(this, 'open');
+    },
+    hidePopover(this: HTMLElement) {
+      toggle(this, 'closed');
+    },
+    togglePopover(this: HTMLElement) {
+      toggle(this, isOpen(this) ? 'closed' : 'open');
+    },
+  });
 }
 
 // RTL auto-cleanup relies on vitest globals; register it explicitly instead.
