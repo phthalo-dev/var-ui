@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { getRegisteredCss } from 'typestyles';
-import { segmentedControl } from '../src/components/segmentedControl';
 import {
   getActiveSegmentedControlSegment,
   observeSegmentedControlIndicator,
@@ -11,16 +9,6 @@ import {
 } from '../src/components/indicators/segmented-control';
 
 describe('positionSegmentedControlIndicator', () => {
-  it('uses CSS var names that match the segmented-control recipe', () => {
-    segmentedControl();
-    const css = getRegisteredCss();
-    for (const name of Object.values(segmentedControlIndicatorCssVars)) {
-      expect(css).toContain(name);
-    }
-    expect(css).toContain('.var-ui-segmented-control');
-    expect(css).toMatch(/\.var-ui-segmented-control[^}]*background-color:/);
-  });
-
   it('positions the indicator to match the active segment', () => {
     const root = document.createElement('div');
 

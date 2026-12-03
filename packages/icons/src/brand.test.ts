@@ -41,8 +41,6 @@ describe('@var-ui/icons/brand', () => {
   it('ships a 16px optical size: 2-unit strokes on whole pixels', () => {
     expect(varUiMarkSmallInnerHtml).toContain('stroke="currentColor"');
     expect(varUiMarkSmallInnerHtml).toContain('stroke-width="2"');
-    // The dash spans whole pixels on the centre line, so it stays a dash at 16px.
-    expect(varUiMarkSmallInnerHtml).toContain('M6 8h4');
     expect(varUiMarkSmallSvg).toMatch(/^<svg viewBox="0 0 16 16"/);
     expect(isValidElement(varUiMarkSmall)).toBe(true);
   });

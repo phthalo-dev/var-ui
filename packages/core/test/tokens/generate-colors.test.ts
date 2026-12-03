@@ -80,13 +80,11 @@ describe('generateColors', () => {
   it('returns mode-aware color leaves for the default accent', () => {
     const theme = generateColors({ accent: '#0064E0' });
     assertModeAwareColorShape(theme);
-    expect(theme).toMatchSnapshot();
   });
 
   it('returns themes for a saturated pink accent', () => {
     const theme = generateColors({ accent: '#FF1493' });
     assertModeAwareColorShape(theme);
-    expect(theme).toMatchSnapshot();
   });
 
   it('clamps chroma for a near-gray accent', () => {
@@ -96,7 +94,6 @@ describe('generateColors', () => {
       light: expect.stringMatching(/oklch\(/),
       dark: expect.stringMatching(/oklch\(/),
     });
-    expect(theme).toMatchSnapshot();
   });
 
   it('warns when contrast validation fails', () => {

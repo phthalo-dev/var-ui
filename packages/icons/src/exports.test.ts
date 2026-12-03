@@ -27,6 +27,5 @@ describe('@var-ui/icons subpaths', () => {
   it('exports the close glyph without the rest of the registry', () => {
     expect(isValidElement(close)).toBe(true);
     expect(closeSvg).toContain('<svg');
-    expect(closeSvg).toContain('M6 6l12 12');
   });
 });

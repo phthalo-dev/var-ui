@@ -66,6 +66,60 @@ export default defineConfig({
         rules: { 'no-restricted-imports': 'off' },
       },
       {
+        // Tests assert what users see, not the CSS text a recipe generates. Prove styling in a
+        // browser test (`*.browser.test.tsx`) instead.
+        files: ['**/*.test.ts', '**/*.test.tsx'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              paths: [
+                {
+                  name: 'typestyles',
+                  importNames: ['getRegisteredCss'],
+                  message:
+                    'Do not grep generated CSS in tests. Assert the visible outcome in a browser test (*.browser.test.tsx).',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: [
+          // registerFontFace's only output is the @font-face rule it registers.
+          'packages/core/test/fonts/register-font-face.test.ts',
+          // The plain-CSS contract that docs/content/theming/plain-css.mdx promises to users.
+          'packages/core/test/class-contract.test.ts',
+          // Waiting for browser replacements (#368, phase C5; ChatMessageBubble goes in D2).
+          // Delete each entry with the file.
+          'packages/core/test/base-styles.test.ts',
+          'packages/core/test/button-ghost.test.ts',
+          'packages/core/test/code-block-diff.test.ts',
+          'packages/core/test/command-palette-dark-mode.test.ts',
+          'packages/core/test/components/anchored-css.test.ts',
+          'packages/core/test/components/app-shell.test.ts',
+          'packages/core/test/components/control-sizes-css.test.ts',
+          'packages/core/test/components/field.test.ts',
+          'packages/core/test/components/grid-columns.test.ts',
+          'packages/core/test/components/hue-color.test.ts',
+          'packages/core/test/components/menu.test.ts',
+          'packages/core/test/components/native-overlay-css.test.ts',
+          'packages/core/test/components/nativeOverlayGates.test.ts',
+          'packages/core/test/components/scroll-fade-rtl.test.ts',
+          'packages/core/test/components/switch-css.test.ts',
+          'packages/core/test/create-theme.test.ts',
+          'packages/core/test/forced-colors.test.ts',
+          'packages/core/test/header-chrome.test.ts',
+          'packages/core/test/progressCircleMeter.test.ts',
+          'packages/core/test/reduced-motion.test.ts',
+          'packages/core/test/text-block-extensions.test.ts',
+          'packages/core/test/theme-conditions.test.ts',
+          'packages/react/src/components/chat/ChatMessageBubble.test.tsx',
+        ],
+        rules: { 'no-restricted-imports': 'off' },
+      },
+      {
         files: ['**/*.test.ts', '**/*.spec.ts'],
         plugins: ['typescript', 'vitest'],
       },

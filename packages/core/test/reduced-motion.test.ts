@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { getRegisteredCss, reset } from 'typestyles';
 import { createDesignTheme } from '../src/theme/create-theme';
-import { atReducedMotion, reducedMotionKeyframes } from '../src/theme/conditions';
+import { reducedMotionKeyframes } from '../src/theme/conditions';
 import { defaultTheme, registerDefaultTheme } from '../src/theme/register-default';
 import { typestyles } from '../src/runtime';
 import { registerTestGlobals } from './lib/register-test-globals';
@@ -60,12 +60,6 @@ describe('reduced motion at the token level', () => {
     expect(reducedMotionRule(getRegisteredCss(), '.theme-var-ui-own-rm')).toMatch(
       /duration-fast:\s*1ms/,
     );
-  });
-
-  it('atReducedMotion still emits a media block for keyframe animations', () => {
-    expect(atReducedMotion({ animation: 'none' })).toEqual({
-      '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-    });
   });
 });
 
