@@ -1,9 +1,7 @@
 import { render } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
+import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { IconProvider } from '../icons';
 import type { OverlayOpenChangeHandler } from '../overlays';
@@ -25,10 +23,6 @@ beforeAll(() => {
   const slow = document.createElement('style');
   slow.textContent = ':root, :root[class] { --var-ui-duration-slow: 150ms; }';
   document.head.append(slow);
-});
-
-afterEach(() => {
-  document.documentElement.style.overflow = '';
 });
 
 const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;

@@ -1,16 +1,12 @@
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { useState } from 'react';
 import { Menu as AriaMenu, SubmenuTrigger } from 'react-aria-components';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
 import { NativePopover } from '../internal/NativePopover';
-import { animating, finishAll, freezeAt, holdMotion, raf, settled } from '../test/browser';
+import { animating, finishAll, freezeAt, holdMotion, raf, settled, closed } from '../test/browser';
 import { Dialog } from './Dialog';
 import { Menu } from './Menu';
+import { renderUI } from '../test/render';
 
 beforeAll(() => {
   const style = document.createElement('style');
@@ -19,16 +15,6 @@ beforeAll(() => {
     .surface { position: fixed; left: 100px; top: 100px; width: 300px; height: 200px; background: #ddd; }`;
   document.head.append(style);
 });
-
-function Wrap({ children, direction }: { children: React.ReactNode; direction?: 'rtl' | 'ltr' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument direction={direction}>
-        <IconProvider icons={{}}>{children}</IconProvider>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
 
 const trigger = () => document.querySelector<HTMLElement>('button[aria-haspopup]')!;
 /** The outermost menu popover. */
@@ -39,13 +25,6 @@ const item = (label: string) =>
     o.textContent?.includes(label),
   )!;
 const isOpen = () => popup().matches(':popover-open');
-
-/** Waits for the exit transition to end and the children to unmount. */
-async function closed() {
-  await raf();
-  await finishAll(popup());
-  await raf();
-}
 
 function Basic({
   onAction = () => {},
@@ -61,41 +40,39 @@ function Basic({
   top?: number;
 }) {
   return (
-    <Wrap direction={direction}>
-      <div
-        className="pin"
-        style={{ top, ...(direction === 'rtl' ? { left: 'auto', right: 40 } : {}) }}
-      >
-        <Menu.Root onOpenChange={onOpenChange}>
-          <Menu.Trigger>
-            <button type="button">Song</button>
-          </Menu.Trigger>
-          <Menu.Popup aria-label="Song actions" placement={placement}>
-            <Menu.Item id="lib" onAction={() => onAction('lib')}>
-              Add to Library
+    <div
+      className="pin"
+      style={{ top, ...(direction === 'rtl' ? { left: 'auto', right: 40 } : {}) }}
+    >
+      <Menu.Root onOpenChange={onOpenChange}>
+        <Menu.Trigger>
+          <button type="button">Song</button>
+        </Menu.Trigger>
+        <Menu.Popup aria-label="Song actions" placement={placement}>
+          <Menu.Item id="lib" onAction={() => onAction('lib')}>
+            Add to Library
+          </Menu.Item>
+          <Menu.Item id="queue" onAction={() => onAction('queue')}>
+            Add to Queue
+          </Menu.Item>
+          <Menu.Item id="disabled" disabled onAction={() => onAction('disabled')}>
+            Share
+          </Menu.Item>
+          <Menu.Separator />
+          <Menu.Section title="Danger">
+            <Menu.Item id="delete" onAction={() => onAction('delete')}>
+              Delete
             </Menu.Item>
-            <Menu.Item id="queue" onAction={() => onAction('queue')}>
-              Add to Queue
-            </Menu.Item>
-            <Menu.Item id="disabled" disabled onAction={() => onAction('disabled')}>
-              Share
-            </Menu.Item>
-            <Menu.Separator />
-            <Menu.Section title="Danger">
-              <Menu.Item id="delete" onAction={() => onAction('delete')}>
-                Delete
-              </Menu.Item>
-            </Menu.Section>
-          </Menu.Popup>
-        </Menu.Root>
-      </div>
-    </Wrap>
+          </Menu.Section>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
   );
 }
 
 describe('Menu on a native popover', () => {
   test('opens by click, in the top layer, in place (no portal)', async () => {
-    const { container } = render(<Basic />);
+    const { container } = renderUI(<Basic />);
     expect(menuEl()).toBeNull();
     await userEvent.click(trigger());
     await raf();
@@ -113,7 +90,7 @@ describe('Menu on a native popover', () => {
   });
 
   test.each([['{Enter}'], [' '], ['{ArrowDown}']])('opens by keyboard (%s)', async (key) => {
-    render(<Basic />);
+    renderUI(<Basic />);
     trigger().focus();
     await userEvent.keyboard(key);
     await raf();
@@ -122,7 +99,7 @@ describe('Menu on a native popover', () => {
   });
 
   test('the popup anchors to the trigger, never to one of its own items (#234)', async () => {
-    render(<Basic />);
+    renderUI(<Basic />);
     await userEvent.click(trigger());
     await settled(popup());
     const name = getComputedStyle(trigger()).getPropertyValue('anchor-name');
@@ -141,7 +118,7 @@ describe('Menu on a native popover', () => {
   });
 
   test('ArrowUp on the trigger opens with the last item focused', async () => {
-    render(<Basic />);
+    renderUI(<Basic />);
     trigger().focus();
     await userEvent.keyboard('{ArrowUp}');
     await raf();
@@ -150,7 +127,7 @@ describe('Menu on a native popover', () => {
   });
 
   test('arrow keys rove focus, skipping disabled items; Home/End jump', async () => {
-    render(<Basic />);
+    renderUI(<Basic />);
     trigger().focus();
     await userEvent.keyboard('{ArrowDown}');
     await raf();
@@ -168,7 +145,7 @@ describe('Menu on a native popover', () => {
   });
 
   test('typeahead moves focus to the matching item', async () => {
-    render(<Basic />);
+    renderUI(<Basic />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.keyboard('del');
@@ -178,12 +155,12 @@ describe('Menu on a native popover', () => {
 
   test('clicking an item runs onAction and closes; focus returns to the trigger', async () => {
     const onAction = vi.fn();
-    render(<Basic onAction={onAction} />);
+    renderUI(<Basic onAction={onAction} />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(item('Add to Queue'));
     expect(onAction).toHaveBeenCalledExactlyOnceWith('queue');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(menuEl()).toBeNull();
     expect(document.activeElement).toBe(trigger());
@@ -191,20 +168,20 @@ describe('Menu on a native popover', () => {
 
   test('Enter on an item runs onAction and closes', async () => {
     const onAction = vi.fn();
-    render(<Basic onAction={onAction} />);
+    renderUI(<Basic onAction={onAction} />);
     trigger().focus();
     await userEvent.keyboard('{ArrowDown}');
     await raf();
     await userEvent.keyboard('{Enter}');
     expect(onAction).toHaveBeenCalledExactlyOnceWith('lib');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(document.activeElement).toBe(trigger());
   });
 
   test('a disabled item is aria-disabled, never acts and does not close the menu', async () => {
     const onAction = vi.fn();
-    render(<Basic onAction={onAction} />);
+    renderUI(<Basic onAction={onAction} />);
     await userEvent.click(trigger());
     await raf();
     expect(item('Share').getAttribute('aria-disabled')).toBe('true');
@@ -215,7 +192,7 @@ describe('Menu on a native popover', () => {
   });
 
   test('sections and separators render with their roles', async () => {
-    render(<Basic />);
+    renderUI(<Basic />);
     await userEvent.click(trigger());
     await raf();
     expect(menuEl()!.getAttribute('aria-label')).toBe('Song actions');
@@ -227,11 +204,11 @@ describe('Menu on a native popover', () => {
 
   test('Escape closes the menu and focus returns to the trigger', async () => {
     const onOpenChange = vi.fn();
-    render(<Basic onOpenChange={onOpenChange} />);
+    renderUI(<Basic onOpenChange={onOpenChange} />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(menuEl()).toBeNull();
     expect(document.activeElement).toBe(trigger());
@@ -244,8 +221,8 @@ describe('Menu on a native popover', () => {
   test('an outside click closes it, the click lands on its target, reason outside-press', async () => {
     const onOpenChange = vi.fn();
     const onClick = vi.fn();
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <button type="button" data-testid="outside" onClick={onClick}>
           outside
         </button>
@@ -257,12 +234,12 @@ describe('Menu on a native popover', () => {
             <Menu.Item id="a">Alpha</Menu.Item>
           </Menu.Popup>
         </Menu.Root>
-      </Wrap>,
+      </>,
     );
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(document.querySelector('[data-testid="outside"]')!);
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onOpenChange.mock.calls[onOpenChange.mock.calls.length - 1]?.[1].reason).toBe(
@@ -272,19 +249,19 @@ describe('Menu on a native popover', () => {
 
   test('clicking the trigger again closes it', async () => {
     const onOpenChange = vi.fn();
-    render(<Basic onOpenChange={onOpenChange} />);
+    renderUI(<Basic onOpenChange={onOpenChange} />);
     await userEvent.click(trigger());
     await raf();
     expect(isOpen()).toBe(true);
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(onOpenChange.mock.calls.map((c) => c[0])).toEqual([true, false]);
   });
 
   test('Tab moves focus away and closes it', async () => {
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <Menu.Root>
           <Menu.Trigger>
             <button type="button">Song</button>
@@ -294,27 +271,25 @@ describe('Menu on a native popover', () => {
           </Menu.Popup>
         </Menu.Root>
         <button type="button">next</button>
-      </Wrap>,
+      </>,
     );
     await userEvent.click(trigger());
     await raf();
     await userEvent.tab();
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 
   test('details.cancel() vetoes closing', async () => {
-    render(
-      <Wrap>
-        <Menu.Root defaultOpen onOpenChange={(_next, details) => details.cancel()}>
-          <Menu.Trigger>
-            <button type="button">Song</button>
-          </Menu.Trigger>
-          <Menu.Popup>
-            <Menu.Item id="a">Alpha</Menu.Item>
-          </Menu.Popup>
-        </Menu.Root>
-      </Wrap>,
+    renderUI(
+      <Menu.Root defaultOpen onOpenChange={(_next, details) => details.cancel()}>
+        <Menu.Trigger>
+          <button type="button">Song</button>
+        </Menu.Trigger>
+        <Menu.Popup>
+          <Menu.Item id="a">Alpha</Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
     );
     await raf();
     expect(isOpen()).toBe(true);
@@ -328,7 +303,7 @@ describe('Menu on a native popover', () => {
     function Controlled() {
       const [open, setOpen] = useState(false);
       return (
-        <Wrap>
+        <>
           <button type="button" data-testid="ext" onClick={() => setOpen(true)}>
             ext
           </button>
@@ -340,20 +315,20 @@ describe('Menu on a native popover', () => {
               <Menu.Item id="a">Alpha</Menu.Item>
             </Menu.Popup>
           </Menu.Root>
-        </Wrap>
+        </>
       );
     }
-    render(<Controlled />);
+    renderUI(<Controlled />);
     await userEvent.click(document.querySelector('[data-testid="ext"]')!);
     await raf();
     expect(isOpen()).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 
   test('flips above the trigger near the bottom of the viewport', async () => {
-    render(<Basic top={window.innerHeight - 60} />);
+    renderUI(<Basic top={window.innerHeight - 60} />);
     await userEvent.click(trigger());
     await settled(popup());
     expect(popup().getBoundingClientRect().bottom).toBeLessThanOrEqual(
@@ -365,7 +340,7 @@ describe('Menu on a native popover', () => {
     ['top', 'above'],
     ['end', 'inline-end'],
   ] as const)('placement=%s positions the popup %s the trigger', async (placement, where) => {
-    render(<Basic placement={placement} top={window.innerHeight / 2} />);
+    renderUI(<Basic placement={placement} top={window.innerHeight / 2} />);
     await userEvent.click(trigger());
     await settled(popup());
     const t = trigger().getBoundingClientRect();
@@ -376,7 +351,7 @@ describe('Menu on a native popover', () => {
   });
 
   test('in an RTL document, `bottom start` aligns the popup to the trigger right edge', async () => {
-    render(<Basic direction="rtl" />);
+    renderUI(<Basic direction="rtl" />, { direction: 'rtl' });
     await userEvent.click(trigger());
     await settled(popup());
     const t = trigger().getBoundingClientRect();
@@ -386,7 +361,7 @@ describe('Menu on a native popover', () => {
 
   test('enter and exit animate; the menu stays mounted until the exit ends', async () => {
     holdMotion();
-    render(<Basic />);
+    renderUI(<Basic />);
     await userEvent.click(trigger());
     await raf();
     await animating(popup());
@@ -413,7 +388,7 @@ describe('Menu on a native popover', () => {
       // react-aria ends a press from the React `click`; the shell swallows that click to close the
       // menu, so without a pointercancel the trigger ignored the next pointerdown for ~80ms.
       holdMotion();
-      render(<Basic />);
+      renderUI(<Basic />);
       for (let i = 0; i < 5; i++) {
         await userEvent.click(trigger()); // open
         await animating(popup());
@@ -437,17 +412,15 @@ describe('Menu on a native popover', () => {
 
   test('passes native props and ref through to the popover element', async () => {
     const ref = { current: null as HTMLDivElement | null };
-    render(
-      <Wrap>
-        <Menu.Root>
-          <Menu.Trigger>
-            <button type="button">Song</button>
-          </Menu.Trigger>
-          <Menu.Popup data-testid="popup" className="mine" ref={ref}>
-            <Menu.Item id="a">Alpha</Menu.Item>
-          </Menu.Popup>
-        </Menu.Root>
-      </Wrap>,
+    renderUI(
+      <Menu.Root>
+        <Menu.Trigger>
+          <button type="button">Song</button>
+        </Menu.Trigger>
+        <Menu.Popup data-testid="popup" className="mine" ref={ref}>
+          <Menu.Item id="a">Alpha</Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
     );
     // The popover mounts on first open (#237).
     expect(ref.current).toBeNull();
@@ -462,8 +435,8 @@ describe('Menu on a native popover', () => {
 describe('Menu presets on a native popover', () => {
   test('a list of preset menus mounts no popover until one opens (#237)', async () => {
     const sections = [{ items: [{ id: 'play', label: 'Play' }] }];
-    render(
-      <Wrap>
+    renderUI(
+      <>
         {Array.from({ length: 20 }, (_, i) => (
           <Menu.FromSections
             key={i}
@@ -475,7 +448,7 @@ describe('Menu presets on a native popover', () => {
         <Menu.ContextMenu sections={sections}>
           <div>Surface</div>
         </Menu.ContextMenu>
-      </Wrap>,
+      </>,
     );
     expect(document.querySelectorAll('[popover]')).toHaveLength(0);
     const row = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Row 3')!;
@@ -483,39 +456,33 @@ describe('Menu presets on a native popover', () => {
     await settled(popup());
     expect(document.querySelectorAll('[popover]')).toHaveLength(1);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     // The trigger never unmounted, so focus is back on it.
     expect(document.activeElement).toBe(row);
   });
 
   test('FromSections opens, runs onAction (with danger/shortcut content) and closes', async () => {
     const onAction = vi.fn();
-    render(
-      <Wrap>
-        <Menu.FromSections
-          trigger={<button type="button">Actions</button>}
-          sections={[
-            { items: [{ id: 'edit', label: 'Edit', shortcut: 'E', onAction }] },
-            { label: 'More', items: [{ id: 'rm', label: 'Remove', danger: true }] },
-          ]}
-        />
-      </Wrap>,
+    renderUI(
+      <Menu.FromSections
+        trigger={<button type="button">Actions</button>}
+        sections={[
+          { items: [{ id: 'edit', label: 'Edit', shortcut: 'E', onAction }] },
+          { label: 'More', items: [{ id: 'rm', label: 'Remove', danger: true }] },
+        ]}
+      />,
     );
     await userEvent.click(trigger());
     await raf();
     expect(item('Edit').textContent).toContain('E');
     await userEvent.click(item('Edit'));
     expect(onAction).toHaveBeenCalledTimes(1);
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 
   test('Overflow opens from its icon button', async () => {
-    render(
-      <Wrap>
-        <Menu.Overflow sections={[{ items: [{ id: 'a', label: 'Alpha' }] }]} />
-      </Wrap>,
-    );
+    renderUI(<Menu.Overflow sections={[{ items: [{ id: 'a', label: 'Alpha' }] }]} />);
     await userEvent.click(document.querySelector('button[aria-label="More options"]')!);
     await raf();
     expect(isOpen()).toBe(true);
@@ -531,36 +498,34 @@ describe('Menu row sections (layout: row)', () => {
   function Appearance({ onAction = () => {} }: { onAction?: (id: string) => void }) {
     const on = (id: string) => () => onAction(id);
     return (
-      <Wrap>
-        <Menu.FromSections
-          trigger={<button type="button">Appearance</button>}
-          sections={[
-            {
-              label: 'Mode',
-              layout: 'row',
-              defaultValue: 'system',
-              items: ['light', 'dark', 'system'].map((id) => ({
-                id,
-                label: id[0]!.toUpperCase() + id.slice(1),
-                onAction: on(id),
-              })),
-            },
-            {
-              label: 'Theme',
-              defaultValue: 'teal',
-              items: [
-                { id: 'teal', label: 'Teal', onAction: on('teal') },
-                { id: 'rose', label: 'Rose', onAction: on('rose') },
-              ],
-            },
-          ]}
-        />
-      </Wrap>
+      <Menu.FromSections
+        trigger={<button type="button">Appearance</button>}
+        sections={[
+          {
+            label: 'Mode',
+            layout: 'row',
+            defaultValue: 'system',
+            items: ['light', 'dark', 'system'].map((id) => ({
+              id,
+              label: id[0]!.toUpperCase() + id.slice(1),
+              onAction: on(id),
+            })),
+          },
+          {
+            label: 'Theme',
+            defaultValue: 'teal',
+            items: [
+              { id: 'teal', label: 'Teal', onAction: on('teal') },
+              { id: 'rose', label: 'Rose', onAction: on('rose') },
+            ],
+          },
+        ]}
+      />
     );
   }
 
   test('ArrowLeft/Right wrap within the row; ArrowUp/Down move between the row and the list', async () => {
-    render(<Appearance />);
+    renderUI(<Appearance />);
     trigger().focus();
     await userEvent.keyboard('{ArrowDown}');
     await raf();
@@ -585,7 +550,7 @@ describe('Menu row sections (layout: row)', () => {
 
   test('picking a row item keeps the menu open; a list item closes it', async () => {
     const onAction = vi.fn();
-    render(<Appearance onAction={onAction} />);
+    renderUI(<Appearance onAction={onAction} />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(radio('Dark'));
@@ -594,7 +559,7 @@ describe('Menu row sections (layout: row)', () => {
     expect(radio('Dark').getAttribute('aria-checked')).toBe('true');
     expect(radio('System').getAttribute('aria-checked')).toBe('false');
     await userEvent.click(radio('Rose'));
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(onAction.mock.calls.map(([id]) => id)).toEqual(['dark', 'rose']);
   });
@@ -607,29 +572,27 @@ describe('Menu.ContextMenu anchoring', () => {
     onOpenChange?: React.ComponentProps<typeof Menu.Root>['onOpenChange'];
   }) {
     return (
-      <Wrap>
-        <Menu.ContextMenu
-          onOpenChange={onOpenChange}
-          sections={[
-            {
-              items: [
-                { id: 'copy', label: 'Copy' },
-                { id: 'paste', label: 'Paste' },
-              ],
-            },
-          ]}
-        >
-          <div className="surface" tabIndex={0} data-testid="surface">
-            Right-click me
-          </div>
-        </Menu.ContextMenu>
-      </Wrap>
+      <Menu.ContextMenu
+        onOpenChange={onOpenChange}
+        sections={[
+          {
+            items: [
+              { id: 'copy', label: 'Copy' },
+              { id: 'paste', label: 'Paste' },
+            ],
+          },
+        ]}
+      >
+        <div className="surface" tabIndex={0} data-testid="surface">
+          Right-click me
+        </div>
+      </Menu.ContextMenu>
     );
   }
   const surface = () => document.querySelector<HTMLElement>('[data-testid="surface"]')!;
 
   test('opens at the pointer, and only on contextmenu', async () => {
-    render(<Ctx />);
+    renderUI(<Ctx />);
     await userEvent.click(surface());
     await raf();
     expect(menuEl()).toBeNull();
@@ -649,12 +612,12 @@ describe('Menu.ContextMenu anchoring', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(item('Copy')).toBe(document.activeElement);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 
   test('the popup paints and hit-tests at its own rect (#235)', async () => {
-    render(<Ctx />);
+    renderUI(<Ctx />);
     await userEvent.click(surface(), { button: 'right', position: { x: 50, y: 60 } });
     await settled(popup());
     // Chrome's initial `position-visibility` is `anchors-visible`: a `visibility: hidden`
@@ -668,7 +631,7 @@ describe('Menu.ContextMenu anchoring', () => {
   });
 
   test('the first right-click never paints the popup at the window corner', async () => {
-    render(<Ctx />);
+    renderUI(<Ctx />);
     // Sample every frame from the gesture on: an open, painted popup must already be anchored at
     // the pointer, not at 0,0 for a frame while it mounts and anchors (#257 review).
     const frames: Array<{ left: number; top: number }> = [];
@@ -694,11 +657,11 @@ describe('Menu.ContextMenu anchoring', () => {
   });
 
   test('a second right-click moves the anchor and the menu', async () => {
-    render(<Ctx />);
+    renderUI(<Ctx />);
     await userEvent.click(surface(), { button: 'right', position: { x: 20, y: 20 } });
     await settled(popup());
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     await userEvent.click(surface(), { button: 'right', position: { x: 60, y: 90 } });
     await settled(popup());
     // Surface is at 100,100: the pointer is at x 160 (far enough from the first click, and close
@@ -707,7 +670,7 @@ describe('Menu.ContextMenu anchoring', () => {
   });
 
   test('keyboard invocation (ContextMenu key) anchors to the focused target bottom-start', async () => {
-    render(<Ctx />);
+    renderUI(<Ctx />);
     surface().focus();
     // Chromium reports clientX/Y 0,0 for keyboard-invoked contextmenu events.
     surface().dispatchEvent(
@@ -724,11 +687,11 @@ describe('Menu.ContextMenu anchoring', () => {
 
   test('an outside click closes it', async () => {
     const onOpenChange = vi.fn();
-    render(<Ctx onOpenChange={onOpenChange} />);
+    renderUI(<Ctx onOpenChange={onOpenChange} />);
     await userEvent.click(surface(), { button: 'right', position: { x: 20, y: 20 } });
     await settled(popup());
     await userEvent.click(document.body, { position: { x: 5, y: 5 } });
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(onOpenChange.mock.calls[onOpenChange.mock.calls.length - 1]?.[1].reason).toBe(
       'outside-press',
@@ -739,35 +702,33 @@ describe('Menu.ContextMenu anchoring', () => {
 describe('Menu submenus (RAC SubmenuTrigger + NativePopover)', () => {
   function Submenus({ onAction }: { onAction?: (id: string) => void }) {
     return (
-      <Wrap>
-        <div className="pin" style={{ top: 40 }}>
-          <Menu.Root>
-            <Menu.Trigger>
-              <button type="button">File</button>
-            </Menu.Trigger>
-            <Menu.Popup aria-label="File">
-              <Menu.Item id="new" onAction={() => onAction?.('new')}>
-                New
-              </Menu.Item>
-              <SubmenuTrigger>
-                <Menu.Item id="export">Export</Menu.Item>
-                <NativePopover className="sub">
-                  <AriaMenu aria-label="Export" onAction={(key) => onAction?.(String(key))}>
-                    <Menu.Item id="pdf">PDF</Menu.Item>
-                    <Menu.Item id="png">PNG</Menu.Item>
-                  </AriaMenu>
-                </NativePopover>
-              </SubmenuTrigger>
-            </Menu.Popup>
-          </Menu.Root>
-        </div>
-      </Wrap>
+      <div className="pin" style={{ top: 40 }}>
+        <Menu.Root>
+          <Menu.Trigger>
+            <button type="button">File</button>
+          </Menu.Trigger>
+          <Menu.Popup aria-label="File">
+            <Menu.Item id="new" onAction={() => onAction?.('new')}>
+              New
+            </Menu.Item>
+            <SubmenuTrigger>
+              <Menu.Item id="export">Export</Menu.Item>
+              <NativePopover className="sub">
+                <AriaMenu aria-label="Export" onAction={(key) => onAction?.(String(key))}>
+                  <Menu.Item id="pdf">PDF</Menu.Item>
+                  <Menu.Item id="png">PNG</Menu.Item>
+                </AriaMenu>
+              </NativePopover>
+            </SubmenuTrigger>
+          </Menu.Popup>
+        </Menu.Root>
+      </div>
     );
   }
 
   test('ArrowRight opens the submenu, an item acts and closes the whole tree', async () => {
     const onAction = vi.fn();
-    render(<Submenus onAction={onAction} />);
+    renderUI(<Submenus onAction={onAction} />);
     trigger().focus();
     await userEvent.keyboard('{ArrowDown}');
     await raf();
@@ -789,7 +750,7 @@ describe('Menu submenus (RAC SubmenuTrigger + NativePopover)', () => {
   });
 
   test('ArrowLeft and Escape close the submenu, leaving the parent open', async () => {
-    render(<Submenus />);
+    renderUI(<Submenus />);
     trigger().focus();
     await userEvent.keyboard('{ArrowDown}');
     await raf();
@@ -807,7 +768,7 @@ describe('Menu submenus (RAC SubmenuTrigger + NativePopover)', () => {
 
   test('clicking an item in the submenu does not count as an outside press', async () => {
     const onAction = vi.fn();
-    render(<Submenus onAction={onAction} />);
+    renderUI(<Submenus onAction={onAction} />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.hover(item('Export'));
@@ -821,31 +782,29 @@ describe('Menu submenus (RAC SubmenuTrigger + NativePopover)', () => {
 describe('Menu inside a modal Dialog (no shim)', () => {
   function InDialog({ onAction }: { onAction?: () => void }) {
     return (
-      <Wrap>
-        <Dialog.Root defaultOpen>
-          <Dialog.Popup data-testid="dialog">
-            <Dialog.Title>Pick</Dialog.Title>
-            <Menu.Root>
-              <Menu.Trigger>
-                <button type="button">Song</button>
-              </Menu.Trigger>
-              <Menu.Popup>
-                <Menu.Item id="a" onAction={onAction}>
-                  Alpha
-                </Menu.Item>
-                <Menu.Item id="b">Beta</Menu.Item>
-              </Menu.Popup>
-            </Menu.Root>
-          </Dialog.Popup>
-        </Dialog.Root>
-      </Wrap>
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup data-testid="dialog">
+          <Dialog.Title>Pick</Dialog.Title>
+          <Menu.Root>
+            <Menu.Trigger>
+              <button type="button">Song</button>
+            </Menu.Trigger>
+            <Menu.Popup>
+              <Menu.Item id="a" onAction={onAction}>
+                Alpha
+              </Menu.Item>
+              <Menu.Item id="b">Beta</Menu.Item>
+            </Menu.Popup>
+          </Menu.Root>
+        </Dialog.Popup>
+      </Dialog.Root>
     );
   }
   const dialog = () => document.querySelector<HTMLDialogElement>('dialog')!;
 
   test('opens inside the dialog, is hit-testable and a trusted click acts', async () => {
     const onAction = vi.fn();
-    render(<InDialog onAction={onAction} />);
+    renderUI(<InDialog onAction={onAction} />);
     await settled(dialog());
     await userEvent.click(trigger());
     await raf();
@@ -856,29 +815,29 @@ describe('Menu inside a modal Dialog (no shim)', () => {
     expect(item('Beta').contains(hit)).toBe(true);
     await userEvent.click(item('Alpha'));
     expect(onAction).toHaveBeenCalledTimes(1);
-    await closed();
+    await closed(popup());
     expect(dialog().matches(':modal')).toBe(true);
     expect(document.activeElement).toBe(trigger());
   });
 
   test('Escape closes the menu first; the dialog stays open', async () => {
-    render(<InDialog />);
+    renderUI(<InDialog />);
     await settled(dialog());
     await userEvent.click(trigger());
     await raf();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(dialog().matches(':modal')).toBe(true);
   });
 
   test('an outside click on the dialog body closes the menu, not the dialog', async () => {
-    render(<InDialog />);
+    renderUI(<InDialog />);
     await settled(dialog());
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(document.querySelector('dialog h2, dialog [id]')!);
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(dialog().matches(':modal')).toBe(true);
   });

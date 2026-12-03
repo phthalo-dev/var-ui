@@ -1,8 +1,6 @@
 import { render } from '@testing-library/react';
 import { userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import type { OverlayOpenChangeHandler } from '../overlays';
 import { raf, clickBackdrop as sharedClickBackdrop } from '../test/browser';

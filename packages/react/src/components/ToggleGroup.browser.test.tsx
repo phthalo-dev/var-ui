@@ -1,22 +1,9 @@
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { useState } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
 import { ToggleGroup } from './ToggleGroup';
 import { Toolbar } from './Toolbar';
-
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument>
-        <div dir={dir}>{children}</div>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
+import { renderUI } from '../test/render';
 
 function Group(props: Partial<React.ComponentProps<typeof ToggleGroup>> = {}) {
   return (
@@ -36,12 +23,12 @@ const btn = (container: HTMLElement, name: string) =>
 
 describe('ToggleGroup (real browser)', () => {
   test('Tab enters the group once; arrows rove and skip disabled items', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <>
         <button type="button">before</button>
         <Group />
         <button type="button">after</button>
-      </Wrap>,
+      </>,
     );
     await userEvent.tab();
     await userEvent.tab();
@@ -61,11 +48,7 @@ describe('ToggleGroup (real browser)', () => {
   });
 
   test('Home and End jump to the first and last enabled item', async () => {
-    const { container } = render(
-      <Wrap>
-        <Group />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Group />);
     btn(container, 'Underline').focus();
     await userEvent.keyboard('{End}');
     expect(document.activeElement).toBe(btn(container, 'Strike'));
@@ -74,11 +57,7 @@ describe('ToggleGroup (real browser)', () => {
   });
 
   test('vertical groups use Up/Down and ignore Left/Right', async () => {
-    const { container } = render(
-      <Wrap>
-        <Group orientation="vertical" />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Group orientation="vertical" />);
     btn(container, 'Bold').focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(document.activeElement).toBe(btn(container, 'Bold'));
@@ -89,10 +68,10 @@ describe('ToggleGroup (real browser)', () => {
   });
 
   test('RTL mirrors the arrow keys', async () => {
-    const { container } = render(
-      <Wrap dir="rtl">
+    const { container } = renderUI(
+      <div dir="rtl">
         <Group />
-      </Wrap>,
+      </div>,
     );
     btn(container, 'Bold').focus();
     await userEvent.keyboard('{ArrowLeft}');
@@ -107,11 +86,7 @@ describe('ToggleGroup (real browser)', () => {
 
   test('Space and Enter toggle the focused item', async () => {
     const onValueChange = vi.fn();
-    const { container } = render(
-      <Wrap>
-        <Group multiple onValueChange={onValueChange} />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Group multiple onValueChange={onValueChange} />);
     btn(container, 'Bold').focus();
     await userEvent.keyboard(' ');
     expect(btn(container, 'Bold').getAttribute('aria-pressed')).toBe('true');
@@ -127,11 +102,7 @@ describe('ToggleGroup (real browser)', () => {
       const [v, setV] = useState<string | null>(null);
       return <Group value={v} onValueChange={setV} />;
     }
-    const { container } = render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Controlled />);
     await userEvent.click(btn(container, 'Underline'));
     await userEvent.click(btn(container, 'Strike'));
     expect(btn(container, 'Underline').getAttribute('aria-pressed')).toBe('false');
@@ -141,22 +112,14 @@ describe('ToggleGroup (real browser)', () => {
   });
 
   test('pressed state is visible (distinct from unpressed)', () => {
-    const { container } = render(
-      <Wrap>
-        <Group defaultValue="bold" />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Group defaultValue="bold" />);
     const on = getComputedStyle(btn(container, 'Bold'));
     const off = getComputedStyle(btn(container, 'Underline'));
     expect(on.backgroundColor).not.toBe(off.backgroundColor);
   });
 
   test('inside a Toolbar the group handles its own arrow keys', async () => {
-    const { container } = render(
-      <Wrap>
-        <Toolbar label="Editor" startContent={<Group />} />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Toolbar label="Editor" startContent={<Group />} />);
     btn(container, 'Bold').focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(document.activeElement).toBe(btn(container, 'Underline'));

@@ -1,7 +1,6 @@
-import { afterEach, beforeAll, expect, test } from 'vite-plus/test';
+import { beforeAll, expect, test } from 'vite-plus/test';
 import { popover } from '@var-ui/core/components/popover';
 import { select } from '@var-ui/core/components/select';
-import '../../../core/src/theme/base-styles';
 import { animating, edgeInfo, finishAll, freezeAt, holdMotion, raf, viewport } from './browser';
 
 // The core recipes position a `[popover]` element against its anchor in pure CSS (position-area,
@@ -23,12 +22,6 @@ beforeAll(() => {
   body { margin: 0; }
   .trigger { position: fixed; box-sizing: border-box; height: 30px; margin: 0; padding: 0; }`;
   document.head.append(tokens);
-});
-
-afterEach(() => {
-  document.body.innerHTML = '';
-  document.body.removeAttribute('dir');
-  document.documentElement.removeAttribute('dir');
 });
 
 type Mounted = { trigger: HTMLElement; popup: HTMLElement };

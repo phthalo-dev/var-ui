@@ -1,9 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { I18nProvider } from 'react-aria-components';
 import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
+import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { IconProvider } from '../icons';
 import {
@@ -25,10 +23,6 @@ beforeAll(() => {
   const fast = document.createElement('style');
   fast.textContent = ':root, :root[class] { --var-ui-duration-slow: 120ms; }';
   document.head.append(fast);
-});
-
-afterEach(() => {
-  document.documentElement.dir = '';
 });
 
 const region = () => document.querySelector<HTMLElement>('[popover]');

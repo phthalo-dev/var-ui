@@ -1,9 +1,7 @@
 import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { useState } from 'react';
 import { page, userEvent } from 'vite-plus/test/browser';
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
+import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { IconProvider } from '../icons';
 import type { OverlayOpenChangeHandler } from '../overlays';
@@ -15,6 +13,7 @@ import {
   raf,
   settled,
 } from '../test/browser';
+import { renderUI } from '../test/render';
 import { Button } from './Button';
 import { Dialog, type DialogRootProps } from './Dialog';
 import { Select } from './Select';
@@ -26,10 +25,6 @@ beforeAll(() => {
   const slow = document.createElement('style');
   slow.textContent = ':root, :root[class] { --var-ui-duration-slow: 150ms; }';
   document.head.append(slow);
-});
-
-afterEach(() => {
-  document.documentElement.style.overflow = '';
 });
 
 const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
@@ -93,55 +88,78 @@ function Controlled({
 /** A point on the backdrop: just above the centered dialog box. */
 const clickBackdrop = () => sharedClickBackdrop(dlg());
 
+/**
+ * The worked example of the canonical browser test (AGENTS.md, "Writing a browser test"): providers
+ * from `renderUI`, queries by role and name, `expect.element` waits for the outcome.
+ */
+function SettingsDialog(props: Partial<DialogRootProps>) {
+  return (
+    <Dialog.Root {...props}>
+      <Dialog.Trigger>
+        <button type="button">Open settings</button>
+      </Dialog.Trigger>
+      <Dialog.Popup>
+        <Dialog.Header>
+          <Dialog.Title>Settings</Dialog.Title>
+        </Dialog.Header>
+        <Dialog.Description>Body text</Dialog.Description>
+        <input aria-label="Name" />
+        <Dialog.Actions>
+          <Dialog.Close>
+            <button type="button">Done</button>
+          </Dialog.Close>
+        </Dialog.Actions>
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
+const settings = () => page.getByRole('dialog', { name: 'Settings' });
+const openSettings = () => page.getByRole('button', { name: 'Open settings' });
+
 describe('open and close sync', () => {
-  test('closed by default (no children mounted); the trigger opens a real modal', async () => {
-    render(<TestDialog />);
-    expect(dlg().open).toBe(false);
-    expect(q('input')).toBeNull();
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(modal()).toBe(true);
-    expect(q('input')).toBeTruthy();
-    expect(q('trigger').getAttribute('aria-expanded')).toBe('true');
+  test('closed by default with nothing mounted; the trigger opens a modal dialog', async () => {
+    renderUI(<SettingsDialog />);
+    await expect.element(openSettings()).toHaveAttribute('aria-expanded', 'false');
+    await expect
+      .element(page.getByRole('textbox', { name: 'Name', includeHidden: true }))
+      .not.toBeInTheDocument();
+    await userEvent.click(openSettings());
+    await expect.element(settings()).toBeVisible();
+    expect(settings().element().matches(':modal')).toBe(true);
+    await expect.element(page.getByRole('textbox', { name: 'Name' })).toBeVisible();
+    await expect.element(openSettings()).toHaveAttribute('aria-expanded', 'true');
   });
 
-  test('defaultOpen, StrictMode: a single modal', async () => {
-    render(
-      <StrictMode>
-        <TestDialog defaultOpen />
-      </StrictMode>,
-    );
-    await raf();
-    expect(document.querySelectorAll('dialog:modal')).toHaveLength(1);
+  test('defaultOpen in StrictMode shows a single dialog', async () => {
+    renderUI(<SettingsDialog defaultOpen />);
+    await expect.element(settings()).toBeVisible();
+    expect(page.getByRole('dialog').elements()).toHaveLength(1);
   });
 
   test('controlled open follows the prop both ways without reporting', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    const { rerender } = render(<TestDialog open={false} onOpenChange={onOpenChange} />);
-    rerender(<TestDialog open onOpenChange={onOpenChange} />);
-    await raf();
-    expect(modal()).toBe(true);
-    rerender(<TestDialog open={false} onOpenChange={onOpenChange} />);
-    await raf();
-    expect(dlg().open).toBe(false);
+    const { rerender } = renderUI(<SettingsDialog open={false} onOpenChange={onOpenChange} />);
+    rerender(<SettingsDialog open onOpenChange={onOpenChange} />);
+    await expect.element(settings()).toBeVisible();
+    rerender(<SettingsDialog open={false} onOpenChange={onOpenChange} />);
+    await expect.element(settings()).not.toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  test('Close closes it and the native dialog attribute follows', async () => {
-    render(<TestDialog defaultOpen />);
-    await raf();
-    await userEvent.click(q('close'));
-    await raf();
-    expect(dlg().open).toBe(false);
+  test('Close closes the dialog and returns focus to the trigger', async () => {
+    renderUI(<SettingsDialog />);
+    await userEvent.click(openSettings());
+    await expect.element(settings()).toBeVisible();
+    await userEvent.click(page.getByRole('button', { name: 'Done' }));
+    await expect.element(settings()).not.toBeInTheDocument();
+    await expect.element(openSettings()).toHaveFocus();
+    await expect.element(openSettings()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('ARIA: the dialog is labelled by the title and described by the description', async () => {
-    render(<TestDialog defaultOpen />);
-    await raf();
-    const labelledBy = dlg().getAttribute('aria-labelledby')!;
-    const describedBy = dlg().getAttribute('aria-describedby')!;
-    expect(document.getElementById(labelledBy)?.textContent).toBe('Settings');
-    expect(document.getElementById(describedBy)?.textContent).toBe('Body text');
+  test('the dialog is named by its title and described by its description', async () => {
+    renderUI(<SettingsDialog defaultOpen />);
+    await expect.element(settings()).toHaveAccessibleDescription('Body text');
   });
 });
 

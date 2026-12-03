@@ -1,26 +1,9 @@
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { useState } from 'react';
 import { cdp, userEvent } from 'vite-plus/test/browser';
-import { afterEach, describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
+import { describe, expect, test } from 'vite-plus/test';
 import { raf } from '../test/browser';
 import { Splitter } from './Splitter';
-
-afterEach(() => window.localStorage.clear());
-
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument>
-        <div dir={dir} style={{ width: 600, height: 300 }}>
-          {children}
-        </div>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
+import { renderUI } from '../test/render';
 
 const seps = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('[role=separator]')];
 const panels = (c: HTMLElement) => [
@@ -69,10 +52,10 @@ const TwoPane = (props: React.ComponentProps<typeof Splitter>) => (
 
 describe('Splitter (real browser)', () => {
   test('lays out panels by size and leaves room for the divider', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane defaultSizes={[30, 70]} />
-      </Wrap>,
+      </div>,
     );
     await raf();
     const [a, b] = widths(container);
@@ -81,10 +64,10 @@ describe('Splitter (real browser)', () => {
   });
 
   test('a trusted pointer drag resizes the panels, and keeps tracking outside the handle', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane />
-      </Wrap>,
+      </div>,
     );
     await raf();
     const handle = seps(container)[0]!;
@@ -98,10 +81,10 @@ describe('Splitter (real browser)', () => {
   });
 
   test('dragging past the limits clamps to maxSizes', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane maxSizes={[60, 100]} minSizes={[0, 25]} />
-      </Wrap>,
+      </div>,
     );
     await raf();
     const handle = seps(container)[0]!;
@@ -112,10 +95,10 @@ describe('Splitter (real browser)', () => {
   });
 
   test('keyboard: arrows, Shift, Home and End clamp to the limits', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane minSizes={[20, 20]} />
-      </Wrap>,
+      </div>,
     );
     const handle = seps(container)[0]!;
     handle.focus();
@@ -136,10 +119,10 @@ describe('Splitter (real browser)', () => {
   });
 
   test('vertical orientation stacks panels and uses ArrowDown/ArrowUp', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane orientation="vertical" />
-      </Wrap>,
+      </div>,
     );
     await raf();
     const handle = seps(container)[0]!;
@@ -158,10 +141,10 @@ describe('Splitter (real browser)', () => {
   });
 
   test('RTL mirrors horizontal arrows and drag', async () => {
-    const { container } = render(
-      <Wrap dir="rtl">
+    const { container } = renderUI(
+      <div dir="rtl" style={{ width: 600, height: 300 }}>
         <TwoPane />
-      </Wrap>,
+      </div>,
     );
     await raf();
     const handle = seps(container)[0]!;
@@ -182,10 +165,10 @@ describe('Splitter (real browser)', () => {
   });
 
   test('Enter collapses a collapsible panel to nothing and restores it', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane defaultSizes={[30, 70]} collapsible={[true, false]} minSizes={[15, 0]} />
-      </Wrap>,
+      </div>,
     );
     const handle = seps(container)[0]!;
     handle.focus();
@@ -203,10 +186,10 @@ describe('Splitter (real browser)', () => {
   });
 
   test('dragging a collapsible panel below half its minimum collapses it', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane defaultSizes={[30, 70]} collapsible={[true, false]} minSizes={[20, 0]} />
-      </Wrap>,
+      </div>,
     );
     await raf();
     const handle = seps(container)[0]!;
@@ -218,10 +201,10 @@ describe('Splitter (real browser)', () => {
   });
 
   test('double-click resets to the default sizes', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane defaultSizes={[30, 70]} />
-      </Wrap>,
+      </div>,
     );
     const handle = seps(container)[0]!;
     handle.focus();
@@ -232,14 +215,14 @@ describe('Splitter (real browser)', () => {
   });
 
   test('three panels: each divider moves only its two neighbours', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <Splitter defaultSizes={[20, 30, 50]} style={{ height: '100%' }}>
           <Splitter.Panel>A</Splitter.Panel>
           <Splitter.Panel>B</Splitter.Panel>
           <Splitter.Panel>C</Splitter.Panel>
         </Splitter>
-      </Wrap>,
+      </div>,
     );
     await raf();
     const [h1, h2] = seps(container);
@@ -253,15 +236,15 @@ describe('Splitter (real browser)', () => {
   });
 
   test('content is clipped or scrolls instead of stretching the panel', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane defaultSizes={[20, 80]}>
           <Splitter.Panel>
             <div style={{ width: 3000, height: 3000 }} />
           </Splitter.Panel>
           <Splitter.Panel>B</Splitter.Panel>
         </TwoPane>
-      </Wrap>,
+      </div>,
     );
     await raf();
     const w = widths(container);
@@ -270,18 +253,18 @@ describe('Splitter (real browser)', () => {
   });
 
   test('persists with autoSaveId across mounts', async () => {
-    const first = render(
-      <Wrap>
+    const first = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane autoSaveId="persist" />
-      </Wrap>,
+      </div>,
     );
     seps(first.container)[0]!.focus();
     await userEvent.keyboard('{ArrowRight}{ArrowRight}');
     first.unmount();
-    const second = render(
-      <Wrap>
+    const second = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane autoSaveId="persist" />
-      </Wrap>,
+      </div>,
     );
     await raf();
     expect(now(seps(second.container)[0]!)).toBe(60);
@@ -289,8 +272,8 @@ describe('Splitter (real browser)', () => {
   });
 
   test('nested splitters resize independently', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <Splitter defaultSizes={[40, 60]} style={{ height: '100%' }}>
           <Splitter.Panel>A</Splitter.Panel>
           <Splitter.Panel>
@@ -300,7 +283,7 @@ describe('Splitter (real browser)', () => {
             </Splitter>
           </Splitter.Panel>
         </Splitter>
-      </Wrap>,
+      </div>,
     );
     await raf();
     const [outer, inner] = seps(container);
@@ -327,10 +310,10 @@ describe('Splitter (real browser)', () => {
         </>
       );
     }
-    const { container, getByText } = render(
-      <Wrap>
+    const { container, getByText } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <Demo />
-      </Wrap>,
+      </div>,
     );
     getByText('go').click();
     await raf();
@@ -341,8 +324,8 @@ describe('Splitter (real browser)', () => {
   });
 
   test('a right-click does not leave the next arrow on the drag threshold', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <Splitter
           defaultSizes={[22, 78]}
           minSizes={[20, 0]}
@@ -352,7 +335,7 @@ describe('Splitter (real browser)', () => {
           <Splitter.Panel>A</Splitter.Panel>
           <Splitter.Panel>B</Splitter.Panel>
         </Splitter>
-      </Wrap>,
+      </div>,
     );
     const handle = seps(container)[0]!;
     handle.focus();
@@ -371,10 +354,10 @@ describe('Splitter (real browser)', () => {
   });
 
   test('the touch target extends 8px past the line', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <TwoPane />
-      </Wrap>,
+      </div>,
     );
     const before = getComputedStyle(seps(container)[0]!, '::before');
     expect(before.left).toBe('-8px');
@@ -382,11 +365,11 @@ describe('Splitter (real browser)', () => {
   });
 
   test('the divider is focusable and shows a focus ring', async () => {
-    const { container } = render(
-      <Wrap>
+    const { container } = renderUI(
+      <div style={{ width: 600, height: 300 }}>
         <button type="button">before</button>
         <TwoPane />
-      </Wrap>,
+      </div>,
     );
     await userEvent.tab();
     await userEvent.tab();

@@ -1,14 +1,10 @@
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { useState } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
-import { animating, finishAll, freezeAt, holdMotion, raf, settled } from '../test/browser';
+import { animating, finishAll, freezeAt, holdMotion, raf, settled, closed } from '../test/browser';
 import { Dialog } from './Dialog';
 import { MultiSelector } from './MultiSelector';
+import { renderUI } from '../test/render';
 
 beforeAll(() => {
   const style = document.createElement('style');
@@ -23,18 +19,6 @@ const OPTIONS = [
   { value: 'cherry', label: 'Cherry' },
   { value: 'date', label: 'Date', disabled: true },
 ];
-
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument>
-        <IconProvider icons={{}}>
-          <div dir={dir}>{children}</div>
-        </IconProvider>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
 
 function Controlled({
   onValueChange,
@@ -67,20 +51,10 @@ const option = (label: string) =>
   )!;
 const isOpen = () => popup().matches(':popover-open');
 
-async function closed() {
-  await raf();
-  await finishAll(popup());
-  await raf();
-}
-
 describe('MultiSelector on a native popover', () => {
   test('opens by click in the top layer, in place; options toggle and the list stays open', async () => {
     const onValueChange = vi.fn();
-    const { container } = render(
-      <Wrap>
-        <Controlled onValueChange={onValueChange} />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Controlled onValueChange={onValueChange} />);
     expect(listbox()).toBeNull();
     await userEvent.click(trigger());
     await raf();
@@ -96,11 +70,7 @@ describe('MultiSelector on a native popover', () => {
   });
 
   test.each([['{Enter}'], [' ']])('opens by keyboard (%s)', async (key) => {
-    render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
+    renderUI(<Controlled />);
     trigger().focus();
     await userEvent.keyboard(key);
     await raf();
@@ -109,15 +79,11 @@ describe('MultiSelector on a native popover', () => {
   });
 
   test('Escape closes and focus returns to the trigger', async () => {
-    render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
+    renderUI(<Controlled />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(listbox()).toBeNull();
     expect(document.activeElement).toBe(trigger());
@@ -125,58 +91,52 @@ describe('MultiSelector on a native popover', () => {
 
   test('an outside click closes it and lands on the target', async () => {
     const onClick = vi.fn();
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <button type="button" data-testid="outside" onClick={onClick}>
           outside
         </button>
         <Controlled />
-      </Wrap>,
+      </>,
     );
     await userEvent.click(document.querySelectorAll<HTMLElement>('button')[1]);
     await raf();
     expect(isOpen()).toBe(true);
     await userEvent.click(document.querySelector('[data-testid="outside"]')!);
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('clicking the trigger again closes it (toggle, no close-then-reopen)', async () => {
-    render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
+    renderUI(<Controlled />);
     await userEvent.click(trigger());
     await raf();
     expect(isOpen()).toBe(true);
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 
   test('Tab moves focus away and closes it', async () => {
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <Controlled />
         <button type="button">next</button>
-      </Wrap>,
+      </>,
     );
     await userEvent.click(trigger());
     await raf();
     await userEvent.tab();
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 
   test('the list is as wide as the trigger, below it and aligned at the start', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: 40 }}>
-          <Controlled />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: 40 }}>
+        <Controlled />
+      </div>,
     );
     await userEvent.click(trigger());
     await settled(popup());
@@ -188,12 +148,10 @@ describe('MultiSelector on a native popover', () => {
   });
 
   test('flips above the trigger near the bottom of the viewport', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: window.innerHeight - 80 }}>
-          <Controlled />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: window.innerHeight - 80 }}>
+        <Controlled />
+      </div>,
     );
     await userEvent.click(trigger());
     await settled(popup());
@@ -203,12 +161,12 @@ describe('MultiSelector on a native popover', () => {
   });
 
   test('RTL: aligns to the right (start) edge of the trigger', async () => {
-    render(
-      <Wrap dir="rtl">
+    renderUI(
+      <div dir="rtl">
         <div className="pin" style={{ top: 40, left: 'auto', right: 40 }}>
           <Controlled />
         </div>
-      </Wrap>,
+      </div>,
     );
     await userEvent.click(trigger());
     await settled(popup());
@@ -219,11 +177,7 @@ describe('MultiSelector on a native popover', () => {
 
   test('enter and exit animate; the list stays mounted until the exit ends', async () => {
     holdMotion();
-    render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
+    renderUI(<Controlled />);
     await userEvent.click(trigger());
     await raf();
     await animating(popup());
@@ -240,12 +194,10 @@ describe('MultiSelector on a native popover', () => {
 
   test('inside a <form> every selected value submits; opening does not submit', async () => {
     const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
-    const { container } = render(
-      <Wrap>
-        <form onSubmit={onSubmit}>
-          <Controlled name="fruit" />
-        </form>
-      </Wrap>,
+    const { container } = renderUI(
+      <form onSubmit={onSubmit}>
+        <Controlled name="fruit" />
+      </form>,
     );
     await userEvent.click(trigger());
     await raf();
@@ -262,18 +214,16 @@ describe('MultiSelector on a native popover', () => {
 describe('MultiSelector inside a modal Dialog (no shim)', () => {
   const dialog = () => document.querySelector<HTMLDialogElement>('dialog')!;
   const inDialog = (
-    <Wrap>
-      <Dialog.Root defaultOpen>
-        <Dialog.Popup>
-          <Dialog.Title>Pick</Dialog.Title>
-          <Controlled />
-        </Dialog.Popup>
-      </Dialog.Root>
-    </Wrap>
+    <Dialog.Root defaultOpen>
+      <Dialog.Popup>
+        <Dialog.Title>Pick</Dialog.Title>
+        <Controlled />
+      </Dialog.Popup>
+    </Dialog.Root>
   );
 
   test('opens inside the dialog, is hit-testable and a trusted click selects', async () => {
-    render(inDialog);
+    renderUI(inDialog);
     await settled(dialog());
     await userEvent.click(dialog().querySelector('button')!);
     await raf();
@@ -284,12 +234,12 @@ describe('MultiSelector inside a modal Dialog (no shim)', () => {
   });
 
   test('Escape closes the list first; the dialog stays open', async () => {
-    render(inDialog);
+    renderUI(inDialog);
     await settled(dialog());
     await userEvent.click(dialog().querySelector('button')!);
     await raf();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(dialog().matches(':modal')).toBe(true);
   });

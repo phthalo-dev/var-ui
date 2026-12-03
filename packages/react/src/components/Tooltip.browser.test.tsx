@@ -1,8 +1,6 @@
 import { render } from '@testing-library/react';
 import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vite-plus/test';
 import { DesignSystemProvider } from '../DesignSystemProvider';
 import { IconProvider } from '../icons';
 import { resetHoverWarmUp, type OverlayOpenChangeHandler } from '../overlays';
@@ -21,12 +19,6 @@ beforeEach(async () => {
   // Park the real pointer in a corner so a previous test's hover does not leak into this one.
   await userEvent.hover(document.body, { position: { x: 1, y: 1 } });
 });
-afterEach(() => {
-  for (const el of document.querySelectorAll('[popover]:popover-open')) {
-    (el as HTMLElement).hidePopover();
-  }
-});
-
 const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const tip = (id = 'tip') => q(id);
 const showing = (id = 'tip') => tip(id).matches(':popover-open');

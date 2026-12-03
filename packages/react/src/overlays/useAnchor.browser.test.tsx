@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, beforeAll, describe, expect, test } from 'vite-plus/test';
+import { beforeAll, describe, expect, test } from 'vite-plus/test';
 import { raf } from '../test/browser';
 import { useAnchor, useVirtualAnchor, type AnchorPlacement } from './useAnchor';
 import { useOverlayRoot } from './useOverlayRoot';
@@ -63,10 +63,6 @@ function Toggle() {
     </>
   );
 }
-
-afterEach(() => {
-  document.documentElement.removeAttribute('dir');
-});
 
 describe('wiring', () => {
   test('explicit anchor-name on the trigger and matching position-anchor on the popup', async () => {

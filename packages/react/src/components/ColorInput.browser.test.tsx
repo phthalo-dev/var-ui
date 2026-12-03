@@ -1,14 +1,10 @@
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { useState } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
-import { animating, finishAll, holdMotion, raf, settled } from '../test/browser';
+import { animating, finishAll, holdMotion, raf, settled, closed } from '../test/browser';
 import { ColorInput } from './ColorInput';
 import { Dialog } from './Dialog';
+import { renderUI } from '../test/render';
 
 beforeAll(() => {
   const style = document.createElement('style');
@@ -16,18 +12,6 @@ beforeAll(() => {
     .pin { position: fixed; left: 40px; width: 300px; }`;
   document.head.append(style);
 });
-
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument>
-        <IconProvider icons={{}}>
-          <div dir={dir}>{children}</div>
-        </IconProvider>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
-}
 
 function Picker({ name, onValueChange }: { name?: string; onValueChange?: (v: string) => void }) {
   const [value, setValue] = useState('#ff00aa');
@@ -52,19 +36,9 @@ const hue = () => document.querySelector<HTMLElement>('[role="slider"]');
 const isOpen = () => popup().matches(':popover-open');
 const hex = () => document.querySelector<HTMLInputElement>('input[type="text"]')!;
 
-async function closed() {
-  await raf();
-  await finishAll(popup());
-  await raf();
-}
-
 describe('ColorInput on a native popover', () => {
   test('opens by click, in place and in the top layer; focus moves into the picker dialog', async () => {
-    const { container } = render(
-      <Wrap>
-        <Picker />
-      </Wrap>,
-    );
+    const { container } = renderUI(<Picker />);
     expect(hue()).toBeNull();
     await userEvent.click(trigger());
     await raf();
@@ -78,17 +52,13 @@ describe('ColorInput on a native popover', () => {
   });
 
   test('opens by keyboard; Escape closes and focus returns to the swatch button', async () => {
-    render(
-      <Wrap>
-        <Picker />
-      </Wrap>,
-    );
+    renderUI(<Picker />);
     trigger().focus();
     await userEvent.keyboard('{Enter}');
     await raf();
     expect(isOpen()).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(hue()).toBeNull();
     expect(document.activeElement).toBe(trigger());
@@ -96,43 +66,37 @@ describe('ColorInput on a native popover', () => {
 
   test('an outside click closes it and lands on the target', async () => {
     const onClick = vi.fn();
-    render(
-      <Wrap>
+    renderUI(
+      <>
         <button type="button" data-testid="outside" onClick={onClick}>
           outside
         </button>
         <Picker />
-      </Wrap>,
+      </>,
     );
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(document.querySelector('[data-testid="outside"]')!);
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('pressing the swatch button again closes it', async () => {
-    render(
-      <Wrap>
-        <Picker />
-      </Wrap>,
-    );
+    renderUI(<Picker />);
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
   });
 
   test('picking a swatch updates the value, the hex input and the form value; popup stays open', async () => {
     const onValueChange = vi.fn();
-    const { container } = render(
-      <Wrap>
-        <form>
-          <Picker name="brand" onValueChange={onValueChange} />
-        </form>
-      </Wrap>,
+    const { container } = renderUI(
+      <form>
+        <Picker name="brand" onValueChange={onValueChange} />
+      </form>,
     );
     await userEvent.click(trigger());
     await raf();
@@ -149,12 +113,10 @@ describe('ColorInput on a native popover', () => {
   });
 
   test('anchored below the swatch, not matched to its width; flips near the viewport bottom', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: 40 }}>
-          <Picker />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: 40 }}>
+        <Picker />
+      </div>,
     );
     await userEvent.click(trigger());
     await settled(popup());
@@ -167,12 +129,10 @@ describe('ColorInput on a native popover', () => {
   });
 
   test('flips above near the bottom of the viewport', async () => {
-    render(
-      <Wrap>
-        <div className="pin" style={{ top: window.innerHeight - 60 }}>
-          <Picker />
-        </div>
-      </Wrap>,
+    renderUI(
+      <div className="pin" style={{ top: window.innerHeight - 60 }}>
+        <Picker />
+      </div>,
     );
     await userEvent.click(trigger());
     await settled(popup());
@@ -182,12 +142,12 @@ describe('ColorInput on a native popover', () => {
   });
 
   test('RTL: opens aligned to the right (start) edge of the swatch', async () => {
-    render(
-      <Wrap dir="rtl">
+    renderUI(
+      <div dir="rtl">
         <div className="pin" style={{ top: 40, left: 'auto', right: 40 }}>
           <Picker />
         </div>
-      </Wrap>,
+      </div>,
     );
     await userEvent.click(trigger());
     await settled(popup());
@@ -198,11 +158,7 @@ describe('ColorInput on a native popover', () => {
 
   test('exit keeps the picker mounted until the animation ends', async () => {
     holdMotion();
-    render(
-      <Wrap>
-        <Picker />
-      </Wrap>,
-    );
+    renderUI(<Picker />);
     await userEvent.click(trigger());
     await animating(popup());
     await finishAll(popup());
@@ -219,18 +175,16 @@ describe('ColorInput on a native popover', () => {
 describe('ColorInput inside a modal Dialog (no shim)', () => {
   const dialog = () => document.querySelector<HTMLDialogElement>('dialog')!;
   const inDialog = (
-    <Wrap>
-      <Dialog.Root defaultOpen>
-        <Dialog.Popup>
-          <Dialog.Title>Pick</Dialog.Title>
-          <Picker />
-        </Dialog.Popup>
-      </Dialog.Root>
-    </Wrap>
+    <Dialog.Root defaultOpen>
+      <Dialog.Popup>
+        <Dialog.Title>Pick</Dialog.Title>
+        <Picker />
+      </Dialog.Popup>
+    </Dialog.Root>
   );
 
   test('opens inside the dialog and its controls are hit-testable', async () => {
-    render(inDialog);
+    renderUI(inDialog);
     await settled(dialog());
     await userEvent.click(trigger());
     await raf();
@@ -242,12 +196,12 @@ describe('ColorInput inside a modal Dialog (no shim)', () => {
   });
 
   test('Escape closes the picker first; the dialog stays open', async () => {
-    render(inDialog);
+    renderUI(inDialog);
     await settled(dialog());
     await userEvent.click(trigger());
     await raf();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup());
     expect(isOpen()).toBe(false);
     expect(dialog().matches(':modal')).toBe(true);
   });

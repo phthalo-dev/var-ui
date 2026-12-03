@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vite-plus/test';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vite-plus/test';
 import { raf } from '../test/browser';
 import type { OverlayOpenChangeHandler } from './changeEvent';
 import { resetHoverWarmUp, useHoverIntent } from './useHoverIntent';
@@ -17,12 +17,6 @@ beforeAll(() => {
 });
 
 beforeEach(() => resetHoverWarmUp());
-afterEach(() => {
-  for (const el of document.querySelectorAll('[popover]:popover-open')) {
-    (el as HTMLElement).hidePopover();
-  }
-});
-
 function Tip({
   id,
   top,

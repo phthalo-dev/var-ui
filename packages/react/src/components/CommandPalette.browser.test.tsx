@@ -3,8 +3,6 @@ import { StrictMode, useState } from 'react';
 import { page, userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import { commandPalette } from '@var-ui/core/components/commandPalette';
-import '../../../core/src/theme/base-styles';
-import { defaultTheme } from '../../../core/src/theme/register-default';
 import { animating, clickBackdrop, finishAll, holdMotion, raf, settled } from '../test/browser';
 import { CommandPalette } from './CommandPalette';
 import { createCommandPalette } from '../internal/commandPaletteController';
@@ -13,7 +11,6 @@ import { createCommandPalette } from '../internal/commandPaletteController';
 // registered by calling it).
 beforeAll(() => {
   commandPalette();
-  document.documentElement.classList.add(defaultTheme.className);
 });
 
 const items = [

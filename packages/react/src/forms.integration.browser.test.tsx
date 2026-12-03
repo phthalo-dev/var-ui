@@ -14,11 +14,9 @@ import {
   type UseFormProps,
   type UseFormReturn,
 } from 'react-hook-form';
-import '../../core/src/theme/base-styles';
-import '../../core/src/theme/register-default';
 import { DesignSystemProvider } from './DesignSystemProvider';
 import { IconProvider } from './icons';
-import { finishAll, raf } from './test/browser';
+import { raf, closed } from './test/browser';
 import { ColorInput } from './components/ColorInput';
 import { Combobox } from './components/Combobox';
 import { DateInput } from './components/DateInput';
@@ -96,12 +94,6 @@ const option = (label: string) =>
     o.textContent?.includes(label),
   )!;
 const popup = () => document.querySelector<HTMLElement>('[popover]');
-async function closed() {
-  await raf();
-  const p = popup();
-  if (p) await finishAll(p);
-  await raf();
-}
 const required = (value: unknown) =>
   (Array.isArray(value) ? value.length > 0 : Boolean(value)) || 'Required';
 
@@ -128,7 +120,7 @@ describe('Controller: Select', () => {
     await userEvent.click(trigger());
     await raf();
     await userEvent.click(option('Cherry'));
-    await closed();
+    await closed(popup());
     await submit();
     expect(onValid.mock.calls[0]![0]).toEqual({ fruit: 'cherry' });
     form().setValue('fruit', 'apple');
@@ -179,7 +171,7 @@ describe('Controller: MultiSelector', () => {
     await raf();
     await userEvent.click(option('Cherry'));
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup());
     await submit();
     expect(onValid.mock.calls[0]![0]).toEqual({ fruit: ['apple', 'cherry'] });
     form().setValue('fruit', []);
@@ -219,7 +211,7 @@ describe('Controller: Tokenizer', () => {
     await userEvent.keyboard('Ban');
     await raf();
     await userEvent.click(option('Banana'));
-    await closed();
+    await closed(popup());
     await submit();
     expect(onValid.mock.calls[0]![0]).toEqual({ fruit: ['apple', 'banana'] });
     await userEvent.click(getByRole('button', { name: /Remove Apple/ }));
@@ -265,7 +257,7 @@ describe('Controller: Combobox', () => {
     await userEvent.fill(input(), 'Che');
     await raf();
     await userEvent.click(option('Cherry'));
-    await closed();
+    await closed(popup());
     await submit();
     expect(onValid.mock.calls[0]![0]).toEqual({ fruit: 'cherry' });
     form().setValue('fruit', 'banana');

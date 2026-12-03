@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vite-plus/test';
+import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import {
   animating,
   clickBackdrop as sharedClickBackdrop,
@@ -84,10 +84,6 @@ const reasons = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
 
 /** A point on the backdrop: outside the 200x100 centered dialog box. */
 const clickBackdrop = () => sharedClickBackdrop(dialogEl());
-
-afterEach(() => {
-  document.documentElement.style.overflow = '';
-});
 
 describe('open sync', () => {
   test('defaultOpen shows a real modal and mounts the body', async () => {
