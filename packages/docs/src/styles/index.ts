@@ -7,3 +7,4 @@ export { docsTopNav } from './docsTopNav';
 export { docsGuideArticle, docsPageBar, docsPageHeader, docsPageTabs } from './docsPageHeader';
 export { docsPropsTable } from './docsPropsTable';
 export { docsArticleProse, docsProse, docsProseTableWrap } from './docsProse';
+export { codeHighlight } from './codeHighlight';

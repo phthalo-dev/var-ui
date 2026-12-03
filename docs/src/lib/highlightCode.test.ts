@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { codeHighlight } from '@var-ui/docs/styles';
 import { highlightCode, highlightCodeClassName } from './highlightCode';
 
 describe('highlightCode', () => {
@@ -33,9 +34,10 @@ import { Button } from '@var-ui/astro';
     expect(html).toContain('hljs-tag');
   });
 
-  it('returns hljs class names for known languages', () => {
-    expect(highlightCodeClassName('tsx')).toBe('hljs language-typescript');
-    expect(highlightCodeClassName('astro')).toBe('hljs language-astro');
+  it('returns hljs class names plus the codeHighlight recipe for known languages', () => {
+    const recipe = codeHighlight().className;
+    expect(highlightCodeClassName('tsx')).toBe(`hljs language-typescript ${recipe}`);
+    expect(highlightCodeClassName('astro')).toBe(`hljs language-astro ${recipe}`);
     expect(highlightCodeClassName()).toBe('');
   });
 });
