@@ -1,5 +1,68 @@
 # @var-ui/docs
 
+## 0.15.0
+
+### Minor Changes
+
+- [#349](https://github.com/phthalo-dev/var-ui/pull/349) [`ed32900`](https://github.com/phthalo-dev/var-ui/commit/ed3290024f67761062eb8798d1e466b252555663) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Code block copy and install blocks ([#336](https://github.com/phthalo-dev/var-ui/issues/336), [#337](https://github.com/phthalo-dev/var-ui/issues/337)):
+  
+  - `initCodeBlockCopy` copies the text of the block's visible `pre code` when the button has no `data-var-ui-code`, and `codeBlockMarkup()` only writes that attribute with the new `embedCode: true`, so fences are no longer in the HTML twice. Astro `CodeBlock` still embeds it for line-numbered and diff blocks. `codeBlockMarkup`'s `code` is optional. New `codeBlockCopyText(button)` export from `@var-ui/astro`.
+  - New `@var-ui/docs/package-install` entry: `packageInstallMarkup({ commands })` (HTML string, the same markup as `PackageInstall`), `packageInstallCommands(packages, { dev })`, `initPackageInstall(container?)` and `PACKAGE_MANAGER_STORAGE_KEY`. `PackageInstall` accepts `commands` instead of `packages`, and its tab ids are numbered per page instead of random.
+
+- [#352](https://github.com/phthalo-dev/var-ui/pull/352) [`97589e5`](https://github.com/phthalo-dev/var-ui/commit/97589e58db5215687dc6d47f7e5b2573dc6b91dd) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Full-text command palette search ([#334](https://github.com/phthalo-dev/var-ui/issues/334)):
+  
+  - Command items take a `body` (full text). The shared ranking matches it last, at word starts (phrases too), in a new `commandMatchTier.body` between description substrings and typo matches, and shows the passage around the match as the subtitle. Tier numbers above it moved up by one.
+  - Astro `CommandPalette` takes `searchIndexUrl`: a JSON array of `{ id, body }` fetched the first time the palette opens and merged into the items, so body text is not inlined on every page. `mergeCommandPaletteSearchIndex` and `CommandPaletteSearchIndexEntry` are exported. React `CommandPaletteItem` gains `body` too.
+  - `@var-ui/docs`: `searchIndexUrl` on `DocsPage`, `DocsMarketingPage`, `DocsTopBar` and `DocsSearch`, and a `DocsSearchIndexEntry` type.
+
+- [#350](https://github.com/phthalo-dev/var-ui/pull/350) [`3a80780`](https://github.com/phthalo-dev/var-ui/commit/3a80780462b41c31b079e91763508a22d7d26b22) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - highlight.js output from `@var-ui/docs/highlight` is coloured with the theme's `color.code.*` tokens, the same palette as the design-token Shiki theme ([#335](https://github.com/phthalo-dev/var-ui/issues/335)). `highlightCodeClassName(lang)` now adds the new `codeHighlight` recipe (exported from `@var-ui/docs/styles`) next to `hljs language-*`, and `highlightCodeBlockContent` returns that `codeClassName` for line-numbered blocks too. `@var-ui/docs/highlight` also exports `highlightCode(code, lang)` and `highlightCodeClassName(lang)`.
+  
+  `CodeBlock` (React and Astro) applies `codeClassName` to the `<code>` element when `showLineNumbers` renders highlighted `lineHtml`, not only for `codeHtml`.
+
+- [#351](https://github.com/phthalo-dev/var-ui/pull/351) [`98fa23d`](https://github.com/phthalo-dev/var-ui/commit/98fa23d5eaff0a4a6d3e5ad860df3add794da668) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `DocsMarketingPage` takes `fill` for full-height tool pages (editor + preview): the content fills the area under the top bar, unpadded and without the page scroller, and the `footer` slot is not rendered. Sites no longer have to compose `AppShell`, `DocsTopBar`, `DocsMobileMenu` and the `<head>` wiring by hand ([#338](https://github.com/phthalo-dev/var-ui/issues/338)).
+
+- [#346](https://github.com/phthalo-dev/var-ui/pull/346) [`ce3f011`](https://github.com/phthalo-dev/var-ui/commit/ce3f011b7fb67f760f9c4b4cda9fde8284d8e2f7) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Top nav fixes ([#339](https://github.com/phthalo-dev/var-ui/issues/339), [#340](https://github.com/phthalo-dev/var-ui/issues/340)):
+  
+  - When several `topNav` items' `match` prefixes the current path, only the longest is selected (`/docs` and `/docs/changelog` no longer both select on changelog pages), in `DocsTopBar`, `DocsMobileMenu` and the client-side selection sync.
+  - `TopNavItem.match` is optional; items without it never select.
+  - New `external` (opens in a new tab with `rel="noopener noreferrer"`), `icon` (inline SVG) and `iconOnly` options on `TopNavItem`.
+
+- [#345](https://github.com/phthalo-dev/var-ui/pull/345) [`200de02`](https://github.com/phthalo-dev/var-ui/commit/200de02bd52ad2d2270df8b28af496f82e7da9a4) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `varDocs({ typestyles: { entry, extract: false } })` skips the kit's own `@typestyles/vite` extractor, for sites that already run one (for example `@typestyles/astro`); two extractors both emitted `typestyles.css`. The kit's extractor now sets `mode: 'build'` explicitly ([#333](https://github.com/phthalo-dev/var-ui/issues/333)).
+
+- [#350](https://github.com/phthalo-dev/var-ui/pull/350) [`3a80780`](https://github.com/phthalo-dev/var-ui/commit/3a80780462b41c31b079e91763508a22d7d26b22) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - The `typestyles` peer dependency is now `^0.39.0` (was `^0.37.0`). Upgrade `typestyles` together with these packages (and `@typestyles/vite` / `@typestyles/build-runner` to `^0.9.1` / `^0.10.1` where you use them). `@var-ui/docs`'s `codeHighlight` recipe relies on 0.38's relative nested selector lists (phthalo-dev/typestyles#392).
+  
+  `<Hidden hide>` now uses the `hidden-base-true` class instead of `hidden-always`. The two rules were identical, and TypeStyles 0.38 warns about duplicate style definitions when `@var-ui/core` is imported.
+
+### Patch Changes
+
+- [#328](https://github.com/phthalo-dev/var-ui/pull/328) [`a35a91b`](https://github.com/phthalo-dev/var-ui/commit/a35a91bcc374a84da5132cadf4c9100154aca61c) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Fix Collapsible chevron and wrap prose tables for mobile
+  
+  - Size the Collapsible trigger icon and rotate it for native `<details open>`.
+  - Wrap bare markdown tables in a scrollable container with edge shadows so they do not overflow phone viewports.
+
+- [#330](https://github.com/phthalo-dev/var-ui/pull/330) [`49e25dd`](https://github.com/phthalo-dev/var-ui/commit/49e25dd475b00c891618a56e1dd207d51149254b) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Forward search empty hint and expose guide layout props
+  
+  - `DocsPage`, `DocsMarketingPage`, and `DocsTopBar` now forward a `searchEmptyHint` prop to `DocsSearch`.
+  - `DocsSearchItem` gains an optional `href` field so the stable `id` and destination URL can differ.
+  - `DocsGuidePage` passes `entry`, `headings`, `eyebrow`, and `varDocsRoute` to the configured layout.
+  - Export `VarDocsRoute` and `DocsGuideLayoutProps` from `@var-ui/docs`, and expose `@var-ui/docs/env` for consumer `env.d.ts` references.
+
+- [#327](https://github.com/phthalo-dev/var-ui/pull/327) [`6f46bdd`](https://github.com/phthalo-dev/var-ui/commit/6f46bdd84bdb32b5c8245c02662e48eca239b821) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Fix docs shell layout and slot forwarding bugs
+  
+  - Forward brand/tools/preview slots only when they render non-empty content, preventing empty brand links and demo stages.
+  - Remove the duplicate `<main>` landmark in `DocsMarketingPage`.
+  - Stop the collapsed page bar from painting briefly on load.
+  - Add `scroll-margin-top` to guide headings and retry hash scrolling after the nested scroller has layout.
+  - Always extract `@var-ui/docs/styles` in the Typestyles plugin and add fallback sizing to the TOC action icon.
+
+- [#329](https://github.com/phthalo-dev/var-ui/pull/329) [`afbac19`](https://github.com/phthalo-dev/var-ui/commit/afbac19c843d99cd466a30b50de12080437c33cb) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Improve docs TOC scrollspy and sidebar threshold
+  
+  - Select the last TOC heading when the reader scrolls to the bottom of the page, including while an earlier heading is still in the active band and on pages that scroll the window.
+  - Show the docs TOC for pages with a single heading so the Markdown action is not orphaned.
+  - Add a `collapseThreshold` prop to `DocsSidebar`, and `sidebarCollapseThreshold` to `DocsPage`, to control when groups collapse.
+
+- [#358](https://github.com/phthalo-dev/var-ui/pull/358) [`69b46f4`](https://github.com/phthalo-dev/var-ui/commit/69b46f410f104ceafc3302d74cf7541201367fc0) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - `DocsPage` and `DocsMarketingPage` set `<meta name="viewport" content="width=device-width, initial-scale=1">`, so iOS Safari doesn't keep a zoomed-out scale after an orientation change ([#343](https://github.com/phthalo-dev/var-ui/issues/343)).
+
 ## 0.14.0
 
 ### Minor Changes

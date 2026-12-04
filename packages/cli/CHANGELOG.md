@@ -1,5 +1,11 @@
 # @var-ui/cli
 
+## 0.15.0
+
+### Patch Changes
+
+- [#357](https://github.com/phthalo-dev/var-ui/pull/357) [`dd398c1`](https://github.com/phthalo-dev/var-ui/commit/dd398c18c8128029d046b2862c326a99d71caabe) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - The CLI no longer cuts its output at 64 KB when stdout is a pipe whose reader is slow (`var-ui tokens --json | …` produced invalid JSON). It sets `process.exitCode` and lets Node exit after stdout drains, instead of calling `process.exit()` ([#303](https://github.com/phthalo-dev/var-ui/issues/303)).
+
 ## 0.14.0
 
 ### Minor Changes
