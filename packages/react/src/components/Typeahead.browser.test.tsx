@@ -1,15 +1,8 @@
-import { userEvent } from 'vite-plus/test/browser';
-import { beforeAll, describe, expect, test } from 'vite-plus/test';
-import { raf, settled, closed } from '../test/browser';
-import { Typeahead } from './Typeahead';
+import { page, userEvent } from 'vite-plus/test/browser';
+import { describe, expect, test, vi } from 'vite-plus/test';
+import { settled } from '../test/browser';
 import { renderUI } from '../test/render';
-
-beforeAll(() => {
-  const style = document.createElement('style');
-  style.textContent = `:root, :root[class] { --var-ui-duration-slow: 150ms; }
-    .pin { position: fixed; left: 40px; width: 260px; }`;
-  document.head.append(style);
-});
+import { Typeahead } from './Typeahead';
 
 const OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -18,76 +11,75 @@ const OPTIONS = [
   { value: 'cherry', label: 'Cherry' },
 ];
 
-const input = () => document.querySelector<HTMLInputElement>('input[role="combobox"]')!;
-const popup = () => document.querySelector<HTMLElement>('[popover]')!;
-const option = (label: string) =>
-  [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (o) => o.textContent === label,
-  )!;
-const isOpen = () => popup().matches(':popover-open');
+const input = () => page.getByRole('combobox', { name: 'Fruit' });
+const listbox = () => page.getByRole('listbox');
+const option = (name: string) => page.getByRole('option', { name, exact: true });
+/** The list's painted box: the native popover that holds the listbox. */
+const box = () => listbox().element().closest<HTMLElement>('[popover]')!;
+
+async function typeToOpen(text: string) {
+  await userEvent.click(input());
+  await userEvent.keyboard(text);
+  await expect.element(listbox()).toBeVisible();
+}
 
 describe('Typeahead on a native popover', () => {
   const typeahead = () => <Typeahead label="Fruit" options={OPTIONS} />;
 
   test('filters as you type, selects with a click, and the clear button resets', async () => {
     renderUI(typeahead());
-    await userEvent.click(input());
-    await userEvent.keyboard('ap');
-    await raf();
-    expect([...document.querySelectorAll('[role="option"]')].map((o) => o.textContent)).toEqual([
-      'Apple',
-      'Apricot',
-    ]);
-    expect(document.activeElement).toBe(input());
+    await typeToOpen('ap');
+    await vi.waitFor(() =>
+      expect(
+        page
+          .getByRole('option')
+          .elements()
+          .map((o) => o.textContent),
+      ).toEqual(['Apple', 'Apricot']),
+    );
+    await expect.element(input()).toHaveFocus();
     await userEvent.click(option('Apple'));
-    await closed(popup());
-    expect(input().value).toBe('Apple');
-    await userEvent.click(document.querySelector('button[aria-label="Clear"]')!);
-    await raf();
-    expect(input().value).toBe('');
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(input()).toHaveValue('Apple');
+    await userEvent.click(page.getByRole('button', { name: 'Clear' }));
+    await expect.element(input()).toHaveValue('');
   });
 
   test('Escape closes while typing; the input keeps focus', async () => {
     renderUI(typeahead());
-    await userEvent.click(input());
-    await userEvent.keyboard('ch');
-    await raf();
-    expect(isOpen()).toBe(true);
+    await typeToOpen('ch');
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(document.activeElement).toBe(input());
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(input()).toHaveFocus();
   });
 });
 
 describe('Typeahead extra', () => {
   test('flips above near the bottom of the viewport and matches the field width', async () => {
     renderUI(
-      <div className="pin" style={{ top: window.innerHeight - 70 }}>
+      <div style={{ position: 'fixed', left: 40, width: 260, top: window.innerHeight - 70 }}>
         <Typeahead label="Fruit" options={OPTIONS} />
       </div>,
     );
-    await userEvent.click(input());
-    await userEvent.keyboard('a');
-    await settled(popup());
-    const p = popup().getBoundingClientRect();
-    expect(p.bottom).toBeLessThanOrEqual(input().getBoundingClientRect().top + 1);
-    expect(Math.round(p.width)).toBe(
-      Math.round(input().parentElement!.getBoundingClientRect().width),
-    );
+    await typeToOpen('a');
+    await settled(box());
+    const p = box().getBoundingClientRect();
+    // The field's box: the bordered group around the input that the list anchors to.
+    const field = input().element().parentElement!.getBoundingClientRect();
+    expect(p.bottom).toBeLessThanOrEqual(input().element().getBoundingClientRect().top + 1);
+    expect(Math.round(p.width)).toBe(Math.round(field.width));
   });
 
   test('inside a <form> the value submits', async () => {
-    const { container } = renderUI(
-      <form>
+    let form: HTMLFormElement | null = null;
+    renderUI(
+      <form ref={(el) => void (form = el)}>
         <Typeahead label="Fruit" name="fruit" options={OPTIONS} />
       </form>,
     );
-    await userEvent.click(input());
-    await userEvent.keyboard('ban');
-    await raf();
+    await typeToOpen('ban');
     await userEvent.click(option('Banana'));
-    await closed(popup());
-    expect(new FormData(container.querySelector('form')!).get('fruit')).toBe('banana');
+    await expect.element(listbox()).not.toBeInTheDocument();
+    expect(new FormData(form!).get('fruit')).toBe('banana');
   });
 });

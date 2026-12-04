@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
 import { ToggleGroup } from './ToggleGroup';
 import { Toolbar } from './Toolbar';
@@ -18,12 +18,12 @@ function Group(props: Partial<React.ComponentProps<typeof ToggleGroup>> = {}) {
   );
 }
 
-const btn = (container: HTMLElement, name: string) =>
-  [...container.querySelectorAll('button')].find((b) => b.textContent === name)!;
+const btn = (name: string) => page.getByRole('button', { name, exact: true });
+const focus = (name: string) => (btn(name).element() as HTMLElement).focus();
 
 describe('ToggleGroup (real browser)', () => {
   test('Tab enters the group once; arrows rove and skip disabled items', async () => {
-    const { container } = renderUI(
+    renderUI(
       <>
         <button type="button">before</button>
         <Group />
@@ -32,66 +32,66 @@ describe('ToggleGroup (real browser)', () => {
     );
     await userEvent.tab();
     await userEvent.tab();
-    expect(document.activeElement).toBe(btn(container, 'Bold'));
+    await expect.element(btn('Bold')).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(btn(container, 'Underline'));
+    await expect.element(btn('Underline')).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(btn(container, 'Strike'));
+    await expect.element(btn('Strike')).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(btn(container, 'Strike'));
+    await expect.element(btn('Strike')).toHaveFocus();
     await userEvent.keyboard('{ArrowLeft}');
-    expect(document.activeElement).toBe(btn(container, 'Underline'));
+    await expect.element(btn('Underline')).toHaveFocus();
     await userEvent.tab();
-    expect(document.activeElement).toBe(btn(container, 'after'));
+    await expect.element(btn('after')).toHaveFocus();
     await userEvent.tab({ shift: true });
-    expect(document.activeElement).toBe(btn(container, 'Underline'));
+    await expect.element(btn('Underline')).toHaveFocus();
   });
 
   test('Home and End jump to the first and last enabled item', async () => {
-    const { container } = renderUI(<Group />);
-    btn(container, 'Underline').focus();
+    renderUI(<Group />);
+    focus('Underline');
     await userEvent.keyboard('{End}');
-    expect(document.activeElement).toBe(btn(container, 'Strike'));
+    await expect.element(btn('Strike')).toHaveFocus();
     await userEvent.keyboard('{Home}');
-    expect(document.activeElement).toBe(btn(container, 'Bold'));
+    await expect.element(btn('Bold')).toHaveFocus();
   });
 
   test('vertical groups use Up/Down and ignore Left/Right', async () => {
-    const { container } = renderUI(<Group orientation="vertical" />);
-    btn(container, 'Bold').focus();
+    renderUI(<Group orientation="vertical" />);
+    focus('Bold');
     await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(btn(container, 'Bold'));
+    await expect.element(btn('Bold')).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
-    expect(document.activeElement).toBe(btn(container, 'Underline'));
+    await expect.element(btn('Underline')).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}');
-    expect(document.activeElement).toBe(btn(container, 'Bold'));
+    await expect.element(btn('Bold')).toHaveFocus();
   });
 
   test('RTL mirrors the arrow keys', async () => {
-    const { container } = renderUI(
+    renderUI(
       <div dir="rtl">
         <Group />
       </div>,
     );
-    btn(container, 'Bold').focus();
+    focus('Bold');
     await userEvent.keyboard('{ArrowLeft}');
-    expect(document.activeElement).toBe(btn(container, 'Underline'));
+    await expect.element(btn('Underline')).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(btn(container, 'Bold'));
+    await expect.element(btn('Bold')).toHaveFocus();
     // Visually, the first item sits at the inline start (right edge in RTL).
-    expect(btn(container, 'Bold').getBoundingClientRect().left).toBeGreaterThan(
-      btn(container, 'Strike').getBoundingClientRect().left,
+    expect(btn('Bold').element().getBoundingClientRect().left).toBeGreaterThan(
+      btn('Strike').element().getBoundingClientRect().left,
     );
   });
 
   test('Space and Enter toggle the focused item', async () => {
     const onValueChange = vi.fn();
-    const { container } = renderUI(<Group multiple onValueChange={onValueChange} />);
-    btn(container, 'Bold').focus();
+    renderUI(<Group multiple onValueChange={onValueChange} />);
+    focus('Bold');
     await userEvent.keyboard(' ');
-    expect(btn(container, 'Bold').getAttribute('aria-pressed')).toBe('true');
+    await expect.element(btn('Bold')).toHaveAttribute('aria-pressed', 'true');
     await userEvent.keyboard('{ArrowRight}{Enter}');
-    expect(btn(container, 'Underline').getAttribute('aria-pressed')).toBe('true');
+    await expect.element(btn('Underline')).toHaveAttribute('aria-pressed', 'true');
     expect(onValueChange).toHaveBeenLastCalledWith(['bold', 'underline']);
     await userEvent.keyboard(' ');
     expect(onValueChange).toHaveBeenLastCalledWith(['bold']);
@@ -102,26 +102,26 @@ describe('ToggleGroup (real browser)', () => {
       const [v, setV] = useState<string | null>(null);
       return <Group value={v} onValueChange={setV} />;
     }
-    const { container } = renderUI(<Controlled />);
-    await userEvent.click(btn(container, 'Underline'));
-    await userEvent.click(btn(container, 'Strike'));
-    expect(btn(container, 'Underline').getAttribute('aria-pressed')).toBe('false');
-    expect(btn(container, 'Strike').getAttribute('aria-pressed')).toBe('true');
-    expect(btn(container, 'Strike').tabIndex).toBe(0);
-    expect(btn(container, 'Bold').tabIndex).toBe(-1);
+    renderUI(<Controlled />);
+    await userEvent.click(btn('Underline'));
+    await userEvent.click(btn('Strike'));
+    await expect.element(btn('Underline')).toHaveAttribute('aria-pressed', 'false');
+    await expect.element(btn('Strike')).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(btn('Strike')).toHaveAttribute('tabindex', '0');
+    await expect.element(btn('Bold')).toHaveAttribute('tabindex', '-1');
   });
 
   test('pressed state is visible (distinct from unpressed)', () => {
-    const { container } = renderUI(<Group defaultValue="bold" />);
-    const on = getComputedStyle(btn(container, 'Bold'));
-    const off = getComputedStyle(btn(container, 'Underline'));
+    renderUI(<Group defaultValue="bold" />);
+    const on = getComputedStyle(btn('Bold').element());
+    const off = getComputedStyle(btn('Underline').element());
     expect(on.backgroundColor).not.toBe(off.backgroundColor);
   });
 
   test('inside a Toolbar the group handles its own arrow keys', async () => {
-    const { container } = renderUI(<Toolbar label="Editor" startContent={<Group />} />);
-    btn(container, 'Bold').focus();
+    renderUI(<Toolbar label="Editor" startContent={<Group />} />);
+    focus('Bold');
     await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(btn(container, 'Underline'));
+    await expect.element(btn('Underline')).toHaveFocus();
   });
 });

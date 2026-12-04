@@ -4,6 +4,7 @@ import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
 import { NativePopover } from '../internal/NativePopover';
 import { animating, finishAll, freezeAt, holdMotion, raf, settled } from '../test/browser';
+import { expectAccessible } from '../test/a11y';
 import { renderUI } from '../test/render';
 import { Dialog } from './Dialog';
 import { Menu } from './Menu';
@@ -82,6 +83,13 @@ describe('Menu on a native popover', () => {
     const p = rect(box());
     expect(p.top).toBeGreaterThanOrEqual(t.bottom - 1);
     expect(Math.round(p.left)).toBe(Math.round(t.left));
+  });
+
+  test('the trigger and the open menu have no axe violations', async () => {
+    const { container } = renderUI(<Basic />);
+    await userEvent.click(page.getByRole('button', { name: 'Song' }));
+    await expect.element(page.getByRole('menu')).toBeVisible();
+    await expectAccessible(page.elementLocator(container));
   });
 
   test.each([['{Enter}'], [' '], ['{ArrowDown}']])('opens by keyboard (%s)', async (key) => {

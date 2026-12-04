@@ -61,6 +61,18 @@ export const chip = typestyles.recipe({
       ...atProperty.color,
       value: t.color.background.elevated.var,
     },
+    /**
+     * A selected chip takes the tone's solid fill. A solid chip already has it, so it marks
+     * selection with a label-coloured edge (`selectedBorder`) inside a ring of the fill.
+     */
+    selectedBorder: {
+      ...atProperty.color,
+      value: t.color.border.default.var,
+    },
+    selectedRing: {
+      ...atProperty.color,
+      value: 'transparent',
+    },
     removeHoverBackground: {
       ...atProperty.color,
       value: t.color.background.elevated.var,
@@ -82,6 +94,7 @@ export const chip = typestyles.recipe({
           ...border(vars.borderColor.var),
           backgroundColor: vars.backgroundColor.var,
           color: vars.textColor.var,
+          [vars.selectedBorder.name]: vars.solidBg.var,
           '&[data-interactive]': {
             cursor: 'pointer',
             transition: t.transition.chrome.var,
@@ -96,10 +109,15 @@ export const chip = typestyles.recipe({
             // Room for the sibling remove button overlaid on the trailing edge.
             paddingInlineEnd: `calc(${t.space.xs.var} + ${t.space.xxs.var} + 1.25rem)`,
           },
+          // Paints the properties, not the appearance vars, so it outranks every appearance.
           '&[data-selected]': {
-            [vars.borderColor.name]: vars.solidBg.var,
-            [vars.backgroundColor.name]: vars.solidBg.var,
-            [vars.textColor.name]: vars.solidFg.var,
+            borderColor: vars.selectedBorder.var,
+            backgroundColor: vars.solidBg.var,
+            color: vars.solidFg.var,
+            boxShadow: `0 0 0 ${t.borderWidth.default.var} ${vars.selectedRing.var}`,
+            '&[data-interactive]:hover:not([data-disabled])': {
+              backgroundColor: solidHoverColor(vars.solidBg.var),
+            },
             ...atForcedColors(forced.selected),
           },
           '&[data-disabled]': {
@@ -108,11 +126,17 @@ export const chip = typestyles.recipe({
             ...atForcedColors(forced.disabled),
           },
         },
+        // Holds a removable toggle chip and its overlaid remove button, which inherits the
+        // colour of the label it sits beside.
         wrapper: {
           position: 'relative',
           display: 'inline-flex',
           alignItems: 'center',
           maxWidth: '100%',
+          color: vars.textColor.var,
+          '&:has(> [data-selected])': {
+            color: vars.solidFg.var,
+          },
         },
         label: {
           minWidth: 0,
@@ -139,6 +163,10 @@ export const chip = typestyles.recipe({
             insetBlockStart: '50%',
             transform: 'translateY(-50%)',
             marginInlineEnd: 0,
+            // Tints whatever fill it overlays, selected or not.
+            '&:hover': {
+              backgroundColor: `color-mix(in srgb, currentColor 18%, transparent)`,
+            },
           },
           '&[data-disabled]': {
             cursor: 'not-allowed',
@@ -152,7 +180,10 @@ export const chip = typestyles.recipe({
         },
       },
       variants: {
-        tone: mapTone((key) => ({ root: toneChannelAssignments(vars, key) })),
+        tone: mapTone((key) => ({
+          root: toneChannelAssignments(vars, key),
+          wrapper: toneChannelAssignments(vars, key),
+        })),
         appearance: {
           subtle: {
             root: {
@@ -160,6 +191,7 @@ export const chip = typestyles.recipe({
               [vars.backgroundColor.name]: subtleBackgroundColor(vars.semantic.var),
               [vars.textColor.name]: vars.semantic.var,
             },
+            wrapper: { [vars.textColor.name]: vars.semantic.var },
           },
           solid: {
             root: {
@@ -167,7 +199,10 @@ export const chip = typestyles.recipe({
               [vars.backgroundColor.name]: vars.solidBg.var,
               [vars.textColor.name]: vars.solidFg.var,
               [vars.hoverBackground.name]: solidHoverColor(vars.solidBg.var),
+              [vars.selectedBorder.name]: vars.solidFg.var,
+              [vars.selectedRing.name]: vars.solidBg.var,
             },
+            wrapper: { [vars.textColor.name]: vars.solidFg.var },
           },
           outline: {
             root: {
@@ -175,6 +210,7 @@ export const chip = typestyles.recipe({
               [vars.backgroundColor.name]: 'transparent',
               [vars.textColor.name]: vars.semantic.var,
             },
+            wrapper: { [vars.textColor.name]: vars.semantic.var },
           },
         },
       },

@@ -13,6 +13,7 @@ import {
   raf,
   settled,
 } from '../test/browser';
+import { expectAccessible } from '../test/a11y';
 import { renderUI } from '../test/render';
 import { Button } from './Button';
 import { Dialog, type DialogRootProps } from './Dialog';
@@ -160,6 +161,11 @@ describe('open and close sync', () => {
   test('the dialog is named by its title and described by its description', async () => {
     renderUI(<SettingsDialog defaultOpen />);
     await expect.element(settings()).toHaveAccessibleDescription('Body text');
+  });
+
+  test('the open dialog has no axe violations', async () => {
+    renderUI(<SettingsDialog defaultOpen />);
+    await expectAccessible(page.getByRole('dialog'));
   });
 });
 
