@@ -424,8 +424,16 @@ describe('layout', () => {
         <TextField label="Code" />
       </div>,
     );
-    const cell = page.getByRole('group', { name: 'Cell' }).element().getBoundingClientRect();
-    const field = page.getByRole('textbox', { name: 'Code' }).element().getBoundingClientRect();
-    expect(within(field, cell)).toBe(true);
+    const rects = () => ({
+      cell: page.getByRole('group', { name: 'Cell' }).element().getBoundingClientRect().toJSON(),
+      field: page.getByRole('textbox', { name: 'Code' }).element().getBoundingClientRect().toJSON(),
+    });
+    // Polled: the first layout can run before the field's styles land.
+    await expect
+      .poll(() => {
+        const { cell, field } = rects();
+        return within(field, cell) || JSON.stringify(rects());
+      })
+      .toBe(true);
   });
 });
