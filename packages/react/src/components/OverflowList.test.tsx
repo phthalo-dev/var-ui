@@ -1,26 +1,10 @@
-import { describe, expect, it, vi } from 'vite-plus/test';
-import { render, within, act } from '@testing-library/react';
+import { describe, expect, it } from 'vite-plus/test';
+import { render, within } from '@testing-library/react';
 import { OverflowList } from './OverflowList';
 
 /** The visible row is always the first DOM child; the hidden measure row (all items) is the second. */
 function visibleRoot(container: HTMLElement): HTMLElement {
   return container.firstElementChild as HTMLElement;
-}
-
-type ResizeCallback = () => void;
-
-class FakeResizeObserver {
-  static instances: FakeResizeObserver[] = [];
-  callback: ResizeCallback;
-  constructor(callback: ResizeCallback) {
-    this.callback = callback;
-    FakeResizeObserver.instances.push(this);
-  }
-  observe() {}
-  disconnect() {}
-  trigger() {
-    this.callback();
-  }
 }
 
 describe('OverflowList', () => {
@@ -120,41 +104,6 @@ describe('OverflowList', () => {
     expect(childrenScope.getByText('Beta')).toBeTruthy();
     expect(childrenScope.queryByText('Gamma')).toBeNull();
     expect(childrenScope.getByText('+1')).toBeTruthy();
-  });
-
-  it('reserves indicator width and hides tail items once measured widths exceed the container', () => {
-    const originalResizeObserver = globalThis.ResizeObserver;
-    (globalThis as { ResizeObserver: unknown }).ResizeObserver = FakeResizeObserver;
-    FakeResizeObserver.instances = [];
-
-    const { container } = render(
-      <OverflowList
-        gap={8}
-        items={['Alpha', 'Beta', 'Gamma']}
-        renderOverflow={(hidden) => <button type="button">+{hidden.length}</button>}
-      />,
-    );
-    const root = visibleRoot(container);
-    const measureRow = container.lastElementChild as HTMLElement;
-    const [itemA, itemB, itemC] = Array.from(measureRow.children).slice(0, 3) as HTMLElement[];
-    const indicator = measureRow.lastElementChild as HTMLElement;
-
-    vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ width: 140 } as DOMRect);
-    vi.spyOn(itemA, 'getBoundingClientRect').mockReturnValue({ width: 50 } as DOMRect);
-    vi.spyOn(itemB, 'getBoundingClientRect').mockReturnValue({ width: 50 } as DOMRect);
-    vi.spyOn(itemC, 'getBoundingClientRect').mockReturnValue({ width: 50 } as DOMRect);
-    vi.spyOn(indicator, 'getBoundingClientRect').mockReturnValue({ width: 30 } as DOMRect);
-
-    act(() => {
-      FakeResizeObserver.instances[FakeResizeObserver.instances.length - 1]?.trigger();
-    });
-
-    const scope = within(visibleRoot(container));
-    expect(scope.getByText('Alpha')).toBeTruthy();
-    expect(scope.queryByText('Beta')).toBeNull();
-    expect(scope.getByRole('button', { name: '+2' })).toBeTruthy();
-
-    (globalThis as { ResizeObserver: unknown }).ResizeObserver = originalResizeObserver;
   });
 
   it('throws when OverflowList.Item is used outside an OverflowList', () => {

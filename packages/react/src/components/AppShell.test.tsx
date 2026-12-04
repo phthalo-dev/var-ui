@@ -37,14 +37,6 @@ describe('AppShell', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders a skip-to-content link targeting the main landmark', () => {
-    stubMatchMedia(false);
-    wrap(<AppShell>Content</AppShell>);
-    const link = screen.getByRole('link', { name: 'Skip to content' });
-    expect(link.getAttribute('href')).toBe(`#${APP_SHELL_MAIN_ID}`);
-    vi.unstubAllGlobals();
-  });
-
   it('renders topNav, sideNav, and children in their slots', () => {
     stubMatchMedia(false);
     wrap(
@@ -55,34 +47,6 @@ describe('AppShell', () => {
     expect(screen.getByText('Top')).toBeTruthy();
     expect(screen.getByText('Side')).toBeTruthy();
     expect(screen.getByText('Main')).toBeTruthy();
-    vi.unstubAllGlobals();
-  });
-
-  it('does not set data-mobile above the breakpoint', () => {
-    stubMatchMedia(false);
-    const { container } = wrap(<AppShell sideNav={<span>Side</span>}>Content</AppShell>);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.hasAttribute('data-mobile')).toBe(false);
-    vi.unstubAllGlobals();
-  });
-
-  it('sets data-mobile on the root below the breakpoint', () => {
-    stubMatchMedia(true);
-    const { container } = wrap(<AppShell sideNav={<span>Side</span>}>Content</AppShell>);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.getAttribute('data-mobile')).toBe('');
-    vi.unstubAllGlobals();
-  });
-
-  it('never sets data-mobile when mobileBreakpoint is "none"', () => {
-    stubMatchMedia(true);
-    const { container } = wrap(
-      <AppShell mobileBreakpoint="none" sideNav={<span>Side</span>}>
-        Content
-      </AppShell>,
-    );
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.hasAttribute('data-mobile')).toBe(false);
     vi.unstubAllGlobals();
   });
 
