@@ -217,11 +217,14 @@ export function useDialogElement(
         const stash =
           click && event.timeStamp - click.event.timeStamp < GESTURE_WINDOW ? click : null;
         click = null;
-        const applied = latest.current.root.setOpen(false, {
-          reason: stash?.reason ?? 'imperative',
-          event: stash?.event ?? event,
+        // Commit first, so the re-show below reads the consumer's decision: an accepted close is
+        // now `open` false, while a veto or a controlled parent that keeps `open={true}` is not.
+        flushSync(() => {
+          latest.current.root.setOpen(false, {
+            reason: stash?.reason ?? 'imperative',
+            event: stash?.event ?? event,
+          });
         });
-        if (applied) return;
       }
       reshowIfStillOpen();
     };
