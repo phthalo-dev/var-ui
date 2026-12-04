@@ -1,9 +1,8 @@
-import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import { DesignSystemProvider } from '../DesignSystemProvider';
 import { raf } from '../test/browser';
+import { renderUI } from '../test/render';
 import { Checkbox } from './Checkbox';
 import { RadioGroup } from './RadioGroup';
 import { Switch } from './Switch';
@@ -15,15 +14,13 @@ import { Switch } from './Switch';
  */
 function Frame({ children }: { children: ReactNode }) {
   return (
-    <DesignSystemProvider>
-      <div data-testid="frame" style={{ position: 'relative', overflow: 'hidden', height: 300 }}>
-        <div data-testid="scroller" style={{ overflow: 'auto', height: 300 }}>
-          <div style={{ height: 2000 }} />
-          {children}
-          <div style={{ height: 100 }} />
-        </div>
-      </div>
-    </DesignSystemProvider>
+    <section aria-label="Frame" style={{ position: 'relative', overflow: 'hidden', height: 300 }}>
+      <section aria-label="Scroller" style={{ overflow: 'auto', height: 300 }}>
+        <div style={{ height: 2000 }} />
+        {children}
+        <div style={{ height: 100 }} />
+      </section>
+    </section>
   );
 }
 
@@ -45,25 +42,28 @@ const cases: [string, ReactNode, string][] = [
 
 describe('visually-hidden inputs inside a scroll container (real browser)', () => {
   test.each(cases)('%s: focus and click never scroll an outer frame', async (_, node, role) => {
-    const { getByTestId, getAllByRole } = render(<Frame>{node}</Frame>);
-    const frame = getByTestId('frame');
-    const scroller = getByTestId('scroller');
+    renderUI(<Frame>{node}</Frame>);
+    const frame = page.getByRole('region', { name: 'Frame' }).element();
+    const scroller = page.getByRole('region', { name: 'Scroller' }).element();
     scroller.scrollTop = scroller.scrollHeight;
     await raf();
-    const input = getAllByRole(role)[0]!;
-    const label = input.closest('label')!;
+    const input = page.getByRole(role as 'switch').elements()[0] as HTMLInputElement;
+    const label = input.labels![0]!;
 
     input.focus();
     await raf();
-    expect(frame.scrollTop).toBe(0);
+    expect(frame.scrollTop, 'focus scrolled the outer frame by').toBe(0);
 
     await userEvent.click(label);
     await raf();
-    expect(frame.scrollTop).toBe(0);
-    expect(document.activeElement).toBe(input);
+    expect(frame.scrollTop, 'the click scrolled the outer frame by').toBe(0);
+    await expect.element(input).toHaveFocus();
     // The hidden input stays on its control, not at its unscrolled position far below.
     const inputTop = input.getBoundingClientRect().top;
     const labelRect = label.getBoundingClientRect();
-    expect(Math.abs(inputTop - labelRect.top)).toBeLessThan(labelRect.height + 4);
+    expect(
+      Math.abs(inputTop - labelRect.top),
+      'px between the hidden input and its control',
+    ).toBeLessThan(labelRect.height + 4);
   });
 });
