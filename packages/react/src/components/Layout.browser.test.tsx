@@ -1,7 +1,5 @@
-import { render } from '@testing-library/react';
-import { userEvent } from 'vite-plus/test/browser';
-import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import { DesignSystemProvider } from '../DesignSystemProvider';
+import { page, userEvent } from 'vite-plus/test/browser';
+import { beforeEach, describe, expect, test, vi } from 'vite-plus/test';
 import type { OverlayOpenChangeHandler } from '../overlays';
 import {
   animating,
@@ -9,38 +7,28 @@ import {
   edgeInfo,
   finishAll,
   holdMotion,
-  raf,
   settled,
   viewport,
 } from '../test/browser';
+import { renderUI } from '../test/render';
 import { Layout, LayoutContent, LayoutPanel } from './Layout';
 
-beforeAll(() => {
-  const slow = document.createElement('style');
-  slow.textContent = ':root, :root[class] { --var-ui-duration-slow: 150ms; }';
-  document.head.append(slow);
-});
-
-const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const dlg = () => document.querySelector('dialog') as HTMLDialogElement;
+const panelDialog = () => page.getByRole('dialog', { name: 'Details' });
+const inside = () => page.getByRole('button', { name: 'Inside' });
 const reasons = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
   h.mock.calls.map(([open, d]) => [open, d.reason]);
-const modal = () => dlg().matches(':modal');
 
-// The browser viewport is 414px wide, so a `below: 'lg'` panel is in its responsive mode.
 function Page({
   open,
   defaultOpen,
   onOpenChange,
   side = 'start',
-  direction,
   mode = 'overlay',
 }: {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: OverlayOpenChangeHandler;
   side?: 'start' | 'end';
-  direction?: 'ltr' | 'rtl';
   mode?: 'overlay' | 'hidden';
 }) {
   const panel = (
@@ -50,101 +38,95 @@ function Page({
       defaultOpen={defaultOpen}
       onOpenChange={onOpenChange}
       label="Details"
-      data-testid="panel"
     >
-      <button type="button" data-testid="inside">
-        Inside
-      </button>
+      <button type="button">Inside</button>
     </LayoutPanel>
   );
   return (
-    <DesignSystemProvider applyToDocument direction={direction}>
-      <button type="button" data-testid="before">
-        before
-      </button>
-      <Layout {...(side === 'start' ? { start: panel } : { end: panel })}>
-        <LayoutContent>content</LayoutContent>
-      </Layout>
-    </DesignSystemProvider>
+    <Layout {...(side === 'start' ? { start: panel } : { end: panel })}>
+      <LayoutContent>content</LayoutContent>
+    </Layout>
   );
 }
 
 describe('LayoutPanel overlay mode on a native dialog', () => {
+  // Narrower than `lg`, so a `below: 'lg'` panel is in its responsive mode.
+  beforeEach(() => page.viewport(414, 800));
+
   test('open prop drives the modal; the panel body sits inside the dialog; labelled', async () => {
-    const { rerender } = render(<Page open={false} />);
-    expect(dlg().open).toBe(false);
-    expect(q('inside')).toBeNull();
+    const { rerender } = renderUI(<Page open={false} />);
+    await expect.element(page.getByText('content')).toBeVisible();
+    await expect.element(panelDialog()).not.toBeInTheDocument();
+    await expect.element(inside()).not.toBeInTheDocument();
     rerender(<Page open />);
-    await raf();
-    expect(modal()).toBe(true);
-    expect(dlg().contains(q('inside'))).toBe(true);
-    expect(dlg().getAttribute('aria-label')).toBe('Details');
+    await expect.element(panelDialog()).toBeVisible();
+    await expect.poll(() => panelDialog().element().matches(':modal')).toBe(true);
+    await expect.element(panelDialog().getByRole('button', { name: 'Inside' })).toBeVisible();
     rerender(<Page open={false} />);
-    await raf();
-    expect(dlg().open).toBe(false);
+    await expect.element(panelDialog()).not.toBeInTheDocument();
   });
 
   test('Escape reports escape-key and closes an uncontrolled panel', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<Page defaultOpen onOpenChange={onOpenChange} />);
-    await raf();
+    renderUI(<Page defaultOpen onOpenChange={onOpenChange} />);
+    await expect.element(panelDialog()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await raf();
+    await expect.element(panelDialog()).not.toBeInTheDocument();
     expect(reasons(onOpenChange)).toEqual([[false, 'escape-key']]);
-    expect(dlg().open).toBe(false);
   });
 
   test('backdrop click reports outside-press; cancel() keeps it open', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>((_o, d) => d.cancel());
-    render(<Page defaultOpen onOpenChange={onOpenChange} />);
-    await raf();
-    await clickBackdrop(dlg());
-    await raf();
-    expect(reasons(onOpenChange)).toEqual([[false, 'outside-press']]);
-    expect(modal()).toBe(true);
+    renderUI(<Page defaultOpen onOpenChange={onOpenChange} />);
+    await expect.element(panelDialog()).toBeVisible();
+    await clickBackdrop(panelDialog().element() as HTMLElement);
+    await vi.waitFor(() => expect(reasons(onOpenChange)).toEqual([[false, 'outside-press']]));
+    await expect.element(panelDialog()).toBeVisible();
+    expect(panelDialog().element().matches(':modal')).toBe(true);
   });
 
   test('focus moves in; scroll is locked while open; exit keeps the element until it ends', async () => {
     holdMotion();
-    render(<Page defaultOpen />);
-    await raf();
-    await animating(dlg());
-    await finishAll(dlg());
-    expect(dlg().contains(document.activeElement)).toBe(true);
+    renderUI(<Page defaultOpen />);
+    await expect.element(panelDialog()).toBeInTheDocument();
+    const dialog = panelDialog().element();
+    await animating(dialog);
+    await finishAll(dialog);
+    await vi.waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     expect(getComputedStyle(document.documentElement).overflow).toBe('hidden');
     await userEvent.keyboard('{Escape}');
-    await raf();
-    expect(getComputedStyle(dlg()).display).not.toBe('none');
-    expect(q('inside')).toBeTruthy();
-    await animating(dlg());
-    await finishAll(dlg());
-    await raf();
-    expect(q('inside')).toBeNull();
+    // The exit is running: the panel is still on screen with its content.
+    await animating(dialog);
+    expect(getComputedStyle(dialog).display).not.toBe('none');
+    await expect.element(inside()).toBeInTheDocument();
+    await finishAll(dialog);
+    await expect.element(inside()).not.toBeInTheDocument();
     expect(getComputedStyle(document.documentElement).overflow).not.toBe('hidden');
   });
 
-  test('data-side docks the sheet; RTL flips it', async () => {
-    const a = render(<Page defaultOpen />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getAttribute('data-side')).toBe('start');
-    expect(dlg().getBoundingClientRect().left, edgeInfo(dlg())).toBeCloseTo(0, 0);
+  test('the sheet docks to its side; RTL flips it', async () => {
+    const docked = async () => {
+      await expect.element(panelDialog()).toBeVisible();
+      const dialog = panelDialog().element();
+      await settled(dialog);
+      return dialog;
+    };
+    const a = renderUI(<Page defaultOpen />);
+    let dialog = await docked();
+    expect(dialog.getBoundingClientRect().left, edgeInfo(dialog)).toBeCloseTo(viewport().left, 0);
     a.unmount();
-    const b = render(<Page defaultOpen direction="rtl" />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getBoundingClientRect().right, edgeInfo(dlg())).toBeCloseTo(viewport().right, 0);
+    const b = renderUI(<Page defaultOpen />, { direction: 'rtl' });
+    dialog = await docked();
+    expect(dialog.getBoundingClientRect().right, edgeInfo(dialog)).toBeCloseTo(viewport().right, 0);
     b.unmount();
-    render(<Page defaultOpen side="end" />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getBoundingClientRect().right, edgeInfo(dlg())).toBeCloseTo(viewport().right, 0);
+    renderUI(<Page defaultOpen side="end" />);
+    dialog = await docked();
+    expect(dialog.getBoundingClientRect().right, edgeInfo(dialog)).toBeCloseTo(viewport().right, 0);
   });
 
   test("responsive='hidden' is not an overlay: no dialog", async () => {
-    render(<Page open mode="hidden" />);
-    await raf();
-    expect(document.querySelector('dialog')).toBeNull();
-    expect(q('inside')).toBeTruthy();
+    renderUI(<Page open mode="hidden" />);
+    await expect.element(inside()).toBeInTheDocument();
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   });
 });

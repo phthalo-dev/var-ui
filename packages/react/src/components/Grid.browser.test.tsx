@@ -1,49 +1,59 @@
-import { render } from '@testing-library/react';
 import { page } from 'vite-plus/test/browser';
-import { describe, expect, test } from 'vite-plus/test';
-import { DesignSystemProvider } from '../DesignSystemProvider';
+import { describe, expect, test, vi } from 'vite-plus/test';
+import { renderUI } from '../test/render';
 import { Grid } from './Grid';
 
-/** Number of column tracks the browser actually laid out. */
-const tracks = (el: Element) => getComputedStyle(el).gridTemplateColumns.split(' ').length;
+function Cells({ columns }: { columns: React.ComponentProps<typeof Grid>['columns'] }) {
+  return (
+    <Grid columns={columns} minColumnWidth="4rem" role="list" aria-label="Cells">
+      {Array.from({ length: 12 }, (_, i) => (
+        <div key={i} role="listitem">
+          {i}
+        </div>
+      ))}
+    </Grid>
+  );
+}
+
+/** Number of columns the cells were laid out in: distinct left edges. */
+const columnCount = () =>
+  new Set(
+    page
+      .getByRole('listitem')
+      .elements()
+      .map((cell) => Math.round(cell.getBoundingClientRect().left)),
+  ).size;
+
+/** Resize the viewport, then wait for the grid to lay out `expected` columns. */
+async function at(width: number, expected: (count: number) => void) {
+  await page.viewport(width, 800);
+  await vi.waitFor(() => expected(columnCount()));
+}
 
 describe('Grid responsive columns (#196)', () => {
-  function Cells({ columns }: { columns: React.ComponentProps<typeof Grid>['columns'] }) {
-    return (
-      <DesignSystemProvider>
-        <Grid columns={columns} data-testid="grid" minColumnWidth="4rem">
-          {Array.from({ length: 12 }, (_, i) => (
-            <div key={i}>{i}</div>
-          ))}
-        </Grid>
-      </DesignSystemProvider>
-    );
-  }
-  const grid = () => document.querySelector('[data-testid="grid"]')!;
-
-  test('a per-breakpoint map changes the track count at each breakpoint', async () => {
-    render(<Cells columns={{ base: 2, md: 4, xl: 6 }} />);
+  test('a per-breakpoint map changes the column count at each breakpoint', async () => {
     await page.viewport(500, 800);
-    expect(tracks(grid())).toBe(2);
-    await page.viewport(900, 800); // ≥ md (48rem), < lg: md applies
-    expect(tracks(grid())).toBe(4);
-    await page.viewport(1100, 800); // ≥ lg, < xl: still md
-    expect(tracks(grid())).toBe(4);
-    await page.viewport(1300, 800); // ≥ xl (80rem)
-    expect(tracks(grid())).toBe(6);
+    renderUI(<Cells columns={{ base: 2, md: 4, xl: 6 }} />);
+    await expect.element(page.getByRole('list', { name: 'Cells' })).toBeVisible();
+    await at(500, (n) => expect(n).toBe(2));
+    await at(900, (n) => expect(n).toBe(4)); // ≥ md (48rem), < lg: md applies
+    await at(1100, (n) => expect(n).toBe(4)); // ≥ lg, < xl: still md
+    await at(1300, (n) => expect(n).toBe(6)); // ≥ xl (80rem)
   });
 
   test('without base, the auto template holds until the first set breakpoint', async () => {
-    render(<Cells columns={{ lg: 3 }} />);
     await page.viewport(700, 800);
-    // auto-fill with 4rem minimum: many tracks.
-    expect(tracks(grid())).toBeGreaterThan(3);
-    await page.viewport(1100, 800);
-    expect(tracks(grid())).toBe(3);
+    renderUI(<Cells columns={{ lg: 3 }} />);
+    await expect.element(page.getByRole('list', { name: 'Cells' })).toBeVisible();
+    // auto-fill with a 4rem minimum: many columns.
+    await at(700, (n) => expect(n).toBeGreaterThan(3));
+    await at(1100, (n) => expect(n).toBe(3));
   });
 
-  test('a count past eight uses the same variables', async () => {
-    render(<Cells columns={11} />);
-    expect(tracks(grid())).toBe(11);
+  test('a count past eight lays out that many columns', async () => {
+    await page.viewport(1100, 800);
+    renderUI(<Cells columns={11} />);
+    await expect.element(page.getByRole('list', { name: 'Cells' })).toBeVisible();
+    expect(columnCount()).toBe(11);
   });
 });
