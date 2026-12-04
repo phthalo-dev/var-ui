@@ -404,6 +404,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "vars": [
       "--var-ui-chip-backgroundcolor",
       "--var-ui-chip-bordercolor",
+      "--var-ui-chip-hoverbackground",
       "--var-ui-chip-removehoverbackground",
       "--var-ui-chip-semantic",
       "--var-ui-chip-solidbg",

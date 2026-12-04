@@ -7,6 +7,7 @@ import { forced } from '../internal/forcedColors';
 import { atForcedColors } from '../theme/conditions';
 import {
   mapTone,
+  solidHoverColor,
   subtleBackgroundColor,
   subtleBorderColor,
   surfaceAppearance,
@@ -55,6 +56,11 @@ export const chip = typestyles.recipe({
       ...atProperty.color,
       value: t.color.text.secondary.var,
     },
+    /** Hover fill of an interactive chip; the solid appearance darkens its own fill instead. */
+    hoverBackground: {
+      ...atProperty.color,
+      value: t.color.background.elevated.var,
+    },
     removeHoverBackground: {
       ...atProperty.color,
       value: t.color.background.elevated.var,
@@ -80,7 +86,7 @@ export const chip = typestyles.recipe({
             cursor: 'pointer',
             transition: t.transition.chrome.var,
             '&:hover:not([data-disabled])': {
-              backgroundColor: t.color.background.elevated.var,
+              backgroundColor: vars.hoverBackground.var,
             },
             '&:focus-visible': {
               ...focusRing,
@@ -160,6 +166,7 @@ export const chip = typestyles.recipe({
               [vars.borderColor.name]: vars.solidBg.var,
               [vars.backgroundColor.name]: vars.solidBg.var,
               [vars.textColor.name]: vars.solidFg.var,
+              [vars.hoverBackground.name]: solidHoverColor(vars.solidBg.var),
             },
           },
           outline: {

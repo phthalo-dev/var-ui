@@ -8,6 +8,7 @@ import { forced } from '../internal/forcedColors';
 import { focusRing } from '../internal/focusRing';
 import { controlSizeVariants, controlSurfaceSize } from '../internal/controlSize';
 import { controlSize } from '../shared/variantAxes';
+import { solidHoverColor } from '../shared/semanticTone';
 
 /** Single toggle button and segmented-control item styling. */
 export const toggleButton = typestyles.recipe({
@@ -68,9 +69,11 @@ export const toggleButton = typestyles.recipe({
           [vars.background.name]: vars.selectedBackground.var,
           [vars.border.name]: vars.selectedBackground.var,
           [vars.foreground.name]: vars.selectedForeground.var,
+          // Darken the selected fill, as a solid Button does, so `selectedForeground` stays
+          // readable in both modes.
           '&:hover': {
-            [vars.background.name]: t.color.link.hover.var,
-            [vars.border.name]: t.color.link.hover.var,
+            [vars.background.name]: solidHoverColor(vars.selectedBackground.var),
+            [vars.border.name]: solidHoverColor(vars.selectedBackground.var),
           },
           ...atForcedColors(forced.selected),
         },

@@ -1,27 +1,30 @@
-import { render } from '@testing-library/react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { contrast, settled } from '../test/browser';
+import { contrast, parkPointer, settled } from '../test/browser';
+import { renderUI } from '../test/render';
 import { ToggleButton } from './SegmentedControl';
 
-describe('ToggleButton (real browser)', () => {
-  test.each(['light', 'dark'] as const)(
-    'selected + hover keeps a readable label in %s mode',
-    async (mode) => {
-      document.documentElement.setAttribute('data-color-mode', mode);
-      const { getByRole } = render(
-        <DesignSystemProvider applyToDocument>
-          <div style={{ padding: 40 }}>
-            <ToggleButton defaultSelected>Bold</ToggleButton>
-          </div>
-        </DesignSystemProvider>,
-      );
-      const button = getByRole('button', { name: 'Bold' });
-      await userEvent.hover(button);
-      await settled(button);
-      const cs = getComputedStyle(button);
-      expect(contrast(cs.color, cs.backgroundColor)).toBeGreaterThanOrEqual(4.5);
-    },
-  );
+const states = [
+  { state: 'selected at rest', selected: true, hover: false },
+  { state: 'selected + hover', selected: true, hover: true },
+  { state: 'unselected + hover', selected: false, hover: true },
+];
+
+describe.each(['light', 'dark'] as const)('ToggleButton in %s mode (real browser)', (mode) => {
+  test.each(states)('$state keeps a readable label', async ({ selected, hover }) => {
+    // Padded off the origin, where `parkPointer()` rests the pointer.
+    renderUI(
+      <div style={{ padding: 40 }}>
+        <ToggleButton defaultSelected={selected}>Bold</ToggleButton>
+      </div>,
+      { colorMode: mode },
+    );
+    // The page really renders in `mode`: a dark-mode case that silently ran light hid #371.
+    expect(getComputedStyle(document.documentElement).colorScheme).toBe(mode);
+    const button = page.getByRole('button', { name: 'Bold' }).element();
+    await (hover ? userEvent.hover(button) : parkPointer());
+    await settled(button);
+    const { color, backgroundColor } = getComputedStyle(button);
+    expect(contrast(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
+  });
 });
