@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vite-plus/test';
 import { fakeClock, raf } from '../test/browser';
 import type { OverlayOpenChangeHandler } from './changeEvent';
@@ -38,11 +38,7 @@ function Tip({
   return (
     <>
       <OverlayTrigger root={root} relation="describedby" {...intent.triggerProps}>
-        <button
-          type="button"
-          data-testid={`t-${id}`}
-          style={{ position: 'absolute', top, left: 20 }}
-        >
+        <button type="button" style={{ position: 'absolute', top, left: 20 }}>
           {id}
         </button>
       </OverlayTrigger>
@@ -50,7 +46,8 @@ function Tip({
         {...pop.props}
         {...intent.popupProps}
         ref={pop.ref}
-        data-testid={`p-${id}`}
+        role="tooltip"
+        aria-label={`tip ${id}`}
         className="tip"
         // Right under the trigger so the pointer can travel straight onto it.
         style={{ top: top + 28, left: 20 }}
@@ -61,8 +58,11 @@ function Tip({
   );
 }
 
-const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const showing = (id: string) => isPopoverShowing(q(`p-${id}`));
+const trigger = (id: string) => page.getByRole('button', { name: id, exact: true });
+/** The stand-in tooltip element, found whether it is showing or not. */
+const tip = (id: string) =>
+  page.getByRole('tooltip', { name: `tip ${id}`, includeHidden: true }).element() as HTMLElement;
+const showing = (id: string) => isPopoverShowing(tip(id));
 const calls = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
   h.mock.calls.map(([open, d]) => [open, d.reason]);
 
@@ -79,12 +79,12 @@ describe('hover and focus', () => {
         warmUp={false}
       />,
     );
-    await userEvent.hover(q('t-a'));
+    await userEvent.hover(trigger('a'));
     await vi.waitFor(() => expect(showing('a')).toBe(true));
-    expect(q('t-a').getAttribute('aria-describedby')).toBe(q('p-a').id);
-    await userEvent.unhover(q('t-a'));
+    await expect.element(trigger('a')).toHaveAccessibleDescription('tip a');
+    await userEvent.unhover(trigger('a'));
     await vi.waitFor(() => expect(showing('a')).toBe(false));
-    expect(q('t-a').hasAttribute('aria-describedby')).toBe(false);
+    await expect.element(trigger('a')).not.toHaveAccessibleDescription();
     expect(calls(onOpenChange)).toEqual([
       [true, 'hover'],
       [false, 'hover'],
@@ -94,14 +94,14 @@ describe('hover and focus', () => {
   test('the popup is hoverable: moving onto it keeps it open, leaving it closes after the delay', async () => {
     render(<Tip id="a" top={100} openDelay={20} closeDelay={150} warmUp={false} />);
     const advance = fakeClock();
-    await userEvent.hover(q('t-a'));
+    await userEvent.hover(trigger('a'));
     advance(20);
     expect(showing('a')).toBe(true);
-    await userEvent.hover(q('p-a'));
+    await userEvent.hover(tip('a'));
     // Far past the close delay: it would have closed if the popup did not retain it.
     advance(1000);
     expect(showing('a')).toBe(true);
-    await userEvent.unhover(q('p-a'));
+    await userEvent.unhover(tip('a'));
     advance(149);
     expect(showing('a')).toBe(true);
     advance(1);
@@ -121,7 +121,7 @@ describe('hover and focus', () => {
       />,
     );
     await userEvent.tab();
-    expect(document.activeElement).toBe(q('t-a'));
+    await expect.element(trigger('a')).toHaveFocus();
     await vi.waitFor(() => expect(showing('a')).toBe(true));
     await userEvent.tab();
     await vi.waitFor(() => expect(showing('a')).toBe(false));
@@ -134,7 +134,7 @@ describe('hover and focus', () => {
   test('Escape closes while open (escape-key)', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<Tip id="a" top={100} openDelay={20} onOpenChange={onOpenChange} warmUp={false} />);
-    await userEvent.hover(q('t-a'));
+    await userEvent.hover(trigger('a'));
     await vi.waitFor(() => expect(showing('a')).toBe(true));
     await userEvent.keyboard('{Escape}');
     await raf();
@@ -150,7 +150,7 @@ describe('warm-up', () => {
   test('a cold tooltip waits its full delay', async () => {
     render(<Tip id="a" top={100} openDelay={300} closeDelay={10} />);
     const advance = fakeClock();
-    await userEvent.hover(q('t-a'));
+    await userEvent.hover(trigger('a'));
     advance(299);
     expect(showing('a')).toBe(false);
     advance(1);
@@ -165,15 +165,15 @@ describe('warm-up', () => {
       </>,
     );
     const advance = fakeClock();
-    await userEvent.hover(q('t-a'));
+    await userEvent.hover(trigger('a'));
     advance(20);
     expect(showing('a')).toBe(true);
-    await userEvent.unhover(q('t-a'));
+    await userEvent.unhover(trigger('a'));
     advance(10);
     expect(showing('a')).toBe(false);
     // Still inside the warm-up window, so the clock never reaches b's open delay.
     advance(HOVER_WARM_UP_WINDOW - 1);
-    await userEvent.hover(q('t-b'));
+    await userEvent.hover(trigger('b'));
     advance(0);
     expect(showing('b')).toBe(true);
   });
@@ -182,13 +182,15 @@ describe('warm-up', () => {
 describe('inside a modal dialog', () => {
   test('Escape closes the tooltip and not the dialog', async () => {
     render(
-      <dialog data-testid="dlg" style={{ width: 300, height: 400 }}>
+      <dialog aria-label="host" style={{ width: 300, height: 400 }}>
         <Tip id="a" top={100} openDelay={20} warmUp={false} />
       </dialog>,
     );
-    const dialog = q('dlg') as HTMLDialogElement;
+    const dialog = page
+      .getByRole('dialog', { name: 'host', includeHidden: true })
+      .element() as HTMLDialogElement;
     dialog.showModal();
-    await userEvent.hover(q('t-a'));
+    await userEvent.hover(trigger('a'));
     await vi.waitFor(() => expect(showing('a')).toBe(true));
     await userEvent.keyboard('{Escape}');
     await raf();

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import { animating, finishAll, freezeAt, holdMotion, raf, settled, closed } from '../test/browser';
 import { Dialog } from './Dialog';
 import { Select } from './Select';
+import { expectAccessible } from '../test/a11y';
 import { renderUI } from '../test/render';
 
 beforeAll(() => {
@@ -44,6 +45,13 @@ describe('Select on a native popover', () => {
     expect(container.contains(popup())).toBe(true);
     expect(container.contains(listbox())).toBe(true);
     expect(trigger().getAttribute('aria-expanded')).toBe('true');
+  });
+
+  test('the label, trigger and open list have no axe violations', async () => {
+    const { container } = renderUI(<Basic />);
+    await userEvent.click(page.getByRole('button', { name: /Fruit/ }));
+    await expect.element(page.getByRole('listbox')).toBeVisible();
+    await expectAccessible(page.elementLocator(container));
   });
 
   test.each([['{ArrowDown}'], ['{Enter}'], [' ']])('opens by keyboard (%s)', async (key) => {
