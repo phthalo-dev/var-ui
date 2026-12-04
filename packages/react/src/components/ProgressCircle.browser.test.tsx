@@ -70,15 +70,15 @@ describe('ProgressCircle (browser)', () => {
   test('the arc starts at 12 o’clock and runs clockwise', async () => {
     renderUI(<ProgressCircle label="Upload" value={25} />);
     const covered = await arc(page.getByRole('progressbar', { name: 'Upload' }).element());
-    expect(covers(covered, 45)).toBe(true);
-    expect(covers(covered, 315)).toBe(false);
+    expect(covers(covered, 45), 'the arc covers 1:30').toBe(true);
+    expect(covers(covered, 315), 'the arc covers 10:30').toBe(false);
   });
 
   test('RTL mirrors the sweep: it runs counter-clockwise', async () => {
     renderUI(<ProgressCircle label="Upload" value={25} />, { direction: 'rtl' });
     const covered = await arc(page.getByRole('progressbar', { name: 'Upload' }).element());
-    expect(covers(covered, 315)).toBe(true);
-    expect(covers(covered, 45)).toBe(false);
+    expect(covers(covered, 315), 'the arc covers 10:30').toBe(true);
+    expect(covers(covered, 45), 'the arc covers 1:30').toBe(false);
   });
 
   test('draws a square ring sized by the size axis, with children centered', async () => {

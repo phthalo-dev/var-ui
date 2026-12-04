@@ -52,15 +52,18 @@ describe('visually-hidden inputs inside a scroll container (real browser)', () =
 
     input.focus();
     await raf();
-    expect(frame.scrollTop).toBe(0);
+    expect(frame.scrollTop, 'focus scrolled the outer frame by').toBe(0);
 
     await userEvent.click(label);
     await raf();
-    expect(frame.scrollTop).toBe(0);
+    expect(frame.scrollTop, 'the click scrolled the outer frame by').toBe(0);
     await expect.element(input).toHaveFocus();
     // The hidden input stays on its control, not at its unscrolled position far below.
     const inputTop = input.getBoundingClientRect().top;
     const labelRect = label.getBoundingClientRect();
-    expect(Math.abs(inputTop - labelRect.top)).toBeLessThan(labelRect.height + 4);
+    expect(
+      Math.abs(inputTop - labelRect.top),
+      'px between the hidden input and its control',
+    ).toBeLessThan(labelRect.height + 4);
   });
 });

@@ -365,10 +365,10 @@ describe('Splitter (real browser)', () => {
     const line = handle.getBoundingClientRect();
     const y = line.top + line.height / 2;
     const hits = (x: number) => handle.contains(document.elementFromPoint(x, y));
-    expect(hits(line.left - 7)).toBe(true);
-    expect(hits(line.right + 7)).toBe(true);
-    expect(hits(line.left - 10)).toBe(false);
-    expect(hits(line.right + 10)).toBe(false);
+    expect(hits(line.left - 7), '7px left of the line hits the divider').toBe(true);
+    expect(hits(line.right + 7), '7px right of the line hits the divider').toBe(true);
+    expect(hits(line.left - 10), '10px left of the line hits the divider').toBe(false);
+    expect(hits(line.right + 10), '10px right of the line hits the divider').toBe(false);
   });
 
   test('the divider is focusable and shows a focus ring', async () => {

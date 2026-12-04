@@ -47,10 +47,12 @@ describe('Button size="xs"', () => {
     const box = rect('Edit');
     // 1px above the visible box is still inside the 24px target.
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top - 1);
-    expect(button('Edit').contains(hit)).toBe(true);
+    expect(button('Edit').contains(hit), '1px above the xs button is inside its target').toBe(true);
     // 3px above is outside it.
     const miss = document.elementFromPoint(box.left + box.width / 2, box.top - 3);
-    expect(button('Edit').contains(miss)).toBe(false);
+    expect(button('Edit').contains(miss), '3px above the xs button is inside its target').toBe(
+      false,
+    );
 
     await userEvent.click(button('Edit'), { position: { x: box.width / 2, y: -1 } });
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -60,8 +62,13 @@ describe('Button size="xs"', () => {
     renderUI(<Fixture />, { icons: defaultIcons });
     const box = rect('Remove');
     const left = document.elementFromPoint(box.left - 1, box.top + box.height / 2);
-    expect(button('Remove').contains(left)).toBe(true);
+    expect(
+      button('Remove').contains(left),
+      '1px left of the xs IconButton is inside its target',
+    ).toBe(true);
     const top = document.elementFromPoint(box.left + box.width / 2, box.top - 1);
-    expect(button('Remove').contains(top)).toBe(true);
+    expect(button('Remove').contains(top), '1px above the xs IconButton is inside its target').toBe(
+      true,
+    );
   });
 });
