@@ -1,9 +1,6 @@
-import { render } from '@testing-library/react';
 import { useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
-import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
+import { page, userEvent } from 'vite-plus/test/browser';
+import { describe, expect, test, vi } from 'vite-plus/test';
 import type { OverlayOpenChangeHandler } from '../overlays';
 import {
   animating,
@@ -15,198 +12,181 @@ import {
   settled,
   viewport,
 } from '../test/browser';
+import { renderUI } from '../test/render';
 import { MobileNav, MobileNavProvider, type MobileNavProps } from './MobileNav';
 
-beforeAll(() => {
-  const slow = document.createElement('style');
-  slow.textContent = ':root, :root[class] { --var-ui-duration-slow: 150ms; }';
-  document.head.append(slow);
-});
-
-const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const dlg = () => document.querySelector('dialog') as HTMLDialogElement;
+const nav = () => page.getByRole('dialog', { name: 'Navigation' });
+/** The `<dialog>` element, open or closed (a closed one is hidden from the accessibility tree). */
+const dialogElement = () =>
+  page.getByRole('dialog', { includeHidden: true }).element() as HTMLDialogElement;
+const isModal = () => dialogElement().matches(':modal');
+const link = () => page.getByRole('link', { name: 'Dashboard', includeHidden: true });
+const closeButton = () => page.getByRole('button', { name: 'Close nav' });
+const toggle = () => page.getByRole('button', { name: 'Open navigation', includeHidden: true });
 const reasons = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
   h.mock.calls.map(([open, d]) => [open, d.reason]);
-const modal = () => dlg().matches(':modal');
 
-function Shell({ children, direction }: { children: React.ReactNode; direction?: 'ltr' | 'rtl' }) {
+function Nav(props: Partial<MobileNavProps>) {
   return (
-    <DesignSystemProvider applyToDocument direction={direction}>
-      <IconProvider icons={{}}>{children}</IconProvider>
-    </DesignSystemProvider>
+    <MobileNav header="Menu" closeLabel="Close nav" {...props}>
+      <a href="#a">Dashboard</a>
+    </MobileNav>
   );
 }
 
-function Nav(props: Partial<MobileNavProps> & { direction?: 'ltr' | 'rtl' }) {
-  const { direction, ...rest } = props;
-  return (
-    <Shell direction={direction}>
-      <MobileNav header="Menu" {...rest}>
-        <a href="#a" data-testid="link">
-          Dashboard
-        </a>
-      </MobileNav>
-    </Shell>
-  );
+/** Renders an open nav and waits for its slide-in to finish, so its rect is the docked one. */
+async function docked(ui: React.ReactNode, direction?: 'ltr' | 'rtl') {
+  renderUI(ui, { direction });
+  await expect.element(nav()).toBeVisible();
+  await settled(dialogElement());
+  return dialogElement();
 }
 
 describe('MobileNav on a native dialog', () => {
-  test('open prop drives showModal and close; nothing mounted while closed', async () => {
-    const { rerender } = render(<Nav open={false} />);
-    expect(dlg().open).toBe(false);
-    expect(q('link')).toBeNull();
+  test('the open prop shows and closes a modal; nothing is mounted while closed', async () => {
+    const { rerender } = renderUI(<Nav open={false} />);
+    await expect.element(nav()).not.toBeInTheDocument();
+    await expect.element(link()).not.toBeInTheDocument();
     rerender(<Nav open />);
-    await raf();
-    expect(modal()).toBe(true);
-    expect(q('link')).toBeTruthy();
+    await expect.element(nav()).toBeVisible();
+    expect(isModal()).toBe(true);
+    await expect.element(link()).toBeVisible();
     rerender(<Nav open={false} />);
-    await raf();
-    expect(dlg().open).toBe(false);
+    await expect.element(nav()).not.toBeInTheDocument();
   });
 
-  test('Escape reports escape-key; the close button reports close-press', async () => {
+  test('Escape closes and reports escape-key', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<Nav defaultOpen onOpenChange={onOpenChange} />);
-    await raf();
+    renderUI(<Nav defaultOpen onOpenChange={onOpenChange} />);
+    await expect.element(nav()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await raf();
+    await expect.element(nav()).not.toBeInTheDocument();
     expect(reasons(onOpenChange)).toEqual([[false, 'escape-key']]);
-    expect(dlg().open).toBe(false);
   });
 
-  test('close button has a 32px hit box and a visible icon', async () => {
-    render(<Nav defaultOpen closeLabel="Close nav" />);
-    await raf();
-    const button = document.querySelector<HTMLElement>('button[aria-label="Close nav"]')!;
+  test('the close button has a 32px hit box and a visible icon', async () => {
+    const close = (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    );
+    renderUI(<Nav defaultOpen />, { icons: { close } });
+    await expect.element(closeButton()).toBeVisible();
+    const button = closeButton().element();
     const box = button.getBoundingClientRect();
     expect(box.width).toBeGreaterThanOrEqual(32);
     expect(box.height).toBeGreaterThanOrEqual(32);
-    const svg = button.querySelector('svg');
-    if (svg) {
-      const icon = svg.getBoundingClientRect();
-      expect(icon.width).toBeGreaterThan(8);
-      expect(icon.height).toBeGreaterThan(8);
-    }
+    const icon = button.querySelector('svg')!.getBoundingClientRect();
+    expect(icon.width).toBeGreaterThan(8);
+    expect(icon.height).toBeGreaterThan(8);
   });
 
-  test('close button: close-press', async () => {
+  test('the close button closes and reports close-press', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<Nav defaultOpen onOpenChange={onOpenChange} closeLabel="Close nav" />);
-    await raf();
-    await userEvent.click(document.querySelector('button[aria-label="Close nav"]')!);
-    await raf();
+    renderUI(<Nav defaultOpen onOpenChange={onOpenChange} />);
+    await userEvent.click(closeButton());
+    await expect.element(nav()).not.toBeInTheDocument();
     expect(reasons(onOpenChange)).toEqual([[false, 'close-press']]);
   });
 
-  test('backdrop click: outside-press, only when dismissable; cancel() vetoes', async () => {
-    const a = vi.fn<OverlayOpenChangeHandler>();
-    const first = render(<Nav defaultOpen onOpenChange={a} />);
-    await raf();
-    await clickBackdrop(dlg());
-    await raf();
-    expect(reasons(a)).toEqual([[false, 'outside-press']]);
-    first.unmount();
+  test('a backdrop click closes and reports outside-press', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    renderUI(<Nav defaultOpen onOpenChange={onOpenChange} />);
+    await clickBackdrop(dialogElement());
+    await expect.element(nav()).not.toBeInTheDocument();
+    expect(reasons(onOpenChange)).toEqual([[false, 'outside-press']]);
+  });
 
-    const b = vi.fn<OverlayOpenChangeHandler>();
-    const second = render(<Nav defaultOpen dismissable={false} onOpenChange={b} />);
+  test('dismissable={false}: a backdrop click does nothing', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    renderUI(<Nav defaultOpen dismissable={false} onOpenChange={onOpenChange} />);
+    await clickBackdrop(dialogElement());
     await raf();
-    await clickBackdrop(dlg());
-    await raf();
-    expect(b).not.toHaveBeenCalled();
-    expect(modal()).toBe(true);
-    second.unmount();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await expect.element(nav()).toBeVisible();
+    expect(isModal()).toBe(true);
+  });
 
-    const c = vi.fn<OverlayOpenChangeHandler>((_o, d) => d.cancel());
-    render(<Nav defaultOpen onOpenChange={c} />);
-    await raf();
+  test('details.cancel() vetoes Escape and the backdrop', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>((_o, d) => d.cancel());
+    renderUI(<Nav defaultOpen onOpenChange={onOpenChange} />);
+    await expect.element(nav()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await clickBackdrop(dlg());
+    await clickBackdrop(dialogElement());
+    await expect
+      .poll(() => reasons(onOpenChange))
+      .toEqual([
+        [false, 'escape-key'],
+        [false, 'outside-press'],
+      ]);
     await raf();
-    expect(reasons(c)).toEqual([
-      [false, 'escape-key'],
-      [false, 'outside-press'],
-    ]);
-    expect(modal()).toBe(true);
+    await expect.element(nav()).toBeVisible();
+    expect(isModal()).toBe(true);
   });
 
-  test('scroll lock while open', async () => {
-    const { rerender } = render(<Nav open={false} />);
-    expect(getComputedStyle(document.documentElement).overflow).not.toBe('hidden');
+  test('scroll lock: the page cannot scroll while open, and can again after the exit', async () => {
+    const overflow = () => getComputedStyle(document.documentElement).overflow;
+    const { rerender } = renderUI(<Nav open={false} />);
+    expect(overflow()).not.toBe('hidden');
     rerender(<Nav open />);
-    await raf();
-    expect(getComputedStyle(document.documentElement).overflow).toBe('hidden');
+    await expect.poll(overflow).toBe('hidden');
     rerender(<Nav open={false} />);
-    await raf();
-    await settled(dlg());
-    expect(getComputedStyle(document.documentElement).overflow).not.toBe('hidden');
+    await expect.element(nav()).not.toBeInTheDocument();
+    await expect.poll(overflow).not.toBe('hidden');
   });
 
-  test('exit keeps the element and its children until the slide ends', async () => {
+  test('the exit keeps the nav visible and its children mounted until the slide ends', async () => {
     holdMotion();
-    const { rerender } = render(<Nav open />);
-    await raf();
-    await animating(dlg());
-    await finishAll(dlg());
+    const { rerender } = renderUI(<Nav open />);
+    const dialog = dialogElement();
+    await animating(dialog);
+    await finishAll(dialog);
     rerender(<Nav open={false} />);
-    await raf();
-    expect(getComputedStyle(dlg()).display).not.toBe('none');
-    expect(q('link')).toBeTruthy();
-    await animating(dlg());
-    await finishAll(dlg());
-    await raf();
-    expect(getComputedStyle(dlg()).display).toBe('none');
-    expect(q('link')).toBeNull();
+    await animating(dialog);
+    await expect.element(dialog).toBeVisible();
+    await expect.element(link()).toBeInTheDocument();
+    await finishAll(dialog);
+    await expect.element(dialog).not.toBeVisible();
+    await expect.element(link()).not.toBeInTheDocument();
   });
 
-  test('side: start docks to the inline-start edge (RTL flips it), end to the other', async () => {
-    const ltr = render(<Nav open />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getAttribute('data-side')).toBe('start');
-    expect(dlg().getBoundingClientRect().left, edgeInfo(dlg())).toBeCloseTo(0, 0);
-    ltr.unmount();
+  test('side="start" (the default) docks to the left edge in LTR', async () => {
+    const dialog = await docked(<Nav open />);
+    expect(dialog.getBoundingClientRect().left, edgeInfo(dialog)).toBeCloseTo(viewport().left, 0);
+  });
 
-    const rtl = render(<Nav open direction="rtl" />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getBoundingClientRect().right, edgeInfo(dlg())).toBeCloseTo(viewport().right, 0);
-    rtl.unmount();
+  test('side="start" docks to the right edge in RTL', async () => {
+    const dialog = await docked(<Nav open />, 'rtl');
+    expect(dialog.getBoundingClientRect().right, edgeInfo(dialog)).toBeCloseTo(viewport().right, 0);
+  });
 
-    render(<Nav open side="end" />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getBoundingClientRect().right, edgeInfo(dlg())).toBeCloseTo(viewport().right, 0);
+  test('side="end" docks to the right edge in LTR', async () => {
+    const dialog = await docked(<Nav open side="end" />);
+    expect(dialog.getBoundingClientRect().right, edgeInfo(dialog)).toBeCloseTo(viewport().right, 0);
   });
 });
 
 describe('MobileNavProvider and Toggle', () => {
   function Demo({ onOpenChange }: { onOpenChange?: OverlayOpenChangeHandler }) {
     return (
-      <Shell>
-        <MobileNavProvider onOpenChange={onOpenChange}>
-          <MobileNav.Toggle data-testid="toggle" />
-          <MobileNav closeLabel="Close nav">
-            <a href="#a" data-testid="link">
-              Dashboard
-            </a>
-          </MobileNav>
-        </MobileNavProvider>
-      </Shell>
+      <MobileNavProvider onOpenChange={onOpenChange}>
+        <MobileNav.Toggle />
+        <Nav />
+      </MobileNavProvider>
     );
   }
 
   test('the toggle opens the nav (trigger-press), focus moves in; Escape returns it to the toggle', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<Demo onOpenChange={onOpenChange} />);
-    expect(q('toggle').getAttribute('aria-expanded')).toBe('false');
-    await userEvent.click(q('toggle'));
-    await raf();
-    expect(modal()).toBe(true);
-    expect(q('toggle').getAttribute('aria-expanded')).toBe('true');
-    expect(dlg().contains(document.activeElement)).toBe(true);
+    renderUI(<Demo onOpenChange={onOpenChange} />);
+    await expect.element(toggle()).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle());
+    await expect.element(nav()).toBeVisible();
+    expect(isModal()).toBe(true);
+    await expect.element(toggle()).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(() => nav().element().contains(document.activeElement)).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await raf();
-    expect(document.activeElement).toBe(q('toggle'));
+    await expect.element(toggle()).toHaveFocus();
     expect(reasons(onOpenChange)).toEqual([
       [true, 'trigger-press'],
       [false, 'escape-key'],
@@ -217,21 +197,20 @@ describe('MobileNavProvider and Toggle', () => {
     function Controlled() {
       const [open, setOpen] = useState(false);
       return (
-        <Shell>
-          <MobileNav.Toggle open={open} onClick={() => setOpen(true)} data-testid="toggle" />
+        <>
+          <MobileNav.Toggle open={open} onClick={() => setOpen(true)} />
           <MobileNav open={open} onOpenChange={setOpen}>
             <p>content</p>
           </MobileNav>
-        </Shell>
+        </>
       );
     }
-    render(<Controlled />);
-    await userEvent.click(q('toggle'));
-    await raf();
-    expect(modal()).toBe(true);
+    renderUI(<Controlled />);
+    await userEvent.click(toggle());
+    await expect.element(nav()).toBeVisible();
+    expect(isModal()).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await raf();
-    expect(dlg().open).toBe(false);
-    expect(q('toggle').getAttribute('aria-expanded')).toBe('false');
+    await expect.element(nav()).not.toBeInTheDocument();
+    await expect.element(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 });
