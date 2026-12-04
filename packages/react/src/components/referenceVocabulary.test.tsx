@@ -6,7 +6,6 @@ import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
 import { Button } from './Button';
 import { Checkbox } from './Checkbox';
-import { stubNativeDialog } from '../test/nativeOverlayStubs';
 import { Dialog } from './Dialog';
 import { IconButton } from './IconButton';
 import { Select } from './Select';
@@ -201,7 +200,6 @@ describe('Select', () => {
 });
 
 describe('Dialog', () => {
-  stubNativeDialog();
   const body = (props: { open?: boolean; dismissable?: boolean; onOpenChange?: () => void }) => (
     <Dialog.Root {...props}>
       <Dialog.Popup aria-label="Demo">

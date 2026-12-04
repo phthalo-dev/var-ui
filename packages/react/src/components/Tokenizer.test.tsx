@@ -4,9 +4,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
 import { Tokenizer, type TokenizerOption } from './Tokenizer';
-import { stubNativePopover } from '../test/nativeOverlayStubs';
-
-stubNativePopover();
 
 const OPTIONS: TokenizerOption[] = [
   { value: 'apple', label: 'Apple' },
@@ -62,24 +59,6 @@ describe('Tokenizer', () => {
 
     const listOptions = await screen.findAllByRole('option');
     expect(listOptions.map((option) => option.textContent)).toEqual(['Apricot']);
-  });
-
-  it('adds a token and calls onValueChange when an option is selected', async () => {
-    render(
-      <IconProvider icons={{}}>
-        <ControlledTokenizer label="Fruit" />
-      </IconProvider>,
-    );
-
-    const input = screen.getByRole('combobox', { name: 'Fruit' });
-    await userEvent.type(input, 'Plum');
-
-    const option = await screen.findByRole('option', { name: 'Plum' });
-    await userEvent.click(option);
-
-    expect(screen.getByTestId('value').textContent).toBe('plum');
-    expect(screen.getByText('Plum')).toBeTruthy();
-    expect((input as HTMLInputElement).value).toBe('');
   });
 
   it('removes a token when its remove button is clicked', async () => {

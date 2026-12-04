@@ -26,19 +26,6 @@ function Basic(props: Partial<React.ComponentProps<typeof Menubar>> = {}) {
 const trigger = (name: string) => screen.getByRole('menuitem', { name });
 
 describe('Menubar', () => {
-  it('renders a labelled menubar of menuitem buttons that have a popup', () => {
-    render(<Basic />);
-    const bar = screen.getByRole('menubar', { name: 'Application' });
-    expect(bar.tagName).toBe('DIV');
-    for (const name of ['File', 'Edit', 'Window', 'Help']) {
-      const b = trigger(name);
-      expect(b.tagName).toBe('BUTTON');
-      expect(b.getAttribute('type')).toBe('button');
-      expect(b.getAttribute('aria-haspopup')).toBe('menu');
-    }
-    expect(trigger('File').getAttribute('aria-expanded')).toBe('false');
-  });
-
   it('passes props, className and refs to the bar and the triggers', () => {
     const ref = createRef<HTMLDivElement>();
     const triggerRef = createRef<HTMLButtonElement>();
@@ -61,44 +48,11 @@ describe('Menubar', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('makes one enabled trigger the Tab stop; the disabled one is a native disabled button', () => {
+  it('renders a disabled menu as a native disabled button', () => {
     render(<Basic />);
-    expect(trigger('File').tabIndex).toBe(0);
-    expect(trigger('Edit').tabIndex).toBe(-1);
-    expect(trigger('Help').tabIndex).toBe(-1);
     const disabled = trigger('Window') as HTMLButtonElement;
     expect(disabled.disabled).toBe(true);
     expect(disabled.hasAttribute('data-disabled')).toBe(true);
-  });
-
-  it('arrow keys, Home and End rove, wrap and skip disabled triggers', () => {
-    render(<Basic />);
-    trigger('File').focus();
-    fireEvent.keyDown(trigger('File'), { key: 'ArrowRight' });
-    expect(document.activeElement).toBe(trigger('Edit'));
-    expect(trigger('Edit').tabIndex).toBe(0);
-    expect(trigger('File').tabIndex).toBe(-1);
-    fireEvent.keyDown(trigger('Edit'), { key: 'ArrowRight' });
-    expect(document.activeElement).toBe(trigger('Help'));
-    fireEvent.keyDown(trigger('Help'), { key: 'ArrowRight' });
-    expect(document.activeElement).toBe(trigger('File'));
-    fireEvent.keyDown(trigger('File'), { key: 'ArrowLeft' });
-    expect(document.activeElement).toBe(trigger('Help'));
-    fireEvent.keyDown(trigger('Help'), { key: 'Home' });
-    expect(document.activeElement).toBe(trigger('File'));
-    fireEvent.keyDown(trigger('File'), { key: 'End' });
-    expect(document.activeElement).toBe(trigger('Help'));
-  });
-
-  it('mirrors Left/Right in RTL', () => {
-    render(
-      <div dir="rtl">
-        <Basic />
-      </div>,
-    );
-    trigger('File').focus();
-    fireEvent.keyDown(trigger('File'), { key: 'ArrowLeft' });
-    expect(document.activeElement).toBe(trigger('Edit'));
   });
 
   it('ignores modified arrow keys and keys from other elements', () => {

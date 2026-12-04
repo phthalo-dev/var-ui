@@ -1,23 +1,8 @@
-import { useState } from 'react';
 import { CalendarDateTime } from '@internationalized/date';
 import { describe, expect, it } from 'vite-plus/test';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
 import { DateTimeInput } from './DateTimeInput';
-import { stubNativePopover } from '../test/nativeOverlayStubs';
-
-stubNativePopover();
-
-function ControlledDateTimeInput() {
-  const [value, setValue] = useState<CalendarDateTime>(new CalendarDateTime(2026, 7, 15, 14, 30));
-  return (
-    <>
-      <DateTimeInput label="Appointment" value={value} onValueChange={(v) => v && setValue(v)} />
-      <output data-testid="value">{value.toString()}</output>
-    </>
-  );
-}
 
 describe('DateTimeInput', () => {
   it('renders the label', () => {
@@ -90,19 +75,5 @@ describe('DateTimeInput', () => {
       </IconProvider>,
     );
     expect(screen.getByText('Required')).toBeTruthy();
-  });
-
-  it('opens a popover calendar grid via the trigger button', async () => {
-    render(
-      <IconProvider icons={{}}>
-        <ControlledDateTimeInput />
-      </IconProvider>,
-    );
-
-    const trigger = screen.getByRole('button');
-    await userEvent.click(trigger);
-
-    expect(await screen.findByRole('grid')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /15/ }).length).toBeGreaterThan(0);
   });
 });

@@ -1,10 +1,9 @@
 import { createRef, type ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
 import { CommandPalette } from './CommandPalette';
-import { stubNativeDialog, stubNativePopover } from '../test/nativeOverlayStubs';
 import { Dialog } from './Dialog';
 import { Drawer } from './Drawer';
 import { Hidden } from './Hidden';
@@ -25,8 +24,6 @@ function wrap(ui: ReactNode) {
 }
 
 describe('Dialog passthrough', () => {
-  stubNativeDialog();
-
   it('forwards native props, merges className and wires refs on every part', async () => {
     const onClick = vi.fn();
     const popupRef = createRef<HTMLDialogElement>();
@@ -106,7 +103,6 @@ describe('Dialog passthrough', () => {
 });
 
 describe('Popover passthrough', () => {
-  stubNativePopover();
   it('forwards native props on parts and honors aria-label', () => {
     const popupRef = createRef<HTMLDivElement>();
     const onClick = vi.fn();
@@ -157,7 +153,6 @@ describe('Popover passthrough', () => {
 });
 
 describe('Tooltip passthrough', () => {
-  stubNativePopover();
   it('forwards native props and ref on Popup', () => {
     const ref = createRef<HTMLDivElement>();
     wrap(
@@ -178,7 +173,6 @@ describe('Tooltip passthrough', () => {
 });
 
 describe('HoverCard passthrough', () => {
-  stubNativePopover();
   it('forwards native props, supports aria-label and Title naming', () => {
     const ref = createRef<HTMLDivElement>();
     wrap(
@@ -216,8 +210,6 @@ describe('HoverCard passthrough', () => {
 });
 
 describe('Drawer passthrough', () => {
-  stubNativeDialog();
-
   it('forwards native props on parts and honors aria-label on the popup (the dialog)', async () => {
     const panelRef = createRef<HTMLDialogElement>();
     const closeRef = createRef<HTMLButtonElement>();
@@ -268,7 +260,6 @@ describe('Drawer passthrough', () => {
 });
 
 describe('Menu passthrough and fixes', () => {
-  stubNativePopover();
   async function openMenu(trigger = 'Actions') {
     await userEvent.click(screen.getByRole('button', { name: trigger }));
     return screen.findByRole('menu');
@@ -482,16 +473,6 @@ describe('Toast passthrough', () => {
 });
 
 describe('CommandPalette passthrough', () => {
-  beforeEach(() => {
-    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-      this.open = true;
-    };
-    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-      this.open = false;
-      this.dispatchEvent(new Event('close'));
-    };
-  });
-
   it('forwards native props and ref to the dialog', () => {
     const ref = createRef<HTMLDialogElement>();
     const onClick = vi.fn();
@@ -520,8 +501,6 @@ describe('CommandPalette passthrough', () => {
 });
 
 describe('MobileNav passthrough', () => {
-  stubNativeDialog();
-
   it('forwards native props, className and ref to the <dialog>, aria-label names it', () => {
     const ref = createRef<HTMLDialogElement>();
     wrap(
