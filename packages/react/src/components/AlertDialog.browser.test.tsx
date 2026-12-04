@@ -1,14 +1,18 @@
-import { render } from '@testing-library/react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
-import { DesignSystemProvider } from '../DesignSystemProvider';
 import type { OverlayOpenChangeHandler } from '../overlays';
-import { raf, clickBackdrop as sharedClickBackdrop } from '../test/browser';
+import { clickBackdrop, raf } from '../test/browser';
+import { renderUI } from '../test/render';
 import { AlertDialog, type AlertDialogRootProps } from './AlertDialog';
 import { Button } from './Button';
 
-const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const dlg = () => document.querySelector('dialog') as HTMLDialogElement;
+const alert = () => page.getByRole('alertdialog', { name: 'Delete item?' });
+const alertElement = () =>
+  page.getByRole('alertdialog', { includeHidden: true }).element() as HTMLDialogElement;
+const trigger = () =>
+  page.getByRole('button', { name: 'Delete', exact: true, includeHidden: true });
+const cancel = () => page.getByRole('button', { name: 'Cancel' });
+const confirm = () => alert().getByRole('button', { name: 'Delete' });
 const reasons = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
   h.mock.calls.map(([open, d]) => [open, d.reason]);
 
@@ -19,112 +23,90 @@ function Confirm({
   ...root
 }: Partial<AlertDialogRootProps> & { destructive?: boolean; onConfirm?: () => void }) {
   return (
-    <DesignSystemProvider applyToDocument>
-      <AlertDialog {...root}>
-        <AlertDialog.Trigger>
-          <Button data-testid="trigger">Delete</Button>
-        </AlertDialog.Trigger>
-        <AlertDialog.Popup>
-          <AlertDialog.Header>
-            <AlertDialog.Title>Delete item?</AlertDialog.Title>
-          </AlertDialog.Header>
-          <AlertDialog.Description>This cannot be undone.</AlertDialog.Description>
-          <AlertDialog.Actions>
-            <AlertDialog.Close>
-              <Button data-testid="cancel" autoFocus={destructive}>
-                Cancel
-              </Button>
-            </AlertDialog.Close>
-            <AlertDialog.Close>
-              <Button
-                data-testid="confirm"
-                tone={destructive ? 'danger' : 'accent'}
-                appearance="solid"
-                onClick={onConfirm}
-              >
-                Delete
-              </Button>
-            </AlertDialog.Close>
-          </AlertDialog.Actions>
-        </AlertDialog.Popup>
-      </AlertDialog>
-    </DesignSystemProvider>
+    <AlertDialog {...root}>
+      <AlertDialog.Trigger>
+        <Button>Delete</Button>
+      </AlertDialog.Trigger>
+      <AlertDialog.Popup>
+        <AlertDialog.Header>
+          <AlertDialog.Title>Delete item?</AlertDialog.Title>
+        </AlertDialog.Header>
+        <AlertDialog.Description>This cannot be undone.</AlertDialog.Description>
+        <AlertDialog.Actions>
+          <AlertDialog.Close>
+            <Button autoFocus={destructive}>Cancel</Button>
+          </AlertDialog.Close>
+          <AlertDialog.Close>
+            <Button tone={destructive ? 'danger' : 'accent'} appearance="solid" onClick={onConfirm}>
+              Delete
+            </Button>
+          </AlertDialog.Close>
+        </AlertDialog.Actions>
+      </AlertDialog.Popup>
+    </AlertDialog>
   );
 }
 
-const clickBackdrop = () => sharedClickBackdrop(dlg());
-
 describe('AlertDialog (real Chromium)', () => {
-  test('is a native modal dialog with role=alertdialog, labelled and described', async () => {
-    render(<Confirm />);
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(dlg().matches(':modal')).toBe(true);
-    expect(dlg().getAttribute('role')).toBe('alertdialog');
-    expect(document.getElementById(dlg().getAttribute('aria-labelledby')!)?.textContent).toBe(
-      'Delete item?',
-    );
-    expect(document.getElementById(dlg().getAttribute('aria-describedby')!)?.textContent).toBe(
-      'This cannot be undone.',
-    );
+  test('is a modal alertdialog, named by its title and described by its description', async () => {
+    renderUI(<Confirm />);
+    await userEvent.click(trigger());
+    await expect.element(alert()).toBeVisible();
+    await expect.element(alert()).toHaveAccessibleDescription('This cannot be undone.');
+    expect(alertElement().matches(':modal')).toBe(true);
   });
 
-  test('a backdrop click does not dismiss by default; dismissable opts in', async () => {
-    const a = vi.fn<OverlayOpenChangeHandler>();
-    const first = render(<Confirm defaultOpen onOpenChange={a} />);
+  test('a backdrop click does not dismiss by default', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    renderUI(<Confirm defaultOpen onOpenChange={onOpenChange} />);
+    await clickBackdrop(alertElement());
     await raf();
-    await clickBackdrop();
-    await raf();
-    expect(a).not.toHaveBeenCalled();
-    expect(dlg().matches(':modal')).toBe(true);
-    first.unmount();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await expect.element(alert()).toBeVisible();
+    expect(alertElement().matches(':modal')).toBe(true);
+  });
 
-    const b = vi.fn<OverlayOpenChangeHandler>();
-    render(<Confirm defaultOpen dismissable onOpenChange={b} />);
-    await raf();
-    await clickBackdrop();
-    await raf();
-    expect(reasons(b)).toEqual([[false, 'outside-press']]);
+  test('dismissable opts in to closing on a backdrop click (outside-press)', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    renderUI(<Confirm defaultOpen dismissable onOpenChange={onOpenChange} />);
+    await clickBackdrop(alertElement());
+    await expect.element(alert()).not.toBeInTheDocument();
+    expect(reasons(onOpenChange)).toEqual([[false, 'outside-press']]);
   });
 
   test('Escape still closes (escape-key) and never confirms', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     const onConfirm = vi.fn();
-    render(<Confirm defaultOpen onOpenChange={onOpenChange} onConfirm={onConfirm} />);
-    await raf();
+    renderUI(<Confirm defaultOpen onOpenChange={onOpenChange} onConfirm={onConfirm} />);
+    await expect.element(alert()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await raf();
+    await expect.element(alert()).not.toBeInTheDocument();
     expect(reasons(onOpenChange)).toEqual([[false, 'escape-key']]);
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(dlg().open).toBe(false);
   });
 
   test('destructive: Cancel has focus on open; the trigger gets it back on close', async () => {
-    render(<Confirm destructive />);
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(document.activeElement).toBe(q('cancel'));
-    await userEvent.click(q('cancel'));
-    await raf();
-    expect(dlg().open).toBe(false);
-    expect(document.activeElement).toBe(q('trigger'));
+    renderUI(<Confirm destructive />);
+    await userEvent.click(trigger());
+    await expect.element(cancel()).toHaveFocus();
+    await userEvent.click(cancel());
+    await expect.element(alert()).not.toBeInTheDocument();
+    await expect.element(trigger()).toHaveFocus();
   });
 
-  test('not destructive: focus does not land on Cancel unless asked', async () => {
-    render(<Confirm />);
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(dlg().contains(document.activeElement)).toBe(true);
+  test('not destructive: focus moves into the dialog', async () => {
+    renderUI(<Confirm />);
+    await userEvent.click(trigger());
+    await expect.poll(() => alert().element().contains(document.activeElement)).toBe(true);
   });
 
   test('confirm runs once and closes with close-press', async () => {
     const onConfirm = vi.fn();
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<Confirm destructive onConfirm={onConfirm} onOpenChange={onOpenChange} />);
-    await userEvent.click(q('trigger'));
-    await raf();
-    await userEvent.click(q('confirm'));
-    await raf();
+    renderUI(<Confirm destructive onConfirm={onConfirm} onOpenChange={onOpenChange} />);
+    await userEvent.click(trigger());
+    await userEvent.click(confirm());
+    await expect.element(alert()).not.toBeInTheDocument();
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(reasons(onOpenChange)).toEqual([
       [true, 'trigger-press'],
@@ -137,26 +119,17 @@ describe('autofocus on a plain button', () => {
   // React's `autoFocus` works too (see Dialog's focus tests); an `autofocus` attribute set from a
   // ref callback, after the dialog opened, must keep working as well.
   test('the native autofocus attribute wins the initial focus', async () => {
-    render(
-      <DesignSystemProvider applyToDocument>
-        <AlertDialog defaultOpen>
-          <AlertDialog.Popup>
-            <AlertDialog.Title>T</AlertDialog.Title>
-            <button type="button" data-testid="first">
-              first
-            </button>
-            <button
-              type="button"
-              data-testid="safe"
-              ref={(el) => el?.setAttribute('autofocus', '')}
-            >
-              safe
-            </button>
-          </AlertDialog.Popup>
-        </AlertDialog>
-      </DesignSystemProvider>,
+    renderUI(
+      <AlertDialog defaultOpen>
+        <AlertDialog.Popup>
+          <AlertDialog.Title>T</AlertDialog.Title>
+          <button type="button">first</button>
+          <button type="button" ref={(el) => el?.setAttribute('autofocus', '')}>
+            safe
+          </button>
+        </AlertDialog.Popup>
+      </AlertDialog>,
     );
-    await raf();
-    expect(document.activeElement).toBe(q('safe'));
+    await expect.element(page.getByRole('button', { name: 'safe' })).toHaveFocus();
   });
 });
