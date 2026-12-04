@@ -1,11 +1,9 @@
-import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent, type Locator } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
 import { defaultIcons } from '@var-ui/icons';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
-import { finishAll, parkPointer, raf } from '../test/browser';
+import { finishAll, raf } from '../test/browser';
+import { renderUI } from '../test/render';
 import { ColorInput } from './ColorInput';
 import { DateInput } from './DateInput';
 import { FileInput } from './FileInput';
@@ -25,117 +23,117 @@ import { Typeahead } from './Typeahead';
 const options = [{ value: 'a', label: 'A' }];
 const noop = () => {};
 
-/** Each field with an error, and a selector for its bordered control. */
-const fields: [string, (error?: string) => ReactElement, string][] = [
-  ['TextField', (e) => <TextField label="L" errorMessage={e} />, 'input'],
-  ['TextAreaField', (e) => <TextAreaField label="L" errorMessage={e} />, 'textarea'],
+const textbox = () => page.getByRole('textbox', { name: 'L' });
+const combobox = () => page.getByRole('combobox', { name: 'L' });
+/** The innermost group named L (the segments, inside the field's own group). */
+const group = () => page.getByRole('group', { name: 'L' }).last();
+
+/** Each field with an error, and the control a user types into or presses. */
+const fields: [string, (error?: string) => ReactElement, () => Locator][] = [
+  ['TextField', (e) => <TextField label="L" errorMessage={e} />, textbox],
+  ['TextAreaField', (e) => <TextAreaField label="L" errorMessage={e} />, textbox],
   [
     'PasswordInput',
     (e) => <PasswordInput label="L" errorMessage={e} />,
-    '[class*="__inputWrapper"]',
+    () => page.getByLabelText('L', { exact: true }),
   ],
-  ['NumberInput', (e) => <NumberInput label="L" errorMessage={e} />, 'input'],
+  ['NumberInput', (e) => <NumberInput label="L" errorMessage={e} />, textbox],
   [
     'Select',
     (e) => <Select label="L" errorMessage={e} options={options} />,
-    '[class*="__trigger"]',
+    () => page.getByRole('button').first(),
   ],
   [
     'MultiSelector',
     (e) => (
       <MultiSelector label="L" errorMessage={e} options={options} value={[]} onValueChange={noop} />
     ),
-    '[class*="__trigger"]',
+    () => page.getByRole('button').first(),
   ],
   [
     'Typeahead (combobox recipe)',
     (e) => <Typeahead label="L" errorMessage={e} options={options} />,
-    '[class*="__inputWrapper"]',
+    combobox,
   ],
   [
     'Tokenizer',
     (e) => (
       <Tokenizer label="L" errorMessage={e} options={options} value={[]} onValueChange={noop} />
     ),
-    '[class*="__group"]',
+    combobox,
   ],
-  ['DateInput', (e) => <DateInput label="L" errorMessage={e} />, '[class*="__group"]'],
-  ['TimeInput', (e) => <TimeInput label="L" errorMessage={e} />, '[class*="__group"]'],
-  ['ColorInput', (e) => <ColorInput label="L" errorMessage={e} />, '[class*="__inputWrapper"]'],
-  ['PinInput', (e) => <PinInput label="L" errorMessage={e} length={2} />, 'input'],
+  ['DateInput', (e) => <DateInput label="L" errorMessage={e} />, group],
+  ['TimeInput', (e) => <TimeInput label="L" errorMessage={e} />, group],
+  ['ColorInput', (e) => <ColorInput label="L" errorMessage={e} />, textbox],
+  [
+    'PinInput',
+    (e) => <PinInput label="L" errorMessage={e} length={2} />,
+    () => page.getByRole('textbox').first(),
+  ],
   [
     'FileInput',
     (e) => <FileInput label="L" errorMessage={e} value={null} onValueChange={noop} />,
-    '[class*="__dropzone"]',
+    () => page.getByRole('button').first(),
   ],
 ];
 
-/** The danger colour as the browser resolves it. */
-function danger(): string {
-  const probe = document.createElement('span');
-  probe.style.color = 'var(--var-ui-color-tone-danger-foreground)';
-  document.body.append(probe);
-  const value = getComputedStyle(probe).color;
-  probe.remove();
-  return value;
+/** The box drawn around a control: the control itself or its nearest ancestor with a border. */
+function frameOf(control: Element): HTMLElement {
+  for (let el: Element | null = control; el; el = el.parentElement) {
+    if (parseFloat(getComputedStyle(el).borderTopWidth) > 0) return el as HTMLElement;
+  }
+  throw new Error('no bordered box around the control');
 }
 
-function renderField(field: ReactElement) {
-  return render(
-    <DesignSystemProvider applyToDocument>
-      <IconProvider icons={defaultIcons}>{field}</IconProvider>
-    </DesignSystemProvider>,
-  );
+/** The colour the error message is painted in: what "danger" looks like to the user. */
+const messageColor = () => getComputedStyle(page.getByText('Required').element()).color;
+
+/** The control's border colour once mount effects ran and transitions finished. */
+async function borderOf(control: Locator) {
+  await raf();
+  const frame = frameOf(control.element());
+  await finishAll(frame);
+  return getComputedStyle(frame).borderTopColor;
 }
 
 describe('invalid fields', () => {
-  /** The control's border colour once mount effects ran and transitions finished. */
-  async function borderOf(field: ReactElement, sel: string) {
-    await parkPointer();
-    const { container } = renderField(field);
-    await raf();
-    const control = container.querySelector<HTMLElement>(sel);
-    expect(control, sel).not.toBeNull();
-    await finishAll(control!);
-    return getComputedStyle(control!).borderTopColor;
-  }
-
   test.each(fields)(
-    '%s: an error message gives the control a danger border',
-    async (_, make, sel) => {
-      expect(await borderOf(make('Required'), sel)).toBe(danger());
+    '%s: an error message paints the border in its colour; clearing the error restores it',
+    async (_, make, control) => {
+      const { rerender } = renderUI(make('Required'), { icons: defaultIcons });
+      const danger = messageColor();
+      expect(await borderOf(control())).toBe(danger);
+      rerender(make(undefined));
+      expect(await borderOf(control())).not.toBe(danger);
     },
   );
 
-  test.each(fields)('%s: without an error the border is not danger', async (_, make, sel) => {
-    expect(await borderOf(make(undefined), sel)).not.toBe(danger());
-  });
-
-  test('focusing an invalid TextField keeps the danger border and rings it in danger', () => {
-    const { container } = renderField(<TextField label="L" errorMessage="Required" />);
-    const input = container.querySelector('input')!;
+  test('focusing an invalid TextField keeps the danger border and rings it in danger', async () => {
+    renderUI(<TextField label="L" errorMessage="Required" />);
+    const input = textbox().element() as HTMLInputElement;
     input.focus();
-    expect(getComputedStyle(input).borderTopColor).toBe(danger());
-    expect(getComputedStyle(input).outlineColor).toBe(danger());
+    await expect.element(input).toHaveFocus();
+    expect(getComputedStyle(input).borderTopColor).toBe(messageColor());
+    expect(getComputedStyle(input).outlineColor).toBe(messageColor());
   });
 
   test('hovering an invalid Select keeps the danger border', async () => {
-    const { container } = renderField(
-      <Select label="L" errorMessage="Required" options={options} />,
-    );
-    const trigger = container.querySelector<HTMLElement>('[class*="__trigger"]')!;
+    renderUI(<Select label="L" errorMessage="Required" options={options} />);
+    const trigger = page.getByRole('button').first();
     await userEvent.hover(trigger);
-    await finishAll(trigger);
-    expect(getComputedStyle(trigger).borderTopColor).toBe(danger());
+    expect(await borderOf(trigger)).toBe(messageColor());
   });
 
-  test('the danger focus colour does not leak out of the control', () => {
-    const { container } = renderField(<TextField label="L" errorMessage="Required" />);
-    const root = container.querySelector<HTMLElement>('[data-invalid]')!;
-    expect(getComputedStyle(root).getPropertyValue('--var-ui-color-border-focus')).not.toBe(
-      getComputedStyle(container.querySelector('input')!).getPropertyValue(
-        '--var-ui-color-border-focus',
-      ),
+  test('a valid field next to an invalid one keeps the normal focus ring', async () => {
+    renderUI(
+      <>
+        <TextField label="L" errorMessage="Required" />
+        <TextField label="Other" />
+      </>,
     );
+    const other = page.getByRole('textbox', { name: 'Other' }).element() as HTMLInputElement;
+    other.focus();
+    await expect.element(other).toHaveFocus();
+    expect(getComputedStyle(other).outlineColor).not.toBe(messageColor());
   });
 });

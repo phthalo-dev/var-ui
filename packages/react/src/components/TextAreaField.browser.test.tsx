@@ -1,17 +1,12 @@
-import { render } from '@testing-library/react';
 import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import { DesignSystemProvider } from '../DesignSystemProvider';
+import { renderUI } from '../test/render';
 import { TextAreaField } from './TextAreaField';
 
 describe('TextAreaField (#142)', () => {
   test('autosize grows with the content up to maxRows', async () => {
-    render(
-      <DesignSystemProvider>
-        <TextAreaField label="Message" autosize minRows={2} maxRows={5} />
-      </DesignSystemProvider>,
-    );
-    const area = document.querySelector('textarea')!;
+    renderUI(<TextAreaField label="Message" autosize minRows={2} maxRows={5} />);
+    const area = page.getByLabelText('Message').element() as HTMLTextAreaElement;
     const start = area.getBoundingClientRect().height;
     await userEvent.type(area, 'a{Enter}b{Enter}c{Enter}d');
     const grown = area.getBoundingClientRect().height;
@@ -23,13 +18,9 @@ describe('TextAreaField (#142)', () => {
   });
 
   test('a required field is required and shows a marker', async () => {
-    render(
-      <DesignSystemProvider>
-        <TextAreaField label="Content" required />
-      </DesignSystemProvider>,
-    );
-    const label = document.querySelector('label')!;
-    expect(getComputedStyle(label, '::after').content).toContain('*');
+    renderUI(<TextAreaField label="Content" required />);
     await expect.element(page.getByLabelText('Content')).toBeRequired();
+    const label = page.getByText('Content', { exact: true }).element();
+    expect(getComputedStyle(label, '::after').content).toContain('*');
   });
 });
