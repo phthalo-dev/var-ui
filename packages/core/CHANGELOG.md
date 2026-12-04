@@ -1,5 +1,67 @@
 # @var-ui/core
 
+## 0.15.0
+
+### Minor Changes
+
+- [#268](https://github.com/phthalo-dev/var-ui/pull/268) [`a03a7bf`](https://github.com/phthalo-dev/var-ui/commit/a03a7bf95067ca01405d7f4d022ff49a9129b4e6) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Astro `LayoutPanel` takes `responsive={{ below, mode }}` (and `defaultOpen`), the same shape as React. Below the breakpoint, CSS hides the panel on the first paint. `overlay` moves it into a native modal `<dialog>` drawer when opened, and `hidden` shows it in place. Open it with a `data-var-ui-layout-panel-toggle` button whose `aria-controls` names the panel, or with `setLayoutPanelOpen` / `toggleLayoutPanel`. It fires `var-ui:layout-panel-open-change`.
+  
+  The CSS lives in the core `layoutPanel` recipe (`data-responsive` / `data-responsive-below`, with `LAYOUT_PANEL_POPUP_ATTRIBUTE` marking the drawer). React sets the same attributes, so its server-rendered first paint is right too.
+
+- [#349](https://github.com/phthalo-dev/var-ui/pull/349) [`ed32900`](https://github.com/phthalo-dev/var-ui/commit/ed3290024f67761062eb8798d1e466b252555663) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Code block copy and install blocks ([#336](https://github.com/phthalo-dev/var-ui/issues/336), [#337](https://github.com/phthalo-dev/var-ui/issues/337)):
+  
+  - `initCodeBlockCopy` copies the text of the block's visible `pre code` when the button has no `data-var-ui-code`, and `codeBlockMarkup()` only writes that attribute with the new `embedCode: true`, so fences are no longer in the HTML twice. Astro `CodeBlock` still embeds it for line-numbered and diff blocks. `codeBlockMarkup`'s `code` is optional. New `codeBlockCopyText(button)` export from `@var-ui/astro`.
+  - New `@var-ui/docs/package-install` entry: `packageInstallMarkup({ commands })` (HTML string, the same markup as `PackageInstall`), `packageInstallCommands(packages, { dev })`, `initPackageInstall(container?)` and `PACKAGE_MANAGER_STORAGE_KEY`. `PackageInstall` accepts `commands` instead of `packages`, and its tab ids are numbered per page instead of random.
+
+- [#352](https://github.com/phthalo-dev/var-ui/pull/352) [`97589e5`](https://github.com/phthalo-dev/var-ui/commit/97589e58db5215687dc6d47f7e5b2573dc6b91dd) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Full-text command palette search ([#334](https://github.com/phthalo-dev/var-ui/issues/334)):
+  
+  - Command items take a `body` (full text). The shared ranking matches it last, at word starts (phrases too), in a new `commandMatchTier.body` between description substrings and typo matches, and shows the passage around the match as the subtitle. Tier numbers above it moved up by one.
+  - Astro `CommandPalette` takes `searchIndexUrl`: a JSON array of `{ id, body }` fetched the first time the palette opens and merged into the items, so body text is not inlined on every page. `mergeCommandPaletteSearchIndex` and `CommandPaletteSearchIndexEntry` are exported. React `CommandPaletteItem` gains `body` too.
+  - `@var-ui/docs`: `searchIndexUrl` on `DocsPage`, `DocsMarketingPage`, `DocsTopBar` and `DocsSearch`, and a `DocsSearchIndexEntry` type.
+
+- [#361](https://github.com/phthalo-dev/var-ui/pull/361) [`dca6a47`](https://github.com/phthalo-dev/var-ui/commit/dca6a47f2fc7badb9d889ef8e9bcd96711693ef4) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - `createDesignTheme({ tokens })` deep-merges `tokens` onto the built-in default tokens, as the Customize guide always said. A partial theme passed as `customTheme` (which replaces the default theme class) no longer leaves spacing, sizes and radii undefined at `0px` ([#301](https://github.com/phthalo-dev/var-ui/issues/301)). Themes that already passed the whole tree (`tokenValues` spread) are unchanged. `mergeThemeOverrides` is now re-exported through the module that uses it, so consumer builds stop warning that it is "imported but never used" ([#300](https://github.com/phthalo-dev/var-ui/issues/300)). The Customize, Themes, Colors, CSS variables and Tokens guides drop the non-existent `colorMode`, `color.accent.*`, `DesignThemePreset` and `from` options and the bare `components` factories, and the theme playground's exported code forks the real preset themes ([#302](https://github.com/phthalo-dev/var-ui/issues/302)).
+
+- [#360](https://github.com/phthalo-dev/var-ui/pull/360) [`c89a101`](https://github.com/phthalo-dev/var-ui/commit/c89a1010b9d6defa0ff774bc9f3269e449ea306a) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - Invalid fields look invalid ([#320](https://github.com/phthalo-dev/var-ui/issues/320)). `TextField`, `TextAreaField`, `PasswordInput`, `NumberInput`, `Select`, `MultiSelector`, `Typeahead`/`Combobox`, `Tokenizer`, the date and time inputs, `ColorInput`, `PinInput`, `FileInput` and `SearchInput` get a danger border when invalid (React Aria's `data-invalid`, or `aria-invalid="true"`), which also wins over hover. Focusing them keeps the danger colour for the border and the focus ring. Recipes share the new `invalidControl()` helper. `Tokenizer` now marks its bordered group `data-invalid` too.
+
+- [#364](https://github.com/phthalo-dev/var-ui/pull/364) [`bb618b2`](https://github.com/phthalo-dev/var-ui/commit/bb618b2c578c1d957d2cd3e74eb1c9549fccc39f) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - `Table` takes `overflow="visible"` (recipe variant `overflow: 'auto' | 'visible'`). The root's `overflow-x: auto` also makes it a vertical scrollport, which trapped a `stickyHeader` inside the root. With `visible`, the header pins to the page or the scroller around the table ([#70](https://github.com/phthalo-dev/var-ui/issues/70)).
+
+- [#353](https://github.com/phthalo-dev/var-ui/pull/353) [`f71246b`](https://github.com/phthalo-dev/var-ui/commit/f71246b870b30d17c2c22b603c8c3dd9d9f6f7eb) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Toasts: actions, tone-based announcements, and usable inside modals ([#324](https://github.com/phthalo-dev/var-ui/issues/324))
+  
+  - `action: { label, onAction }` on toasts (`toast.show()`, `useToast().add`, Astro `toast.show()`) renders an action button such as Undo; pressing it runs `onAction` and dismisses the toast. The standalone `Toast` takes `action` too. New `action` slot in the `toast` recipe.
+  - Toast content is now `role="status"` (polite) unless `urgent`, which defaults to `tone: 'danger'` and makes it `role="alert"`. Previously every `ToastRegion` toast was announced as an alert. The standalone `Toast` follows the same default.
+  - While a modal `<dialog>` is open, the toast region moves into the topmost one, so its toasts stay clickable instead of inert, and moves back when the dialog closes. Shared logic lives in `@var-ui/core/shared/toastHost`.
+  - Astro toast timers pause while the region is hovered or focused, matching React.
+  - `@var-ui/react` now depends on `react-aria` (the version `react-aria-components` already uses) for its portal provider.
+
+- [#350](https://github.com/phthalo-dev/var-ui/pull/350) [`3a80780`](https://github.com/phthalo-dev/var-ui/commit/3a80780462b41c31b079e91763508a22d7d26b22) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - The `typestyles` peer dependency is now `^0.39.0` (was `^0.37.0`). Upgrade `typestyles` together with these packages (and `@typestyles/vite` / `@typestyles/build-runner` to `^0.9.1` / `^0.10.1` where you use them). `@var-ui/docs`'s `codeHighlight` recipe relies on 0.38's relative nested selector lists (phthalo-dev/typestyles#392).
+  
+  `<Hidden hide>` now uses the `hidden-base-true` class instead of `hidden-always`. The two rules were identical, and TypeStyles 0.38 warns about duplicate style definitions when `@var-ui/core` is imported.
+
+- [#344](https://github.com/phthalo-dev/var-ui/pull/344) [`818dbba`](https://github.com/phthalo-dev/var-ui/commit/818dbba4fa25f673767c9056e09e21b3271ffa03) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - **Breaking:** `typestyles` is now a peer dependency of `@var-ui/core`, `@var-ui/react` and `@var-ui/astro` instead of a regular dependency, so an app that has its own `typestyles` (for example a workspace that links it with `workspace:*`) no longer gets a second runtime with its own class and token registry. Add `typestyles` to the app if your package manager does not install peers automatically ([#332](https://github.com/phthalo-dev/var-ui/issues/332)).
+
+### Patch Changes
+
+- [#380](https://github.com/phthalo-dev/var-ui/pull/380) [`968c33e`](https://github.com/phthalo-dev/var-ui/commit/968c33ef9e3d8a9fa445bd47192b9668e3df76b9) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - Chip: a selected chip now looks selected in every appearance. Subtle and outline chips fill in with their tone's solid colour when selected; their appearance's paint used to win the cascade, so they looked unselected. A selected solid chip keeps its fill and gains a label-coloured edge inside a ring of the fill. Hovering a selected chip darkens its fill. The remove button of a removable toggle chip now takes the chip's label colour, so it stays visible on a selected or solid chip. New recipe vars: `selectedBorder` and `selectedRing`.
+
+- [#328](https://github.com/phthalo-dev/var-ui/pull/328) [`a35a91b`](https://github.com/phthalo-dev/var-ui/commit/a35a91bcc374a84da5132cadf4c9100154aca61c) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Fix Collapsible chevron and wrap prose tables for mobile
+  
+  - Size the Collapsible trigger icon and rotate it for native `<details open>`.
+  - Wrap bare markdown tables in a scrollable container with edge shadows so they do not overflow phone viewports.
+
+- [#329](https://github.com/phthalo-dev/var-ui/pull/329) [`afbac19`](https://github.com/phthalo-dev/var-ui/commit/afbac19c843d99cd466a30b50de12080437c33cb) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Improve docs TOC scrollspy and sidebar threshold
+  
+  - Select the last TOC heading when the reader scrolls to the bottom of the page, including while an earlier heading is still in the active band and on pages that scroll the window.
+  - Show the docs TOC for pages with a single heading so the Markdown action is not orphaned.
+  - Add a `collapseThreshold` prop to `DocsSidebar`, and `sidebarCollapseThreshold` to `DocsPage`, to control when groups collapse.
+
+- [#356](https://github.com/phthalo-dev/var-ui/pull/356) [`f4b79b3`](https://github.com/phthalo-dev/var-ui/commit/f4b79b3cf9bcc558c2b9d6ac83ca59fd71f963c8) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - Fields (`TextField`, `Select`, `Combobox`, `NumberInput`, the date inputs and the rest) cap their `size.field.minWidth` minimum at their container's width, like `SearchInput` already did, so they shrink inside narrow dialogs, toolbar cells and sized wrappers instead of overflowing ([#293](https://github.com/phthalo-dev/var-ui/issues/293)). `Dialog`'s content grid has one `minmax(0, 1fr)` column, so a wide child no longer pushes the header close button and the actions past the popup edge ([#321](https://github.com/phthalo-dev/var-ui/issues/321)).
+
+- [#363](https://github.com/phthalo-dev/var-ui/pull/363) [`4844cca`](https://github.com/phthalo-dev/var-ui/commit/4844ccab6ef6960023478eed8220199bf2f6e4f9) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - `Switch`'s off track now meets the 3:1 non-text contrast of WCAG 1.4.11. It was `border.default` (about 1.3:1 on white and 1.4:1 on the dark surface), and is now `text.secondary` mixed 70% into `background.surface`, which is at least 3.2:1 on the page, on `Surface` and on `subtle` in both default modes, and follows a theme's `text.secondary` ([#292](https://github.com/phthalo-dev/var-ui/issues/292)). Override it with `--var-ui-switch-trackbackground`.
+
+- [#375](https://github.com/phthalo-dev/var-ui/pull/375) [`5262aa7`](https://github.com/phthalo-dev/var-ui/commit/5262aa715292988d19973d9b619a7965c286b67e) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - A selected `ToggleButton` keeps a readable label on hover in dark mode ([#371](https://github.com/phthalo-dev/var-ui/issues/371)). Its hover fill was `link.hover`, a link text colour that turns light in dark mode, which put the near-white label at about 1.2:1. The hover now darkens the selected fill the way a solid `Button` does, which gives 7.3:1 in dark and 10.1:1 in light. A solid `Chip` had the same problem in light mode: an interactive one hovered to `background.elevated` (white) under its white label, at 1:1. Its hover now darkens its own fill, which gives 7.3:1 or better for every tone in both modes. Subtle and outline chips keep the elevated hover. Override the chip hover fill with `--var-ui-chip-hoverbackground`.
+
+- [#270](https://github.com/phthalo-dev/var-ui/pull/270) [`6dc0848`](https://github.com/phthalo-dev/var-ui/commit/6dc08489f5a6773f5b3761a1052f372dfcb3e0c3) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `TopNav` items no longer run under `endContent` on narrow screens. The start zone scrolls sideways (scrollbar hidden), with scroll-driven edge fades (`scrollFadeStart` / `scrollFadeEnd` vars) and room for focus rings. `observeTopNavIndicator` scrolls the selected item into view (new `revealTopNavItem`), and items keep their width.
+
 ## 0.14.0
 
 ### Minor Changes

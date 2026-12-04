@@ -1,5 +1,53 @@
 # @var-ui/react
 
+## 0.15.0
+
+### Minor Changes
+
+- [#352](https://github.com/phthalo-dev/var-ui/pull/352) [`97589e5`](https://github.com/phthalo-dev/var-ui/commit/97589e58db5215687dc6d47f7e5b2573dc6b91dd) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Full-text command palette search ([#334](https://github.com/phthalo-dev/var-ui/issues/334)):
+  
+  - Command items take a `body` (full text). The shared ranking matches it last, at word starts (phrases too), in a new `commandMatchTier.body` between description substrings and typo matches, and shows the passage around the match as the subtitle. Tier numbers above it moved up by one.
+  - Astro `CommandPalette` takes `searchIndexUrl`: a JSON array of `{ id, body }` fetched the first time the palette opens and merged into the items, so body text is not inlined on every page. `mergeCommandPaletteSearchIndex` and `CommandPaletteSearchIndexEntry` are exported. React `CommandPaletteItem` gains `body` too.
+  - `@var-ui/docs`: `searchIndexUrl` on `DocsPage`, `DocsMarketingPage`, `DocsTopBar` and `DocsSearch`, and a `DocsSearchIndexEntry` type.
+
+- [#362](https://github.com/phthalo-dev/var-ui/pull/362) [`8f4409a`](https://github.com/phthalo-dev/var-ui/commit/8f4409aa4002105e07bc073fe3a4e7e1da293c9b) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - `IconButton` takes `href` and renders a link, like `Button` (`IconButtonAsLinkProps`), so a back arrow in a top bar no longer needs `<Button layout="icon">`. The Routing guide already listed it ([#307](https://github.com/phthalo-dev/var-ui/issues/307)).
+
+- [#347](https://github.com/phthalo-dev/var-ui/pull/347) [`4fcf60c`](https://github.com/phthalo-dev/var-ui/commit/4fcf60cda390089a168b944e59dc971b2c7cd0fc) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `Menu` section items take `external: true` to open their `href` in a new tab (`target="_blank"`, `rel="noopener noreferrer"`). React's `MenuItemDefinition` also gains `href`, matching Astro ([#341](https://github.com/phthalo-dev/var-ui/issues/341)).
+
+- [#364](https://github.com/phthalo-dev/var-ui/pull/364) [`bb618b2`](https://github.com/phthalo-dev/var-ui/commit/bb618b2c578c1d957d2cd3e74eb1c9549fccc39f) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - `Table` takes `overflow="visible"` (recipe variant `overflow: 'auto' | 'visible'`). The root's `overflow-x: auto` also makes it a vertical scrollport, which trapped a `stickyHeader` inside the root. With `visible`, the header pins to the page or the scroller around the table ([#70](https://github.com/phthalo-dev/var-ui/issues/70)).
+
+- [#353](https://github.com/phthalo-dev/var-ui/pull/353) [`f71246b`](https://github.com/phthalo-dev/var-ui/commit/f71246b870b30d17c2c22b603c8c3dd9d9f6f7eb) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Toasts: actions, tone-based announcements, and usable inside modals ([#324](https://github.com/phthalo-dev/var-ui/issues/324))
+  
+  - `action: { label, onAction }` on toasts (`toast.show()`, `useToast().add`, Astro `toast.show()`) renders an action button such as Undo; pressing it runs `onAction` and dismisses the toast. The standalone `Toast` takes `action` too. New `action` slot in the `toast` recipe.
+  - Toast content is now `role="status"` (polite) unless `urgent`, which defaults to `tone: 'danger'` and makes it `role="alert"`. Previously every `ToastRegion` toast was announced as an alert. The standalone `Toast` follows the same default.
+  - While a modal `<dialog>` is open, the toast region moves into the topmost one, so its toasts stay clickable instead of inert, and moves back when the dialog closes. Shared logic lives in `@var-ui/core/shared/toastHost`.
+  - Astro toast timers pause while the region is hovered or focused, matching React.
+  - `@var-ui/react` now depends on `react-aria` (the version `react-aria-components` already uses) for its portal provider.
+
+- [#350](https://github.com/phthalo-dev/var-ui/pull/350) [`3a80780`](https://github.com/phthalo-dev/var-ui/commit/3a80780462b41c31b079e91763508a22d7d26b22) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - The `typestyles` peer dependency is now `^0.39.0` (was `^0.37.0`). Upgrade `typestyles` together with these packages (and `@typestyles/vite` / `@typestyles/build-runner` to `^0.9.1` / `^0.10.1` where you use them). `@var-ui/docs`'s `codeHighlight` recipe relies on 0.38's relative nested selector lists (phthalo-dev/typestyles#392).
+  
+  `<Hidden hide>` now uses the `hidden-base-true` class instead of `hidden-always`. The two rules were identical, and TypeStyles 0.38 warns about duplicate style definitions when `@var-ui/core` is imported.
+
+- [#344](https://github.com/phthalo-dev/var-ui/pull/344) [`818dbba`](https://github.com/phthalo-dev/var-ui/commit/818dbba4fa25f673767c9056e09e21b3271ffa03) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - **Breaking:** `typestyles` is now a peer dependency of `@var-ui/core`, `@var-ui/react` and `@var-ui/astro` instead of a regular dependency, so an app that has its own `typestyles` (for example a workspace that links it with `workspace:*`) no longer gets a second runtime with its own class and token registry. Add `typestyles` to the app if your package manager does not install peers automatically ([#332](https://github.com/phthalo-dev/var-ui/issues/332)).
+
+### Patch Changes
+
+- [#268](https://github.com/phthalo-dev/var-ui/pull/268) [`a03a7bf`](https://github.com/phthalo-dev/var-ui/commit/a03a7bf95067ca01405d7f4d022ff49a9129b4e6) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Astro `LayoutPanel` takes `responsive={{ below, mode }}` (and `defaultOpen`), the same shape as React. Below the breakpoint, CSS hides the panel on the first paint. `overlay` moves it into a native modal `<dialog>` drawer when opened, and `hidden` shows it in place. Open it with a `data-var-ui-layout-panel-toggle` button whose `aria-controls` names the panel, or with `setLayoutPanelOpen` / `toggleLayoutPanel`. It fires `var-ui:layout-panel-open-change`.
+  
+  The CSS lives in the core `layoutPanel` recipe (`data-responsive` / `data-responsive-below`, with `LAYOUT_PANEL_POPUP_ATTRIBUTE` marking the drawer). React sets the same attributes, so its server-rendered first paint is right too.
+
+- [#354](https://github.com/phthalo-dev/var-ui/pull/354) [`7831d24`](https://github.com/phthalo-dev/var-ui/commit/7831d24c07352b3bfc64523be8cfe3b292e62c04) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - `Dialog`, `AlertDialog`, `Drawer` and `CommandPalette` open their native `<dialog>` before the content commits, so a React `autoFocus` in the content (for example `<TextField autoFocus />` in a rename dialog) gets the initial focus instead of the header close button ([#322](https://github.com/phthalo-dev/var-ui/issues/322)). An `autofocus` attribute set from a ref callback still works. `AlertDialog`'s `title` shorthand now renders `role="alertdialog"`, like `AlertDialog.Popup` ([#323](https://github.com/phthalo-dev/var-ui/issues/323)).
+
+- [#365](https://github.com/phthalo-dev/var-ui/pull/365) [`818b1c5`](https://github.com/phthalo-dev/var-ui/commit/818b1c5e89dd0f88fa7b6d8c1ad169ba23382eda) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - `Dialog` (and `AlertDialog`, `CommandPalette`) no longer go out of sync when a controlled `open={true}` ignores a native close. A `<form method="dialog">` submit or `dialog.close()` reported `onOpenChange(false)` and left `open` true, but the `<dialog>` stayed closed while the trigger still said `aria-expanded="true"`. The dialog is now re-shown, as it already was for Escape and for a vetoed close.
+
+- [#350](https://github.com/phthalo-dev/var-ui/pull/350) [`3a80780`](https://github.com/phthalo-dev/var-ui/commit/3a80780462b41c31b079e91763508a22d7d26b22) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - highlight.js output from `@var-ui/docs/highlight` is coloured with the theme's `color.code.*` tokens, the same palette as the design-token Shiki theme ([#335](https://github.com/phthalo-dev/var-ui/issues/335)). `highlightCodeClassName(lang)` now adds the new `codeHighlight` recipe (exported from `@var-ui/docs/styles`) next to `hljs language-*`, and `highlightCodeBlockContent` returns that `codeClassName` for line-numbered blocks too. `@var-ui/docs/highlight` also exports `highlightCode(code, lang)` and `highlightCodeClassName(lang)`.
+  
+  `CodeBlock` (React and Astro) applies `codeClassName` to the `<code>` element when `showLineNumbers` renders highlighted `lineHtml`, not only for `codeHtml`.
+
+- [#360](https://github.com/phthalo-dev/var-ui/pull/360) [`c89a101`](https://github.com/phthalo-dev/var-ui/commit/c89a1010b9d6defa0ff774bc9f3269e449ea306a) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - Invalid fields look invalid ([#320](https://github.com/phthalo-dev/var-ui/issues/320)). `TextField`, `TextAreaField`, `PasswordInput`, `NumberInput`, `Select`, `MultiSelector`, `Typeahead`/`Combobox`, `Tokenizer`, the date and time inputs, `ColorInput`, `PinInput`, `FileInput` and `SearchInput` get a danger border when invalid (React Aria's `data-invalid`, or `aria-invalid="true"`), which also wins over hover. Focusing them keeps the danger colour for the border and the focus ring. Recipes share the new `invalidControl()` helper. `Tokenizer` now marks its bordered group `data-invalid` too.
+
+- [#270](https://github.com/phthalo-dev/var-ui/pull/270) [`6dc0848`](https://github.com/phthalo-dev/var-ui/commit/6dc08489f5a6773f5b3761a1052f372dfcb3e0c3) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - `TopNav` items no longer run under `endContent` on narrow screens. The start zone scrolls sideways (scrollbar hidden), with scroll-driven edge fades (`scrollFadeStart` / `scrollFadeEnd` vars) and room for focus rings. `observeTopNavIndicator` scrolls the selected item into view (new `revealTopNavItem`), and items keep their width.
+
 ## 0.14.0
 
 ### Minor Changes
