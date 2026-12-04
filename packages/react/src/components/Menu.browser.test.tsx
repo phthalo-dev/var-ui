@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Menu as AriaMenu, SubmenuTrigger } from 'react-aria-components';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import { NativePopover } from '../internal/NativePopover';
 import { animating, finishAll, freezeAt, holdMotion, raf, settled, closed } from '../test/browser';
 import { Dialog } from './Dialog';
 import { Menu } from './Menu';
+import { expectAccessible } from '../test/a11y';
 import { renderUI } from '../test/render';
 
 beforeAll(() => {
@@ -87,6 +88,13 @@ describe('Menu on a native popover', () => {
     const p = popup().getBoundingClientRect();
     expect(p.top).toBeGreaterThanOrEqual(t.bottom - 1);
     expect(Math.round(p.left)).toBe(Math.round(t.left));
+  });
+
+  test('the trigger and the open menu have no axe violations', async () => {
+    const { container } = renderUI(<Basic />);
+    await userEvent.click(page.getByRole('button', { name: 'Song' }));
+    await expect.element(page.getByRole('menu')).toBeVisible();
+    await expectAccessible(page.elementLocator(container));
   });
 
   test.each([['{Enter}'], [' '], ['{ArrowDown}']])('opens by keyboard (%s)', async (key) => {

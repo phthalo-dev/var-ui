@@ -52,6 +52,7 @@
     "@var-ui/core": "workspace:*",
     "@var-ui/icons": "workspace:*",
     "@vitest/browser-playwright": "catalog:",
+    "axe-core": "^4.14.1",
     "jsdom": "^26.0.0",
     "playwright": "catalog:",
     "react": "catalog:",
