@@ -10,19 +10,24 @@ describe('Prose (real browser)', () => {
   test('scales headings and inline code from the inherited font size', () => {
     const { getByText } = render(
       <DesignSystemProvider applyToDocument>
-        <div style={{ fontSize: '20px' }}>
-          <Prose density="compact">
-            <h2>Heading</h2>
-            <p>
-              Run <code>npm i</code>
-            </p>
-          </Prose>
-        </div>
+        {[20, 40].map((size) => (
+          <div key={size} style={{ fontSize: size }}>
+            <Prose density="compact">
+              <h2>Heading {size}</h2>
+              <p>
+                Run <code>npm {size}</code>
+              </p>
+            </Prose>
+          </div>
+        ))}
       </DesignSystemProvider>,
     );
-    // compact h2 is 1.125em; inline code is 0.875em.
-    expect(getComputedStyle(getByText('Heading')).fontSize).toBe('22.5px');
-    expect(getComputedStyle(getByText('npm i')).fontSize).toBe('17.5px');
+    const px = (text: string) => parseFloat(getComputedStyle(getByText(text)).fontSize);
+    // Twice the inherited size, twice the heading and code size (em, not rem or px).
+    expect(px('Heading 40')).toBeCloseTo(2 * px('Heading 20'), 1);
+    expect(px('npm 40')).toBeCloseTo(2 * px('npm 20'), 1);
+    expect(px('Heading 20')).toBeGreaterThan(20);
+    expect(px('npm 20')).toBeLessThan(20);
   });
 
   test('a Var UI component inside keeps its own styles (prose rules sit in the base layer)', () => {

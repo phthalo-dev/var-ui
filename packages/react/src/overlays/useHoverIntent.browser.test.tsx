@@ -1,9 +1,9 @@
 import { render } from '@testing-library/react';
 import { userEvent } from 'vite-plus/test/browser';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vite-plus/test';
-import { raf } from '../test/browser';
+import { fakeClock, raf } from '../test/browser';
 import type { OverlayOpenChangeHandler } from './changeEvent';
-import { resetHoverWarmUp, useHoverIntent } from './useHoverIntent';
+import { HOVER_WARM_UP_WINDOW, resetHoverWarmUp, useHoverIntent } from './useHoverIntent';
 import { OverlayTrigger } from './OverlayTrigger';
 import { isPopoverShowing, usePopoverElement } from './usePopoverElement';
 import { useOverlayRoot } from './useOverlayRoot';
@@ -91,16 +91,21 @@ describe('hover and focus', () => {
     ]);
   });
 
-  test('the popup is hoverable: moving onto it keeps it open, leaving it closes', async () => {
+  test('the popup is hoverable: moving onto it keeps it open, leaving it closes after the delay', async () => {
     render(<Tip id="a" top={100} openDelay={20} closeDelay={150} warmUp={false} />);
+    const advance = fakeClock();
     await userEvent.hover(q('t-a'));
-    await vi.waitFor(() => expect(showing('a')).toBe(true));
+    advance(20);
+    expect(showing('a')).toBe(true);
     await userEvent.hover(q('p-a'));
-    // Longer than the close delay: it would have closed if the popup did not retain it.
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    // Far past the close delay: it would have closed if the popup did not retain it.
+    advance(1000);
     expect(showing('a')).toBe(true);
     await userEvent.unhover(q('p-a'));
-    await vi.waitFor(() => expect(showing('a')).toBe(false));
+    advance(149);
+    expect(showing('a')).toBe(true);
+    advance(1);
+    expect(showing('a')).toBe(false);
   });
 
   test('keyboard focus opens (focus-visible, reason focus) and blur closes', async () => {
@@ -143,52 +148,34 @@ describe('hover and focus', () => {
 
 describe('warm-up', () => {
   test('a cold tooltip waits its full delay', async () => {
-    // Timestamps from inside the page, not an assertion on state after an await: a loaded runner
-    // can spend more than the delay in a single `userEvent.hover` round trip.
-    let enteredAt = Number.NaN;
-    let openedAt = Number.NaN;
-    const onEnter = () => {
-      if (Number.isNaN(enteredAt)) enteredAt = performance.now();
-    };
-    document.addEventListener('pointerover', onEnter, true);
-    try {
-      render(
-        <Tip
-          id="a"
-          top={100}
-          openDelay={300}
-          closeDelay={10}
-          onOpenChange={(open) => {
-            if (open) openedAt = performance.now();
-          }}
-        />,
-      );
-      await userEvent.hover(q('t-a'));
-      await vi.waitFor(() => expect(showing('a')).toBe(true), { timeout: 5000 });
-      expect(openedAt - enteredAt).toBeGreaterThanOrEqual(295);
-    } finally {
-      document.removeEventListener('pointerover', onEnter, true);
-    }
+    render(<Tip id="a" top={100} openDelay={300} closeDelay={10} />);
+    const advance = fakeClock();
+    await userEvent.hover(q('t-a'));
+    advance(299);
+    expect(showing('a')).toBe(false);
+    advance(1);
+    expect(showing('a')).toBe(true);
   });
 
   test('a second tooltip opens with no delay right after another closed', async () => {
-    // Open delays the test could never wait out (`waitFor` gives up in 2s) and a frozen clock for
-    // the 500ms window: the second one opens only if the warm-up skipped its delay.
-    const frozen = vi.spyOn(performance, 'now').mockReturnValue(performance.now());
-    try {
-      render(
-        <>
-          <Tip id="a" top={100} openDelay={20} closeDelay={10} />
-          <Tip id="b" top={300} openDelay={60_000} closeDelay={10} />
-        </>,
-      );
-      await userEvent.hover(q('t-a'));
-      await vi.waitFor(() => expect(showing('a')).toBe(true), { timeout: 2000 });
-      await userEvent.hover(q('t-b'));
-      await vi.waitFor(() => expect(showing('b')).toBe(true), { timeout: 2000 });
-    } finally {
-      frozen.mockRestore();
-    }
+    render(
+      <>
+        <Tip id="a" top={100} openDelay={20} closeDelay={10} />
+        <Tip id="b" top={300} openDelay={300} closeDelay={10} />
+      </>,
+    );
+    const advance = fakeClock();
+    await userEvent.hover(q('t-a'));
+    advance(20);
+    expect(showing('a')).toBe(true);
+    await userEvent.unhover(q('t-a'));
+    advance(10);
+    expect(showing('a')).toBe(false);
+    // Still inside the warm-up window, so the clock never reaches b's open delay.
+    advance(HOVER_WARM_UP_WINDOW - 1);
+    await userEvent.hover(q('t-b'));
+    advance(0);
+    expect(showing('b')).toBe(true);
   });
 });
 

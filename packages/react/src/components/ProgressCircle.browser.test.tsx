@@ -1,3 +1,4 @@
+import { page } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
 import { raf } from '../test/browser';
 import { Meter } from './Meter';
@@ -20,18 +21,22 @@ describe('ProgressCircle (browser)', () => {
     expect(dash(fillOf())).toBeCloseTo(75, 0);
   });
 
-  test('draws a ring sized by the size axis, with children centered', async () => {
+  test('draws a square ring sized by the size axis, with children centered', async () => {
     renderUI(
-      <ProgressCircle label="Upload" value={50} size="lg">
-        50%
-      </ProgressCircle>,
+      <>
+        <ProgressCircle label="Upload" value={50} size="lg">
+          50%
+        </ProgressCircle>
+        <ProgressCircle label="Small" value={50} size="sm" />
+      </>,
       { strict: false },
     );
     await raf();
-    const root = document.querySelector<HTMLElement>('[role=progressbar]')!;
+    const root = page.getByRole('progressbar', { name: 'Upload' }).element();
+    const small = page.getByRole('progressbar', { name: 'Small' }).element();
     const rect = root.getBoundingClientRect();
-    expect(rect.width).toBe(64);
-    expect(rect.height).toBe(64);
+    expect(rect.height).toBe(rect.width);
+    expect(rect.width).toBeGreaterThan(small.getBoundingClientRect().width);
     const text = document.querySelector<HTMLElement>('.var-ui-progress-circle__content')!;
     const t = text.getBoundingClientRect();
     expect(Math.abs(t.left + t.width / 2 - (rect.left + rect.width / 2))).toBeLessThan(1);

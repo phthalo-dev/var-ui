@@ -1,4 +1,4 @@
-import { afterEach, beforeEach } from 'vite-plus/test';
+import { afterEach, beforeEach, vi } from 'vite-plus/test';
 import { page, server } from 'vite-plus/test/browser';
 import { cleanup } from '@testing-library/react';
 import { defaultTheme } from '@var-ui/core/register-default-theme';
@@ -35,8 +35,9 @@ beforeEach(() => {
 
 // The document is shared by every test in a file: remove what the last one left (open popovers and
 // dialogs leave the top layer), then restore the roots, storage, viewport, emulated media, held
-// motion and pointer position.
+// motion, real timers and pointer position.
 afterEach(async () => {
+  vi.useRealTimers();
   for (const el of document.querySelectorAll<HTMLElement>('[popover]:popover-open'))
     el.hidePopover();
   for (const el of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) el.close();
