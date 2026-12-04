@@ -38,7 +38,7 @@ describe('Collapsible', () => {
     expect(panelFor('Panel body').getAttribute('aria-hidden')).not.toBe('true');
   });
 
-  it('renders an explicit icon alongside a custom trigger and rotates it', () => {
+  it('renders an explicit icon alongside a custom trigger', () => {
     render(
       <IconProvider icons={{}}>
         <Collapsible
@@ -52,7 +52,6 @@ describe('Collapsible', () => {
     );
     const button = screen.getByRole('button', { name: /Custom trigger/i });
     expect(button.querySelector('[data-testid="glyph"]')).toBeTruthy();
-    expect(button.querySelector('[class*="triggerIcon"], [data-icon]')).toBeTruthy();
   });
 
   it('icon={null} hides the default chevron', () => {

@@ -28,8 +28,6 @@ describe('PasswordInput', () => {
         <PasswordInput label="Password" className="custom" />
       </IconProvider>,
     );
-    const root = screen.getByLabelText('Password').closest('.custom');
-    expect(root).not.toBeNull();
-    expect(root?.className).toContain('var-ui-');
+    expect(screen.getByLabelText('Password').closest('.custom')).not.toBeNull();
   });
 });

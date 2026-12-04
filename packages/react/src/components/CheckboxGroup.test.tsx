@@ -50,7 +50,7 @@ describe('CheckboxGroup', () => {
 
   it('applies className to the root element', () => {
     render(<CheckboxGroup label="Colors" options={options} className="custom" />);
-    expect(screen.getByRole('group', { name: 'Colors' }).className).toContain('custom');
+    expect(screen.getByRole('group', { name: 'Colors' })).toHaveClass('custom');
   });
 
   it("keeps the indicator glyph out of each option's accessible name", () => {

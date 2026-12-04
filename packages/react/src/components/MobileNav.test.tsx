@@ -57,26 +57,6 @@ describe('MobileNav', () => {
     );
   });
 
-  it('positions the panel via data-side, defaulting "auto" to "start"', () => {
-    wrap(
-      <MobileNav open>
-        <p>Drawer content</p>
-      </MobileNav>,
-    );
-    const panel = screen.getByRole('dialog');
-    expect(panel.getAttribute('data-side')).toBe('start');
-  });
-
-  it('supports the "end" side', () => {
-    wrap(
-      <MobileNav open side="end">
-        <p>Drawer content</p>
-      </MobileNav>,
-    );
-    const panel = screen.getByRole('dialog');
-    expect(panel.getAttribute('data-side')).toBe('end');
-  });
-
   describe('MobileNav.Toggle', () => {
     it('calls an explicit onClick handler and reflects open via aria-expanded', async () => {
       function Demo() {
@@ -180,15 +160,5 @@ describe('MobileNav', () => {
       expect.objectContaining({ reason: 'close-press' }),
     );
     expect(onOpenChange).toHaveBeenCalledTimes(2);
-  });
-
-  it('renders the popup on the mobile-nav recipe class with no wrapper', () => {
-    const { container } = wrap(
-      <MobileNav open>
-        <p>Drawer content</p>
-      </MobileNav>,
-    );
-    expect(container.querySelector('dialog.var-ui-mobile-nav__popup')).toBeTruthy();
-    expect(container.querySelector('[style*="display: contents"]')).toBeNull();
   });
 });

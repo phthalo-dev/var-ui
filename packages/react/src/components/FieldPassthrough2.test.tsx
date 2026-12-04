@@ -62,7 +62,7 @@ describe('Select passthrough', () => {
     expect(trigger.getAttribute('title')).toBe('Pick');
     expect(ref.current).toBe(trigger);
     expect(trigger.closest('.mine')).toBeTruthy();
-    expect(trigger.className).not.toContain('mine');
+    expect(trigger).not.toHaveClass('mine');
     await userEvent.click(trigger);
     expect(onClick).toHaveBeenCalled();
   });
@@ -100,10 +100,10 @@ describe('Select passthrough', () => {
       </Select.Root>,
     );
     expect(screen.getByTestId('label')).toBe(labelRef.current);
-    expect(screen.getByTestId('label').className).toContain('l');
+    expect(screen.getByTestId('label')).toHaveClass('l');
     expect(screen.getByTestId('trigger')).toBe(triggerRef.current);
     expect(screen.getByTestId('value')).toBe(valueRef.current);
-    expect(screen.getByTestId('desc').className).toContain('d');
+    expect(screen.getByTestId('desc')).toHaveClass('d');
   });
 });
 
@@ -126,7 +126,7 @@ describe('Combobox / Typeahead passthrough', () => {
     expect(input.tagName).toBe('INPUT');
     expect(ref.current).toBe(input);
     expect(input.autocomplete).toBe('off');
-    expect(input.parentElement?.className).toContain('mine');
+    expect(input.parentElement).toHaveClass('mine');
     expect(screen.getByRole('button', { name: 'Borrar' })).toBeTruthy();
   });
 
@@ -238,7 +238,7 @@ describe('SegmentedControl passthrough', () => {
     );
     const group = screen.getByTestId('t');
     expect(ref.current).toBe(group);
-    expect(group.className).toContain('mine');
+    expect(group).toHaveClass('mine');
   });
 });
 
@@ -254,7 +254,7 @@ describe('Chip passthrough', () => {
     expect(el.tagName).toBe('SPAN');
     expect(el.id).toBe('c');
     expect(el.getAttribute('title')).toBe('tip');
-    expect(el.className).toContain('mine');
+    expect(el).toHaveClass('mine');
     expect(ref.current).toBe(el);
   });
 
@@ -277,7 +277,7 @@ describe('Chip passthrough', () => {
     const el = screen.getByTestId('t');
     expect(el.tagName).toBe('BUTTON');
     expect(el.getAttribute('title')).toBe('tip');
-    expect(el.className).toContain('mine');
+    expect(el).toHaveClass('mine');
     expect(ref.current).toBe(el);
     await userEvent.hover(el);
     expect(onMouseEnter).toHaveBeenCalled();
@@ -300,7 +300,7 @@ describe('Chip passthrough', () => {
     );
     const group = screen.getByTestId('t');
     expect(ref.current).toBe(group);
-    expect(group.className).toContain('mine');
+    expect(group).toHaveClass('mine');
     expect((screen.getByRole('button', { name: 'B' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'A' }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -326,7 +326,7 @@ describe('RadioGroup / CheckboxGroup passthrough', () => {
     const group = screen.getByRole('radiogroup', { name: 'Size' });
     expect(screen.getByTestId('t')).toBe(group);
     expect(ref.current).toBe(group);
-    expect(group.className).toContain('mine');
+    expect(group).toHaveClass('mine');
     expect(describedTexts(group)).toEqual(expect.arrayContaining(['Hint', 'Bad']));
     expect((screen.getByLabelText('Large') as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByLabelText('Small') as HTMLInputElement).disabled).toBe(false);
@@ -351,7 +351,7 @@ describe('RadioGroup / CheckboxGroup passthrough', () => {
     const group = screen.getByRole('group', { name: 'Toppings' });
     expect(screen.getByTestId('t')).toBe(group);
     expect(ref.current).toBe(group);
-    expect(group.className).toContain('mine');
+    expect(group).toHaveClass('mine');
     expect(describedTexts(group)).toEqual(expect.arrayContaining(['Hint', 'Bad']));
     expect((screen.getByLabelText('Ham') as HTMLInputElement).disabled).toBe(true);
   });
@@ -371,7 +371,7 @@ describe('Checkbox / Switch passthrough', () => {
     expect(ref.current).toBe(input);
     expect(input.name).toBe('agree');
     expect(input.id).toBe('cb');
-    expect(input.closest('label')?.className).toContain('mine');
+    expect(input.closest('label')).toHaveClass('mine');
     input.focus();
     await userEvent.keyboard('{Enter}');
     expect(onKeyDown).toHaveBeenCalled();
@@ -388,6 +388,6 @@ describe('Checkbox / Switch passthrough', () => {
     expect(ref.current).toBe(input);
     expect(input.name).toBe('notify');
     expect(input.id).toBe('sw');
-    expect(input.closest('label')?.className).toContain('mine');
+    expect(input.closest('label')).toHaveClass('mine');
   });
 });

@@ -61,38 +61,6 @@ describe('TopNav', () => {
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
   });
 
-  it('sets data-layout="grid" on the root only when centerContent is provided', () => {
-    const { rerender } = wrap(<TopNav>content</TopNav>);
-    expect(screen.getByRole('navigation').getAttribute('data-layout')).toBeNull();
-
-    rerender(
-      <IconProvider icons={{}}>
-        <>
-          <TopNav centerContent={<span>Search</span>}>content</TopNav>
-        </>
-      </IconProvider>,
-    );
-    expect(screen.getByRole('navigation').getAttribute('data-layout')).toBe('grid');
-  });
-
-  it('marks heading, start, center, and end zones with data-var-ui-top-nav-*', () => {
-    wrap(
-      <TopNav
-        heading={<span>Brand</span>}
-        centerContent={<span>Mid</span>}
-        endContent={<span>End</span>}
-      >
-        <TopNav.Item label="Home" href="/" />
-      </TopNav>,
-    );
-    const nav = screen.getByRole('navigation');
-    expect(nav.hasAttribute('data-var-ui-top-nav')).toBe(true);
-    expect(nav.querySelector('[data-var-ui-top-nav-heading]')).toBeTruthy();
-    expect(nav.querySelector('[data-var-ui-top-nav-start]')).toBeTruthy();
-    expect(nav.querySelector('[data-var-ui-top-nav-center]')).toBeTruthy();
-    expect(nav.querySelector('[data-var-ui-top-nav-end]')).toBeTruthy();
-  });
-
   // TopNav.Menu is built on HoverCard, which opens on hover (after openDelay) or
   // keyboard focus — there is no press-to-open interaction for this part.
   it('opens TopNav.Menu on hover, revealing its rich items', async () => {

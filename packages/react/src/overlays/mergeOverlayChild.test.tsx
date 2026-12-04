@@ -97,7 +97,7 @@ describe('mergeOverlayChild', () => {
 
     render(merged);
 
-    expect(screen.getByRole('button').className.split(' ')).toEqual(['child', 'parent']);
+    expect(screen.getByRole('button')).toHaveClass('child', 'parent');
     expect(childRef.current).toBe(screen.getByRole('button'));
     expect(parentRef.current).toBe(screen.getByRole('button'));
   });

@@ -1,22 +1,11 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Badge } from './Badge';
 import { Card } from './Card';
-
-describe('Badge', () => {
-  it('applies the tone attr', () => {
-    render(<Badge tone="success">Active</Badge>);
-    const badge = screen.getByText('Active');
-    expect(badge.className).toContain('var-ui-badge');
-    expect(badge.getAttribute('data-tone')).toBe('success');
-  });
-});
 
 describe('Card', () => {
   it('renders title and body content', () => {
     render(<Card title="Usage">Details</Card>);
-    expect(screen.getByText('Usage').className).toContain('var-ui-card__title');
     expect(screen.getByText('Details')).toBeTruthy();
   });
 });
@@ -32,7 +21,6 @@ describe('Card with href', () => {
     expect(link.tagName).toBe('A');
     expect(link.getAttribute('href')).toBe('/docs');
     expect(link.getAttribute('data-testid')).toBe('c');
-    expect(link.className).toContain('var-ui-card__linkRoot');
     expect(link.textContent).toBe('DocsRead themExtra5 min');
   });
 
@@ -57,13 +45,12 @@ describe('Card (#143)', () => {
 
   it('onClick makes the card pressable: a button named by the title', async () => {
     const onClick = vi.fn();
-    const { container } = render(
+    render(
       <Card title="Memory" onClick={onClick}>
         Saved on Tuesday
       </Card>,
     );
     const button = screen.getByRole('button', { name: 'Memory' });
-    expect(container.firstElementChild!.hasAttribute('data-pressable')).toBe(true);
     button.focus();
     await userEvent.keyboard('{Enter}');
     await userEvent.click(button);

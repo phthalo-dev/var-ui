@@ -5,29 +5,6 @@ import userEvent from '@testing-library/user-event';
 import { Button } from './Button';
 
 describe('Button', () => {
-  it('renders children and applies the tone recipe attrs', () => {
-    render(
-      <Button tone="accent" appearance="solid">
-        Save
-      </Button>,
-    );
-    const button = screen.getByRole('button', { name: 'Save' });
-    expect(button.className).toContain('var-ui-button');
-    expect(button.getAttribute('data-tone')).toBe('accent');
-    expect(button.getAttribute('data-appearance')).toBe('solid');
-  });
-
-  it('applies explicit tone and appearance', () => {
-    render(
-      <Button tone="danger" appearance="outline">
-        Delete
-      </Button>,
-    );
-    const button = screen.getByRole('button', { name: 'Delete' });
-    expect(button.getAttribute('data-tone')).toBe('danger');
-    expect(button.getAttribute('data-appearance')).toBe('outline');
-  });
-
   it('forwards a ref to the underlying button', () => {
     const ref = createRef<HTMLButtonElement>();
     render(<Button ref={ref}>Save</Button>);
@@ -64,8 +41,7 @@ describe('Button', () => {
     expect(button.getAttribute('name')).toBe('intent');
     expect(button.getAttribute('form')).toBe('f');
     expect(button.style.color).toBe('red');
-    expect(button.className).toContain('var-ui-button');
-    expect(button.className).toContain('custom');
+    expect(button).toHaveClass('custom');
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -95,9 +71,7 @@ describe('Button', () => {
     expect(link.getAttribute('title')).toBe('Docs');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('data-testid')).toBe('a');
-    expect(link.getAttribute('data-tone')).toBe('accent');
-    expect(link.className).toContain('var-ui-button');
-    expect(link.className).toContain('custom');
+    expect(link).toHaveClass('custom');
     await userEvent.click(link);
     expect(onClick).toHaveBeenCalled();
   });

@@ -22,8 +22,7 @@ describe('Rating (input)', () => {
       <Rating className="custom" style={{ color: 'red' }} name="q" form="f" data-x="1" />,
     );
     const root = container.firstElementChild as HTMLElement;
-    expect(root.className).toContain('var-ui-rating');
-    expect(root.className).toContain('custom');
+    expect(root).toHaveClass('custom');
     expect(root.style.color).toBe('red');
     for (const r of radios()) {
       expect(r.name).toBe('q');
@@ -144,13 +143,6 @@ describe('Rating (input)', () => {
     );
     expect(screen.getByTestId('custom')).toBeTruthy();
     expect(screen.getByTestId('e')).toBeTruthy();
-  });
-
-  it('applies the size and tone axes as recipe data hooks', () => {
-    const { container } = render(<Rating size="lg" tone="success" />);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.dataset.size).toBe('lg');
-    expect(root.dataset.tone).toBe('success');
   });
 });
 

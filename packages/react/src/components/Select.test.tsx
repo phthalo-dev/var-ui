@@ -28,24 +28,6 @@ describe('Select', () => {
     expect(screen.getByRole('button', { name: /Fruit/ })).toBeTruthy();
   });
 
-  it('passes its size down to the trigger', () => {
-    render(
-      <IconProvider icons={{}}>
-        <Select label="Fruit" options={OPTIONS} size="lg" />
-      </IconProvider>,
-    );
-    expect(screen.getByRole('button', { name: /Fruit/ }).getAttribute('data-size')).toBe('lg');
-  });
-
-  it('uses the recipe default size when none is given', () => {
-    render(
-      <IconProvider icons={{}}>
-        <Select label="Fruit" options={OPTIONS} />
-      </IconProvider>,
-    );
-    expect(screen.getByRole('button', { name: /Fruit/ }).getAttribute('data-size')).toBe('md');
-  });
-
   it('renders the listbox in place, inside a native popover (no portal)', async () => {
     const { container } = render(
       <IconProvider icons={{}}>

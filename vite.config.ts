@@ -91,7 +91,7 @@ export default defineConfig({
           'packages/core/test/fonts/register-font-face.test.ts',
           // The plain-CSS contract that docs/content/theming/plain-css.mdx promises to users.
           'packages/core/test/class-contract.test.ts',
-          // Waiting for browser replacements (#368, phase C5; ChatMessageBubble goes in D2).
+          // Waiting for browser replacements (#368, phase C5).
           // Delete each entry with the file.
           'packages/core/test/base-styles.test.ts',
           'packages/core/test/button-ghost.test.ts',
@@ -115,13 +115,34 @@ export default defineConfig({
           'packages/core/test/reduced-motion.test.ts',
           'packages/core/test/text-block-extensions.test.ts',
           'packages/core/test/theme-conditions.test.ts',
-          'packages/react/src/components/chat/ChatMessageBubble.test.tsx',
         ],
         rules: { 'no-restricted-imports': 'off' },
       },
       {
         files: ['**/*.test.ts', '**/*.spec.ts'],
         plugins: ['typescript', 'vitest'],
+      },
+      {
+        // React jsdom tests assert what a user or assistive technology observes, not class names
+        // (.docs/plans/2026-12-03-testing-overhaul.md, D2). oxlint has no `no-restricted-syntax`,
+        // so this bans the properties outright. The browser-test override below replaces this rule
+        // for *.browser.test.tsx until M1-M4 migrate those files.
+        files: ['packages/react/src/**/*.test.tsx'],
+        rules: {
+          'no-restricted-properties': [
+            'error',
+            {
+              property: 'className',
+              message:
+                'Assert role, name, state or value, not class names. A className the test passes as a prop may be asserted with toHaveClass.',
+            },
+            {
+              property: 'classList',
+              message:
+                'Assert role, name, state or value, not class names. A className the test passes as a prop may be asserted with toHaveClass.',
+            },
+          ],
+        },
       },
       {
         // Browser tests query by role, label or text (AGENTS.md, "Writing a browser test").

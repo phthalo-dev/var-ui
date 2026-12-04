@@ -54,8 +54,8 @@ describe('Splitter', () => {
       </Splitter>,
     );
     expect(ref.current).toBe(screen.getByTestId('root'));
-    expect(ref.current!.className).toContain('mine');
-    expect(panelEls(container)[0]!.className).toContain('pane');
+    expect(ref.current!).toHaveClass('mine');
+    expect(panelEls(container)[0]!).toHaveClass('pane');
     fireEvent.change(screen.getByLabelText('field'), { target: { value: 'x' } });
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0]![0].nativeEvent).toBeInstanceOf(Event);
@@ -182,9 +182,7 @@ describe('Splitter', () => {
         <Splitter.Panel>B</Splitter.Panel>
       </Splitter>,
     );
-    const sep = screen.getByRole('separator', { name: 'Resize sidebar' });
-    expect(sep.className).toContain('grip');
-    expect(sep.className).toContain('var-ui-splitter__handle');
+    expect(screen.getByRole('separator', { name: 'Resize sidebar' })).toHaveClass('grip');
   });
 
   it('handleLabel renames the dividers', () => {

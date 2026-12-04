@@ -35,6 +35,6 @@ describe('DesignSystemProvider direction', () => {
     expect(document.documentElement.getAttribute('dir')).toBe('rtl');
     document.documentElement.removeAttribute('dir');
     document.documentElement.removeAttribute('data-color-mode');
-    document.documentElement.className = '';
+    document.documentElement.removeAttribute('class');
   });
 });

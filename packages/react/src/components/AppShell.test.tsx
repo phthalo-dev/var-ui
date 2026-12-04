@@ -101,22 +101,6 @@ describe('AppShell', () => {
     vi.unstubAllGlobals();
   });
 
-  it('sets data-aside on the root when aside is provided', () => {
-    stubMatchMedia(false);
-    const { container } = wrap(<AppShell aside={<span>TOC</span>}>Main</AppShell>);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.getAttribute('data-aside')).toBe('');
-    vi.unstubAllGlobals();
-  });
-
-  it('does not set data-aside when aside is omitted', () => {
-    stubMatchMedia(false);
-    const { container } = wrap(<AppShell>Main</AppShell>);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.hasAttribute('data-aside')).toBe(false);
-    vi.unstubAllGlobals();
-  });
-
   it('shares mobile-nav open state so a Toggle inside AppShell opens a MobileNav also inside AppShell', async () => {
     stubMatchMedia(false);
     wrap(
@@ -148,34 +132,6 @@ describe('AppShell', () => {
     expect(screen.getByRole('main').textContent).toBe('Content');
     expect(container.querySelector('header')).toBeNull();
     expect(screen.queryByText('Top')).toBeNull();
-    vi.unstubAllGlobals();
-  });
-
-  it('sets data-side-nav-collapsed when sideNavCollapsed is true', () => {
-    stubMatchMedia(false);
-    const { container } = wrap(
-      <AppShell sideNav={<span>Side</span>} sideNavCollapsed>
-        Content
-      </AppShell>,
-    );
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.getAttribute('data-side-nav-collapsed')).toBe('');
-    vi.unstubAllGlobals();
-  });
-
-  it('sets data-layout="alt" for alt layout', () => {
-    stubMatchMedia(false);
-    const { container } = wrap(<AppShell layout="alt">Content</AppShell>);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.getAttribute('data-layout')).toBe('alt');
-    vi.unstubAllGlobals();
-  });
-
-  it('sets data-height="stretch" on the root when height is stretch', () => {
-    stubMatchMedia(false);
-    const { container } = wrap(<AppShell height="stretch">Content</AppShell>);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.getAttribute('data-height')).toBe('stretch');
     vi.unstubAllGlobals();
   });
 });
