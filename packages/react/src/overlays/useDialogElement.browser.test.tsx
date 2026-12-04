@@ -9,7 +9,6 @@ import {
   freezeAt,
   holdMotion,
   raf,
-  settled,
 } from '../test/browser';
 import type { OverlayOpenChangeHandler } from './changeEvent';
 import { useDialogElement, type UseDialogElementOptions } from './useDialogElement';
@@ -40,21 +39,17 @@ function TestDialog({ open, defaultOpen, onOpenChange, dismissable, fx = false }
   const dialog = useDialogElement(root, { dismissable });
   return (
     <>
-      <button data-testid="trigger" onClick={root.triggerPress}>
-        open
-      </button>
+      <button onClick={root.triggerPress}>open</button>
       <dialog
         ref={dialog.ref}
-        data-testid="dialog"
+        aria-label="test dialog"
         className={fx ? 'fx' : 'nofx'}
         style={{ width: 200, height: 100 }}
       >
         {dialog.mounted ? (
-          <div data-testid="body" style={{ padding: 8 }}>
-            <input data-testid="input" />
-            <button data-testid="close" onClick={() => root.close({ reason: 'close-press' })}>
-              close
-            </button>
+          <div style={{ padding: 8 }}>
+            <input aria-label="Name" />
+            <button onClick={() => root.close({ reason: 'close-press' })}>close</button>
           </div>
         ) : null}
       </dialog>
@@ -77,8 +72,15 @@ function Controlled({ keepOpen = false, onOpenChange, ...rest }: Props & { keepO
   );
 }
 
-const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const dialogEl = () => q('dialog') as HTMLDialogElement;
+const trigger = () => page.getByRole('button', { name: 'open', exact: true });
+const closeButton = () => page.getByRole('button', { name: 'close', exact: true });
+/** The dialog element under test, found whether it is open or not. */
+const dialogEl = () =>
+  page
+    .getByRole('dialog', { name: 'test dialog', includeHidden: true })
+    .element() as HTMLDialogElement;
+/** The dialog's children (mounted while open and through the exit). */
+const body = () => page.getByRole('textbox', { name: 'Name', includeHidden: true }).query();
 const reasons = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
   h.mock.calls.map(([open, d]) => [open, d.reason]);
 
@@ -90,15 +92,15 @@ describe('open sync', () => {
     render(<TestDialog defaultOpen />);
     await raf();
     expect(dialogEl().matches(':modal')).toBe(true);
-    expect(q('body')).toBeTruthy();
+    expect(body()).toBeTruthy();
   });
 
   test('closed by default: no body; trigger opens as trigger-press and focuses inside', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<TestDialog onOpenChange={onOpenChange} />);
     expect(dialogEl().open).toBe(false);
-    expect(q('body')).toBeNull();
-    await userEvent.click(q('trigger'));
+    expect(body()).toBeNull();
+    await userEvent.click(trigger());
     await raf();
     expect(dialogEl().matches(':modal')).toBe(true);
     expect(reasons(onOpenChange)).toEqual([[true, 'trigger-press']]);
@@ -125,7 +127,12 @@ describe('open sync', () => {
     );
     await raf();
     expect(dialogEl().matches(':modal')).toBe(true);
-    expect(document.querySelectorAll('dialog:modal')).toHaveLength(1);
+    expect(
+      page
+        .getByRole('dialog')
+        .elements()
+        .filter((d) => d.matches(':modal')),
+    ).toHaveLength(1);
   });
 });
 
@@ -174,8 +181,9 @@ describe('reason matrix', () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<TestDialog defaultOpen onOpenChange={onOpenChange} />);
     await raf();
-    await userEvent.click(q('body'));
-    await userEvent.click(q('input'));
+    // Inside the content's padding, away from its controls.
+    await userEvent.click(dialogEl(), { position: { x: 2, y: 2 } });
+    await userEvent.click(page.getByRole('textbox', { name: 'Name' }));
     // A click on the dialog with no backdrop pointerdown first (a drag released over the backdrop).
     dialogEl().click();
     await raf();
@@ -186,7 +194,7 @@ describe('reason matrix', () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<TestDialog defaultOpen onOpenChange={onOpenChange} />);
     await raf();
-    await userEvent.click(q('close'));
+    await userEvent.click(closeButton());
     await raf();
     expect(reasons(onOpenChange)).toEqual([[false, 'close-press']]);
     expect(dialogEl().open).toBe(false);
@@ -233,7 +241,7 @@ describe('veto and dedupe', () => {
     render(<TestDialog defaultOpen onOpenChange={onOpenChange} />);
     await raf();
     await clickBackdrop();
-    await userEvent.click(q('close'));
+    await userEvent.click(closeButton());
     await raf();
     expect(reasons(onOpenChange)).toEqual([
       [false, 'outside-press'],
@@ -319,12 +327,12 @@ describe('veto and dedupe', () => {
 describe('focus and scroll lock', () => {
   test('focus returns to the trigger that opened the dialog', async () => {
     render(<TestDialog />);
-    await userEvent.click(q('trigger'));
+    await userEvent.click(trigger());
     await raf();
-    expect(document.activeElement).not.toBe(q('trigger'));
+    await expect.element(trigger()).not.toHaveFocus();
     await userEvent.keyboard('{Escape}');
     await raf();
-    expect(document.activeElement).toBe(q('trigger'));
+    await expect.element(trigger()).toHaveFocus();
   });
 
   test('autofocus child gets initial focus', async () => {
@@ -338,9 +346,7 @@ describe('focus and scroll lock', () => {
               <button>first</button>
               {/* React's `autoFocus` focuses at mount, before the dialog is shown; the native
                   attribute is what `showModal()` honors. */}
-              <button ref={(el) => el?.setAttribute('autofocus', '')} data-testid="auto">
-                auto
-              </button>
+              <button ref={(el) => el?.setAttribute('autofocus', '')}>auto</button>
             </>
           ) : null}
         </dialog>
@@ -348,7 +354,7 @@ describe('focus and scroll lock', () => {
     }
     render(<Auto />);
     await raf();
-    expect(document.activeElement).toBe(q('auto'));
+    await expect.element(page.getByRole('button', { name: 'auto' })).toHaveFocus();
   });
 
   test('the global scroll-lock rule applies while a modal is open and lifts on close', async () => {
@@ -370,15 +376,15 @@ describe('exit mounting', () => {
     const { rerender } = render(<TestDialog fx open />);
     await animating(dialogEl());
     await finishAll(dialogEl());
-    expect(q('body')).toBeTruthy();
+    expect(body()).toBeTruthy();
     rerender(<TestDialog fx open={false} />);
     // Right after close the dialog is not :modal anymore, but still displayed and animating.
     expect(dialogEl().open).toBe(false);
-    expect(q('body')).toBeTruthy();
+    expect(body()).toBeTruthy();
     await animating(dialogEl());
-    expect(q('body')).toBeTruthy();
+    expect(body()).toBeTruthy();
     await finishAll(dialogEl());
-    await vi.waitFor(() => expect(q('body')).toBeNull(), { timeout: 2000 });
+    await vi.waitFor(() => expect(body()).toBeNull(), { timeout: 2000 });
   });
 
   test('reopening during the exit keeps the body mounted', async () => {
@@ -389,27 +395,30 @@ describe('exit mounting', () => {
     rerender(<TestDialog fx open={false} />);
     rerender(<TestDialog fx open />);
     await finishAll(dialogEl());
-    expect(q('body')).toBeTruthy();
+    expect(body()).toBeTruthy();
     expect(dialogEl().matches(':modal')).toBe(true);
   });
 
   test('reopening while the exit runs always reopens, and the stale exit never unmounts it', async () => {
     holdMotion();
     const { rerender } = render(<TestDialog fx open />);
-    await animating(dialogEl());
-    await finishAll(dialogEl());
+    const dialog = dialogEl();
+    await animating(dialog);
+    await finishAll(dialog);
+    // The body that must survive every cycle (looked up once: a role query per step is slow).
+    const field = body()!;
     for (let i = 0; i < 50; i++) {
       rerender(<TestDialog fx open={false} />);
-      await animating(dialogEl()); // the exit is really running
-      expect(q('body'), `close ${i}`).toBeTruthy();
+      await animating(dialog); // the exit is really running
+      expect(field.isConnected, `close ${i}`).toBe(true);
       rerender(<TestDialog fx open />);
-      expect(dialogEl().matches(':modal'), `reopen ${i}`).toBe(true);
+      expect(dialog.matches(':modal'), `reopen ${i}`).toBe(true);
       // The first exit's `finished` promise settles when it is cancelled by the reopen: that must
       // not unmount the body of the newer open.
-      await finishAll(dialogEl());
+      await finishAll(dialog);
       await raf();
-      expect(q('body'), `after reopen ${i}`).toBeTruthy();
-      expect(dialogEl().matches(':modal'), `modal ${i}`).toBe(true);
+      expect(field.isConnected, `after reopen ${i}`).toBe(true);
+      expect(dialog.matches(':modal'), `modal ${i}`).toBe(true);
     }
   });
 
@@ -420,10 +429,10 @@ describe('exit mounting', () => {
       const dialog = useDialogElement(root);
       const [value, setValue] = useState('a');
       return (
-        <dialog ref={dialog.ref} data-testid="dialog" className="fx">
+        <dialog ref={dialog.ref} aria-label="test dialog" className="fx">
           {dialog.mounted ? (
             <input
-              data-testid="field"
+              aria-label="field"
               value={value}
               onChange={(event) => setValue(event.target.value)}
             />
@@ -434,13 +443,14 @@ describe('exit mounting', () => {
     render(<Stateful />);
     await animating(dialogEl());
     await finishAll(dialogEl());
-    await userEvent.type(q('field'), 'b');
-    expect((q('field') as HTMLInputElement).value).toBe('ab');
+    const field = page.getByRole('textbox', { name: 'field', includeHidden: true });
+    await userEvent.type(field, 'b');
+    await expect.element(field).toHaveValue('ab');
     // The modal makes the page inert, so close with Escape rather than a control outside it.
     await userEvent.keyboard('{Escape}');
     await animating(dialogEl());
     expect(freezeAt(dialogEl(), 0.5)).toBeGreaterThan(0);
-    expect((q('field') as HTMLInputElement).value).toBe('ab');
+    expect((field.element() as HTMLInputElement).value).toBe('ab');
   });
 
   test('an infinite animation inside the body does not hold the exit open', async () => {
@@ -482,6 +492,6 @@ describe('exit mounting', () => {
     const { rerender } = render(<TestDialog open />);
     await raf();
     rerender(<TestDialog open={false} />);
-    expect(q('body')).toBeNull();
+    expect(body()).toBeNull();
   });
 });
