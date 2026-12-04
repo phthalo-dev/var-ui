@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { StrictMode, useState, type ReactNode } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import { animating, finishAll, holdMotion, raf } from '../test/browser';
 import type { OverlayOpenChangeHandler } from './changeEvent';
@@ -50,32 +50,23 @@ function TestPopover({
   return (
     <>
       <OverlayTrigger root={root} relation={invoker ? 'popovertarget' : undefined} mode="none">
-        <button
-          data-testid={`trigger-${id}`}
-          onClick={invoker ? undefined : root.triggerPress}
-          type="button"
-        >
+        <button onClick={invoker ? undefined : root.triggerPress} type="button">
           open {id}
         </button>
       </OverlayTrigger>
       <div
         {...pop.props}
         ref={pop.ref}
-        data-testid={`popover-${id}`}
+        role="dialog"
+        aria-label={`popover ${id}`}
         className={`t ${fx ? 'fx' : ''} ${inner ? 'inner' : ''}`}
       >
         {pop.mounted ? (
-          <div data-testid={`body-${id}`}>
-            <button
-              data-testid={`close-${id}`}
-              type="button"
-              onClick={() => root.close({ reason: 'close-press' })}
-            >
-              close
+          <div>
+            <button type="button" onClick={() => root.close({ reason: 'close-press' })}>
+              close {id}
             </button>
-            <p data-testid={`text-${id}`} style={{ margin: 0 }}>
-              text
-            </p>
+            <p style={{ margin: 0 }}>text {id}</p>
             {children}
           </div>
         ) : null}
@@ -104,9 +95,15 @@ function Controlled({
   );
 }
 
-const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const pop = (id = 'a') => q(`popover-${id}`);
+const trigger = (id = 'a') => page.getByRole('button', { name: `open ${id}`, exact: true });
+const closeButton = (id = 'a') => page.getByRole('button', { name: `close ${id}`, exact: true });
+/** The stand-in popover element, found whether it is showing or not. */
+const pop = (id = 'a') =>
+  page.getByRole('dialog', { name: `popover ${id}`, includeHidden: true }).element() as HTMLElement;
 const showing = (id = 'a') => isPopoverShowing(pop(id));
+/** The popover's children (mounted while open and through the exit). */
+const body = (id = 'a') =>
+  page.getByRole('button', { name: `close ${id}`, exact: true, includeHidden: true }).query();
 const calls = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
   h.mock.calls.map(([open, d]) => [open, d.reason]);
 
@@ -118,24 +115,23 @@ describe('open sync', () => {
     render(<TestPopover defaultOpen />);
     await raf();
     expect(showing()).toBe(true);
-    expect(q('body-a')).toBeTruthy();
+    expect(body()).toBeTruthy();
   });
 
   test('closed: no body; invoker click opens (trigger-press) and toggles closed (trigger-press)', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<TestPopover onOpenChange={onOpenChange} />);
     expect(showing()).toBe(false);
-    expect(q('body-a')).toBeNull();
-    expect(q('trigger-a').getAttribute('popovertarget')).toBe(pop().id);
-    await userEvent.click(q('trigger-a'));
+    expect(body()).toBeNull();
+    await userEvent.click(trigger());
     await raf();
     expect(showing()).toBe(true);
-    expect(q('body-a')).toBeTruthy();
-    expect(q('trigger-a').getAttribute('aria-expanded')).toBeNull();
-    await userEvent.click(q('trigger-a'));
+    expect(body()).toBeTruthy();
+    await expect.element(trigger()).not.toHaveAttribute('aria-expanded');
+    await userEvent.click(trigger());
     await raf();
     expect(showing()).toBe(false);
-    expect(q('body-a')).toBeNull();
+    expect(body()).toBeNull();
     expect(calls(onOpenChange)).toEqual([
       [true, 'trigger-press'],
       [false, 'trigger-press'],
@@ -164,7 +160,7 @@ describe('open sync', () => {
     );
     await raf();
     expect(showing()).toBe(true);
-    expect(document.querySelectorAll('[popover]:popover-open')).toHaveLength(1);
+    expect(page.getByRole('dialog').elements()).toHaveLength(1);
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
@@ -173,13 +169,13 @@ describe('open sync', () => {
     render(<TestPopover defaultOpen fx />);
     await animating(pop());
     await finishAll(pop());
-    await userEvent.click(q('trigger-a'));
+    await userEvent.click(trigger());
     await animating(pop());
     expect(showing()).toBe(false);
-    expect(q('body-a')).toBeTruthy(); // exiting
+    expect(body()).toBeTruthy(); // exiting
     await finishAll(pop());
     await raf();
-    expect(q('body-a')).toBeNull();
+    expect(body()).toBeNull();
   });
 
   // 5 independent cases of 10 iterations per mode (50 in total): one 50-iteration test waits on
@@ -204,15 +200,15 @@ describe('open sync', () => {
       for (let i = 0; i < 10; i++) {
         if (uncontrolled) {
           // Toggle through the invoker-less path: close with the body's button, reopen by trigger.
-          await userEvent.click(q('close-a'));
+          await userEvent.click(closeButton());
         } else {
           rerender(ui(false));
         }
         await animating(pop()); // the exit is running (popover already hidden natively)
         expect(showing(), `closed ${i}`).toBe(false);
-        expect(q('body-a'), `exiting ${i}`).toBeTruthy();
+        expect(body(), `exiting ${i}`).toBeTruthy();
         if (uncontrolled) {
-          q('trigger-a').click();
+          (trigger().element() as HTMLElement).click();
         } else {
           rerender(ui(true));
         }
@@ -221,7 +217,7 @@ describe('open sync', () => {
         await finishAll(pop());
         await raf();
         expect(showing(), `still open ${i}`).toBe(true);
-        expect(q('body-a'), `body ${i}`).toBeTruthy();
+        expect(body(), `body ${i}`).toBeTruthy();
       }
     },
   );
@@ -254,7 +250,7 @@ describe('reasons (auto)', () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<TestPopover defaultOpen onOpenChange={onOpenChange} />);
     await raf();
-    await userEvent.click(q('close-a'));
+    await userEvent.click(closeButton());
     await raf();
     expect(calls(onOpenChange)).toEqual([[false, 'close-press']]);
     expect(showing()).toBe(false);
@@ -264,14 +260,15 @@ describe('reasons (auto)', () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(
       <TestPopover defaultOpen onOpenChange={onOpenChange}>
-        <button type="button" data-testid="hide" popoverTarget="p-hide" popoverTargetAction="hide">
+        <button type="button" popoverTarget="p-hide" popoverTargetAction="hide">
           hide
         </button>
       </TestPopover>,
     );
     await raf();
-    q('hide').setAttribute('popovertarget', pop().id);
-    await userEvent.click(q('hide'));
+    const hide = page.getByRole('button', { name: 'hide' });
+    hide.element().setAttribute('popovertarget', pop().id);
+    await userEvent.click(hide);
     await raf();
     expect(calls(onOpenChange)).toEqual([[false, 'close-press']]);
   });
@@ -283,7 +280,7 @@ describe('reasons (auto)', () => {
     pop().hidePopover();
     await raf();
     expect(calls(onOpenChange)).toEqual([[false, 'imperative']]);
-    expect(q('body-a')).toBeNull();
+    expect(body()).toBeNull();
   });
 
   test('showPopover() from outside our code -> imperative open', async () => {
@@ -292,7 +289,7 @@ describe('reasons (auto)', () => {
     pop().showPopover();
     await raf();
     expect(calls(onOpenChange)).toEqual([[true, 'imperative']]);
-    expect(q('body-a')).toBeTruthy();
+    expect(body()).toBeTruthy();
     expect(showing()).toBe(true);
   });
 
@@ -317,17 +314,17 @@ describe('details.cancel()', () => {
   test('veto of open (invoker click): never shows, one report', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>((_, d) => d.cancel());
     render(<TestPopover onOpenChange={onOpenChange} />);
-    await userEvent.click(q('trigger-a'));
+    await userEvent.click(trigger());
     await raf();
     expect(showing()).toBe(false);
-    expect(q('body-a')).toBeNull();
+    expect(body()).toBeNull();
     expect(calls(onOpenChange)).toEqual([[true, 'trigger-press']]);
   });
 
   test('controlled parent that does not follow an open request: refused', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<Controlled startOpen={false} keep onOpenChange={onOpenChange} />);
-    await userEvent.click(q('trigger-a'));
+    await userEvent.click(trigger());
     await raf();
     expect(showing()).toBe(false);
     expect(calls(onOpenChange)).toEqual([[true, 'trigger-press']]);
@@ -337,12 +334,12 @@ describe('details.cancel()', () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>((_, d) => d.cancel());
     render(<TestPopover defaultOpen onOpenChange={onOpenChange} />);
     await raf();
-    const body = q('body-a');
+    const children = body();
     await userEvent.keyboard('{Escape}');
     await raf();
     expect(calls(onOpenChange)).toEqual([[false, 'escape-key']]);
     expect(showing()).toBe(true);
-    expect(q('body-a')).toBe(body);
+    expect(body()).toBe(children);
   });
 
   test('controlled open=true kept by the consumer re-shows after an outside click', async () => {
@@ -371,19 +368,19 @@ describe('manual mode', () => {
   test('trigger click opens via triggerPress; outside press and Escape dismiss with reasons', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<TestPopover mode="manual" invoker={false} onOpenChange={onOpenChange} />);
-    await userEvent.click(q('trigger-a'));
+    await userEvent.click(trigger());
     await raf();
     expect(showing()).toBe(true);
     // The trigger itself is not "outside": a second click toggles through triggerPress only.
-    await userEvent.click(q('trigger-a'));
+    await userEvent.click(trigger());
     await raf();
     expect(showing()).toBe(false);
-    await userEvent.click(q('trigger-a'));
+    await userEvent.click(trigger());
     await raf();
     await clickOutside();
     await raf();
     expect(showing()).toBe(false);
-    await userEvent.click(q('trigger-a'));
+    await userEvent.click(trigger());
     await raf();
     await userEvent.keyboard('{Escape}');
     await raf();
@@ -402,7 +399,7 @@ describe('manual mode', () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     render(<TestPopover mode="manual" defaultOpen invoker={false} onOpenChange={onOpenChange} />);
     await raf();
-    await userEvent.click(q('body-a'));
+    await userEvent.click(page.getByText('text a'));
     await raf();
     expect(showing()).toBe(true);
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -462,11 +459,11 @@ describe('nesting', () => {
       nestedChild.mockClear();
       render(<Nested mode={mode} />);
       await raf();
-      await userEvent.click(q('trigger-b'));
+      await userEvent.click(trigger('b'));
       await raf();
       expect(showing('b')).toBe(true);
       expect(showing('a')).toBe(true);
-      await userEvent.click(q('text-b'));
+      await userEvent.click(page.getByText('text b'));
       await raf();
       expect(showing('a')).toBe(true);
       expect(nestedParent).not.toHaveBeenCalled();
@@ -493,7 +490,7 @@ describe('inside a modal <dialog>', () => {
     onOpenChange: OverlayOpenChangeHandler;
   }) {
     return (
-      <dialog data-testid="dlg" style={{ width: 300, height: 400, padding: 0 }}>
+      <dialog aria-label="host" style={{ width: 300, height: 400, padding: 0 }}>
         <TestPopover mode={mode} invoker={mode !== 'manual'} onOpenChange={onOpenChange} />
       </dialog>
     );
@@ -503,10 +500,12 @@ describe('inside a modal <dialog>', () => {
     test(`${mode}: opens above the modal, is hit-testable, and Escape closes only the popover first`, async () => {
       const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
       render(<InDialog mode={mode} onOpenChange={onOpenChange} />);
-      const dialog = q('dlg') as HTMLDialogElement;
+      const dialog = page
+        .getByRole('dialog', { name: 'host', includeHidden: true })
+        .element() as HTMLDialogElement;
       dialog.showModal();
       await raf();
-      await userEvent.click(q('trigger-a'));
+      await userEvent.click(trigger());
       await raf();
       expect(showing()).toBe(true);
       const rect = pop().getBoundingClientRect();

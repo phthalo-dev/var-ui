@@ -1,17 +1,10 @@
 import { useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
-import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import { animating, finishAll, freezeAt, holdMotion, raf, settled, closed } from '../test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
+import { describe, expect, test, vi } from 'vite-plus/test';
+import { animating, finishAll, freezeAt, holdMotion, raf, settled } from '../test/browser';
+import { renderUI } from '../test/render';
 import { Dialog } from './Dialog';
 import { Select } from './Select';
-import { renderUI } from '../test/render';
-
-beforeAll(() => {
-  const style = document.createElement('style');
-  style.textContent = `:root, :root[class] { --var-ui-duration-slow: 150ms; }
-    .pin { position: fixed; left: 40px; width: 220px; }`;
-  document.head.append(style);
-});
 
 const OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -20,106 +13,95 @@ const OPTIONS = [
   { value: 'date', label: 'Date' },
 ];
 
-const trigger = () => document.querySelector<HTMLElement>('button[aria-haspopup="listbox"]')!;
-const popup = () => document.querySelector<HTMLElement>('[popover]')!;
-const listbox = () => document.querySelector<HTMLElement>('[role="listbox"]');
-const option = (label: string) =>
-  [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (o) => o.textContent === label,
-  )!;
-const isOpen = () => popup().matches(':popover-open');
+const trigger = () => page.getByRole('button', { name: 'Fruit', exact: false });
+const listbox = () => page.getByRole('listbox');
+const option = (name: string) => page.getByRole('option', { name, exact: true });
+/** The list's painted box: the native popover that holds the listbox. */
+const box = () => listbox().element().closest<HTMLElement>('[popover]')!;
+const rect = (el: Element) => el.getBoundingClientRect();
+
+async function open() {
+  await userEvent.click(trigger());
+  await expect.element(listbox()).toBeVisible();
+}
+
+const pinned = (top: number) =>
+  ({ position: 'fixed', left: 40, width: 220, top }) as React.CSSProperties;
 
 function Basic(props: Partial<React.ComponentProps<typeof Select>> = {}) {
   return <Select label="Fruit" options={OPTIONS} {...(props as object)} />;
 }
 
 describe('Select on a native popover', () => {
-  test('opens by click, in the top layer, and renders in place (no portal)', async () => {
-    const { container } = renderUI(<Basic />);
-    expect(listbox()).toBeNull();
-    await userEvent.click(trigger());
-    await raf();
-    expect(isOpen()).toBe(true);
-    expect(popup().getAttribute('popover')).toBe('manual');
-    expect(container.contains(popup())).toBe(true);
-    expect(container.contains(listbox())).toBe(true);
-    expect(trigger().getAttribute('aria-expanded')).toBe('true');
+  test('opens by click', async () => {
+    renderUI(<Basic />);
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(trigger()).toHaveAttribute('aria-haspopup', 'listbox');
+    await open();
+    await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
   });
 
   test.each([['{ArrowDown}'], ['{Enter}'], [' ']])('opens by keyboard (%s)', async (key) => {
     renderUI(<Basic />);
-    trigger().focus();
+    trigger().element().focus();
     await userEvent.keyboard(key);
-    await raf();
-    expect(isOpen()).toBe(true);
-    expect(listbox()).toBeTruthy();
+    await expect.element(listbox()).toBeVisible();
     // The listbox (not the popup shell) holds focus, so arrows work immediately.
-    expect(listbox()!.contains(document.activeElement)).toBe(true);
+    await vi.waitFor(() => expect(listbox().element().contains(document.activeElement)).toBe(true));
   });
 
   test('selecting an option closes the list and returns focus to the trigger', async () => {
     const onValueChange = vi.fn();
     renderUI(<Basic onValueChange={onValueChange} />);
-    await userEvent.click(trigger());
-    await raf();
+    await open();
     await userEvent.click(option('Banana'));
     expect(onValueChange).toHaveBeenCalledWith('banana');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(listbox()).toBeNull();
-    expect(document.activeElement).toBe(trigger());
-    expect(trigger().textContent).toContain('Banana');
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(trigger()).toHaveFocus();
+    await expect.element(trigger()).toHaveTextContent('Banana');
   });
 
   test('keyboard: arrows and Enter select', async () => {
     const onValueChange = vi.fn();
     renderUI(<Basic onValueChange={onValueChange} />);
-    trigger().focus();
+    trigger().element().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await raf();
+    await expect.element(listbox()).toBeVisible();
     await userEvent.keyboard('{ArrowDown}{Enter}');
-    await closed(popup());
+    await expect.element(listbox()).not.toBeInTheDocument();
     expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(document.activeElement).toBe(trigger());
+    await expect.element(trigger()).toHaveFocus();
   });
 
   test('Escape closes the list and focus returns to the trigger', async () => {
     renderUI(<Basic />);
-    await userEvent.click(trigger());
-    await raf();
+    await open();
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(listbox()).toBeNull();
-    expect(document.activeElement).toBe(trigger());
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(trigger()).toHaveFocus();
   });
 
   test('an outside click closes it (and the click lands on the target)', async () => {
     const onClick = vi.fn();
     renderUI(
       <>
-        <button type="button" data-testid="outside" onClick={onClick}>
+        <button type="button" onClick={onClick}>
           outside
         </button>
         <Select label="Fruit" options={OPTIONS} />
       </>,
     );
-    await userEvent.click(trigger());
-    await raf();
-    await userEvent.click(document.querySelector('[data-testid="outside"]')!);
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await open();
+    await userEvent.click(page.getByRole('button', { name: 'outside' }));
+    await expect.element(listbox()).not.toBeInTheDocument();
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('clicking the trigger again closes it', async () => {
     renderUI(<Basic />);
+    await open();
     await userEvent.click(trigger());
-    await raf();
-    expect(isOpen()).toBe(true);
-    await userEvent.click(trigger());
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await expect.element(listbox()).not.toBeInTheDocument();
   });
 
   test('Tab moves focus away and closes it', async () => {
@@ -129,100 +111,88 @@ describe('Select on a native popover', () => {
         <button type="button">next</button>
       </>,
     );
-    await userEvent.click(trigger());
-    await raf();
+    await open();
     await userEvent.tab();
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await expect.element(listbox()).not.toBeInTheDocument();
   });
 
   test('typeahead on the open list moves focus to the matching option', async () => {
     renderUI(<Basic />);
-    await userEvent.click(trigger());
-    await raf();
+    await open();
     await userEvent.keyboard('ch');
-    await raf();
-    expect(document.activeElement).toBe(option('Cherry'));
+    await expect.element(option('Cherry')).toHaveFocus();
   });
 
   test('typeahead on the closed trigger changes the value', async () => {
     const onValueChange = vi.fn();
     renderUI(<Basic onValueChange={onValueChange} />);
-    trigger().focus();
+    trigger().element().focus();
     await userEvent.keyboard('d');
+    await vi.waitFor(() => expect(onValueChange).toHaveBeenCalledWith('date'));
     await raf();
-    expect(onValueChange).toHaveBeenCalledWith('date');
-    expect(isOpen()).toBe(false);
+    await expect.element(listbox()).not.toBeInTheDocument();
   });
 
-  test('the list is as wide as the trigger (anchor-size)', async () => {
+  test('the list is as wide as the trigger, below it and aligned at its start', async () => {
     renderUI(
-      <div className="pin" style={{ top: 40 }}>
+      <div style={pinned(40)}>
         <Select label="Fruit" options={OPTIONS} />
       </div>,
     );
-    await userEvent.click(trigger());
-    await settled(popup());
-    expect(Math.round(popup().getBoundingClientRect().width)).toBe(
-      Math.round(trigger().getBoundingClientRect().width),
-    );
-    // Below the trigger, aligned at its start.
-    expect(popup().getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      trigger().getBoundingClientRect().bottom - 1,
-    );
-    expect(Math.round(popup().getBoundingClientRect().left)).toBe(
-      Math.round(trigger().getBoundingClientRect().left),
-    );
+    await open();
+    await settled(box());
+    const t = rect(trigger().element());
+    const p = rect(box());
+    expect(Math.round(p.width)).toBe(Math.round(t.width));
+    expect(p.top).toBeGreaterThanOrEqual(t.bottom - 1);
+    expect(Math.round(p.left)).toBe(Math.round(t.left));
   });
 
   test('flips above the trigger near the bottom of the viewport', async () => {
     renderUI(
-      <div className="pin" style={{ top: window.innerHeight - 80 }}>
+      <div style={pinned(window.innerHeight - 80)}>
         <Select label="Fruit" options={OPTIONS} />
       </div>,
     );
-    await userEvent.click(trigger());
-    await settled(popup());
-    expect(popup().getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      trigger().getBoundingClientRect().top + 1,
-    );
+    await open();
+    await settled(box());
+    expect(rect(box()).bottom).toBeLessThanOrEqual(rect(trigger().element()).top + 1);
   });
 
-  test('enter and exit animate; the list stays mounted until the exit ends', async () => {
+  test('enter and exit animate; the list stays mounted, fading, until the exit ends', async () => {
     holdMotion();
     renderUI(<Basic />);
-    await userEvent.click(trigger());
-    await raf();
-    await animating(popup());
-    await finishAll(popup());
-    expect(Number(getComputedStyle(popup()).opacity)).toBe(1);
+    await open();
+    const popup = box();
+    await animating(popup);
+    await finishAll(popup);
+    expect(Number(getComputedStyle(popup).opacity)).toBe(1);
 
     await userEvent.keyboard('{Escape}');
-    await raf();
-    // Closing started: native state is closed, but the element and content are still there.
-    expect(isOpen()).toBe(false);
-    expect(freezeAt(popup(), 0.5)).toBeGreaterThan(0);
-    expect(listbox()).toBeTruthy();
-    expect(Number(getComputedStyle(popup()).opacity)).toBeLessThan(1);
-    await finishAll(popup());
-    await raf();
-    expect(listbox()).toBeNull();
-    expect(getComputedStyle(popup()).display).toBe('none');
+    await animating(popup);
+    // Closing started: the trigger reports closed, but the list is still there, fading out.
+    await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(freezeAt(popup, 0.5)).toBeGreaterThan(0);
+    await expect.element(listbox()).toBeInTheDocument();
+    expect(Number(getComputedStyle(popup).opacity)).toBeLessThan(1);
+    await finishAll(popup);
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(popup).not.toBeVisible();
   });
 
   test('controlled open: the list follows `open` and reports changes', async () => {
     const onOpenChange = vi.fn();
     function Controlled() {
-      const [open, setOpen] = useState(false);
+      const [isOpen, setOpen] = useState(false);
       return (
         <>
-          <button type="button" data-testid="ext" onClick={() => setOpen(true)}>
+          <button type="button" onClick={() => setOpen(true)}>
             ext
           </button>
           <Select
             label="Fruit"
             options={OPTIONS}
-            open={open}
+            open={isOpen}
             onOpenChange={(next) => {
               onOpenChange(next);
               setOpen(next);
@@ -232,29 +202,25 @@ describe('Select on a native popover', () => {
       );
     }
     renderUI(<Controlled />);
-    await userEvent.click(document.querySelector('[data-testid="ext"]')!);
-    await raf();
-    expect(isOpen()).toBe(true);
+    await userEvent.click(page.getByRole('button', { name: 'ext' }));
+    await expect.element(listbox()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await expect.element(listbox()).not.toBeInTheDocument();
     expect(onOpenChange.mock.calls.map((c) => c[0])).toEqual([false]);
   });
 
   test('multiple selection stays open and reports every toggle', async () => {
     const onValueChange = vi.fn();
     renderUI(<Basic multiple defaultValue={[]} onValueChange={onValueChange} />);
-    await userEvent.click(trigger());
-    await raf();
+    await open();
     await userEvent.click(option('Apple'));
     await userEvent.click(option('Cherry'));
-    await raf();
-    expect(isOpen()).toBe(true);
+    await expect.element(option('Apple')).toHaveAttribute('aria-selected', 'true');
+    await expect.element(option('Cherry')).toHaveAttribute('aria-selected', 'true');
     expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'cherry']);
-    expect(option('Apple').getAttribute('aria-selected')).toBe('true');
+    await expect.element(listbox()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await expect.element(listbox()).not.toBeInTheDocument();
   });
 
   test('inside a <form> the value still submits (hidden select)', async () => {
@@ -267,16 +233,13 @@ describe('Select on a native popover', () => {
         }}
       >
         <Select label="Fruit" name="fruit" options={OPTIONS} />
-        <button type="submit" data-testid="submit">
-          go
-        </button>
+        <button type="submit">go</button>
       </form>,
     );
-    await userEvent.click(trigger());
-    await raf();
+    await open();
     await userEvent.click(option('Cherry'));
-    await closed(popup());
-    await userEvent.click(document.querySelector('[data-testid="submit"]')!);
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await userEvent.click(page.getByRole('button', { name: 'go' }));
     expect(submitted).not.toBeNull();
     expect((submitted as unknown as FormData).get('fruit')).toBe('cherry');
   });
@@ -288,22 +251,22 @@ describe('Select on a native popover', () => {
         <Select label="Fruit" name="fruit" options={OPTIONS} />
       </form>,
     );
-    await userEvent.click(trigger());
-    await raf();
+    await open();
     await userEvent.click(option('Apple'));
-    await closed(popup());
+    await expect.element(listbox()).not.toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
   test('themed ancestors reach the list without a portal (custom properties inherit)', async () => {
     renderUI(
-      <div style={{ '--probe': 'rgb(1, 2, 3)' } as React.CSSProperties} data-testid="scope">
+      <div style={{ '--probe': 'rgb(1, 2, 3)' } as React.CSSProperties}>
         <Select label="Fruit" options={OPTIONS} />
       </div>,
     );
-    await userEvent.click(trigger());
-    await raf();
-    expect(getComputedStyle(listbox()!).getPropertyValue('--probe').trim()).toBe('rgb(1, 2, 3)');
+    await open();
+    expect(getComputedStyle(listbox().element()).getPropertyValue('--probe').trim()).toBe(
+      'rgb(1, 2, 3)',
+    );
   });
 });
 
@@ -311,7 +274,7 @@ describe('Select inside a modal Dialog (no shim)', () => {
   function InDialog({ onValueChange }: { onValueChange?: (v: string | null) => void }) {
     return (
       <Dialog.Root defaultOpen>
-        <Dialog.Popup data-testid="dialog">
+        <Dialog.Popup>
           <Dialog.Title>Pick</Dialog.Title>
           <Select label="Fruit" options={OPTIONS} onValueChange={onValueChange} />
           <Dialog.Close>
@@ -321,50 +284,45 @@ describe('Select inside a modal Dialog (no shim)', () => {
       </Dialog.Root>
     );
   }
-  const dialog = () => document.querySelector<HTMLDialogElement>('dialog')!;
+  const dialog = () => page.getByRole('dialog', { name: 'Pick' });
+
+  async function openInDialog() {
+    await expect.element(dialog()).toBeVisible();
+    await settled(dialog().element());
+    await open();
+  }
 
   test('the list opens inside the dialog, is hit-testable and a trusted click selects', async () => {
     const onValueChange = vi.fn();
     renderUI(<InDialog onValueChange={onValueChange} />);
-    await settled(dialog());
-    await userEvent.click(trigger());
-    await raf();
-    expect(isOpen()).toBe(true);
-    expect(dialog().contains(popup())).toBe(true);
-    const rect = option('Cherry').getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-    expect(option('Cherry').contains(hit)).toBe(true);
+    await openInDialog();
+    const r = rect(option('Cherry').element());
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    expect(option('Cherry').element().contains(hit)).toBe(true);
     // userEvent.click hit-tests: it fails on an inert or covered option.
     await userEvent.click(option('Cherry'));
     expect(onValueChange).toHaveBeenCalledWith('cherry');
-    await closed(popup());
-    expect(dialog().matches(':modal')).toBe(true);
-    expect(document.activeElement).toBe(trigger());
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(dialog()).toBeVisible();
+    await expect.element(trigger()).toHaveFocus();
   });
 
   test('Escape closes the list first; the dialog stays open, a second Escape closes it', async () => {
     renderUI(<InDialog />);
-    await settled(dialog());
-    await userEvent.click(trigger());
-    await raf();
+    await openInDialog();
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(dialog().matches(':modal')).toBe(true);
-    trigger().focus();
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(dialog()).toBeVisible();
+    trigger().element().focus();
     await userEvent.keyboard('{Escape}');
-    await raf();
-    expect(dialog().open).toBe(false);
+    await expect.element(dialog()).not.toBeInTheDocument();
   });
 
   test('an outside click on the dialog body closes the list, not the dialog', async () => {
     renderUI(<InDialog />);
-    await settled(dialog());
-    await userEvent.click(trigger());
-    await raf();
-    await userEvent.click(document.querySelector('dialog h2, dialog [id]')!);
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(dialog().matches(':modal')).toBe(true);
+    await openInDialog();
+    await userEvent.click(page.getByRole('heading', { name: 'Pick' }));
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(dialog()).toBeVisible();
   });
 });

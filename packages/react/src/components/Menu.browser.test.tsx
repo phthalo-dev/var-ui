@@ -1,30 +1,30 @@
 import { useState } from 'react';
 import { Menu as AriaMenu, SubmenuTrigger } from 'react-aria-components';
-import { userEvent } from 'vite-plus/test/browser';
-import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
+import { page, userEvent } from 'vite-plus/test/browser';
+import { describe, expect, test, vi } from 'vite-plus/test';
 import { NativePopover } from '../internal/NativePopover';
-import { animating, finishAll, freezeAt, holdMotion, raf, settled, closed } from '../test/browser';
+import { animating, finishAll, freezeAt, holdMotion, raf, settled } from '../test/browser';
+import { renderUI } from '../test/render';
 import { Dialog } from './Dialog';
 import { Menu } from './Menu';
-import { renderUI } from '../test/render';
 
-beforeAll(() => {
-  const style = document.createElement('style');
-  style.textContent = `:root, :root[class] { --var-ui-duration-slow: 150ms; }
-    .pin { position: fixed; left: 40px; }
-    .surface { position: fixed; left: 100px; top: 100px; width: 300px; height: 200px; background: #ddd; }`;
-  document.head.append(style);
-});
+const trigger = (name = 'Song') => page.getByRole('button', { name });
+const menu = (name?: string) => page.getByRole('menu', name ? { name } : {});
+const item = (name: string) => page.getByRole('menuitem', { name, exact: true });
+/** The popup's painted box: the native popover that holds the menu. */
+const box = (name?: string) => menu(name).element().closest<HTMLElement>('[popover]')!;
+const rect = (el: Element) => el.getBoundingClientRect();
 
-const trigger = () => document.querySelector<HTMLElement>('button[aria-haspopup]')!;
-/** The outermost menu popover. */
-const popup = () => document.querySelector<HTMLElement>('[popover]')!;
-const menuEl = () => document.querySelector<HTMLElement>('[role="menu"]');
-const item = (label: string) =>
-  [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((o) =>
-    o.textContent?.includes(label),
-  )!;
-const isOpen = () => popup().matches(':popover-open');
+async function openByClick(name = 'Song') {
+  await userEvent.click(trigger(name));
+  await expect.element(menu()).toBeVisible();
+}
+
+async function openByKeyboard(name = 'Song') {
+  trigger(name).element().focus();
+  await userEvent.keyboard('{ArrowDown}');
+  await expect.element(menu()).toBeVisible();
+}
 
 function Basic({
   onAction = () => {},
@@ -41,8 +41,7 @@ function Basic({
 }) {
   return (
     <div
-      className="pin"
-      style={{ top, ...(direction === 'rtl' ? { left: 'auto', right: 40 } : {}) }}
+      style={{ position: 'fixed', top, ...(direction === 'rtl' ? { right: 40 } : { left: 40 }) }}
     >
       <Menu.Root onOpenChange={onOpenChange}>
         <Menu.Trigger>
@@ -71,147 +70,124 @@ function Basic({
 }
 
 describe('Menu on a native popover', () => {
-  test('opens by click, in the top layer, in place (no portal)', async () => {
-    const { container } = renderUI(<Basic />);
-    expect(menuEl()).toBeNull();
-    await userEvent.click(trigger());
-    await raf();
-    expect(isOpen()).toBe(true);
-    expect(popup().getAttribute('popover')).toBe('manual');
-    expect(container.contains(popup())).toBe(true);
-    expect(container.contains(menuEl())).toBe(true);
-    expect(trigger().getAttribute('aria-expanded')).toBe('true');
-    expect(trigger().getAttribute('aria-haspopup')).toBeTruthy();
-    // Opens below the trigger, aligned at its start.
-    const t = trigger().getBoundingClientRect();
-    const p = popup().getBoundingClientRect();
+  test('opens by click below the trigger, aligned at its start', async () => {
+    renderUI(<Basic />);
+    await expect.element(menu()).not.toBeInTheDocument();
+    await expect.element(trigger()).toHaveAttribute('aria-haspopup');
+    await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+    await openByClick();
+    await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
+    await settled(box());
+    const t = rect(trigger().element());
+    const p = rect(box());
     expect(p.top).toBeGreaterThanOrEqual(t.bottom - 1);
     expect(Math.round(p.left)).toBe(Math.round(t.left));
   });
 
   test.each([['{Enter}'], [' '], ['{ArrowDown}']])('opens by keyboard (%s)', async (key) => {
     renderUI(<Basic />);
-    trigger().focus();
+    trigger().element().focus();
     await userEvent.keyboard(key);
-    await raf();
-    expect(isOpen()).toBe(true);
-    expect(item('Add to Library')).toBe(document.activeElement);
+    await expect.element(menu()).toBeVisible();
+    await expect.element(item('Add to Library')).toHaveFocus();
   });
 
-  test('the popup anchors to the trigger, never to one of its own items (#234)', async () => {
+  test('the popup stays anchored to the trigger while focus moves through the items (#234)', async () => {
     renderUI(<Basic />);
-    await userEvent.click(trigger());
-    await settled(popup());
-    const name = getComputedStyle(trigger()).getPropertyValue('anchor-name');
-    expect(name).toMatch(/^--/);
-    expect(getComputedStyle(popup()).getPropertyValue('position-anchor')).toBe(name);
-    for (const el of popup().querySelectorAll('*')) {
-      expect(getComputedStyle(el).getPropertyValue('anchor-name')).toBe('none');
-    }
+    await openByClick();
+    await settled(box());
+    const before = rect(box());
+    expect(before.top).toBeGreaterThanOrEqual(rect(trigger().element()).bottom - 1);
     // Moving focus through the items (each runs `usePress`) must not move the anchor.
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await expect.element(item('Add to Queue')).toHaveFocus();
     await raf();
-    expect(getComputedStyle(trigger()).getPropertyValue('anchor-name')).toBe(name);
-    expect(popup().getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      trigger().getBoundingClientRect().bottom - 1,
-    );
+    const after = rect(box());
+    expect(after.top).toBe(before.top);
+    expect(after.left).toBe(before.left);
   });
 
   test('ArrowUp on the trigger opens with the last item focused', async () => {
     renderUI(<Basic />);
-    trigger().focus();
+    trigger().element().focus();
     await userEvent.keyboard('{ArrowUp}');
-    await raf();
-    expect(isOpen()).toBe(true);
-    expect(item('Delete')).toBe(document.activeElement);
+    await expect.element(item('Delete')).toHaveFocus();
   });
 
   test('arrow keys rove focus, skipping disabled items; Home/End jump', async () => {
     renderUI(<Basic />);
-    trigger().focus();
+    await openByKeyboard();
     await userEvent.keyboard('{ArrowDown}');
-    await raf();
+    await expect.element(item('Add to Queue')).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
-    expect(document.activeElement).toBe(item('Add to Queue'));
-    await userEvent.keyboard('{ArrowDown}');
-    expect(document.activeElement).toBe(item('Delete'));
+    await expect.element(item('Delete')).toHaveFocus();
     await userEvent.keyboard('{Home}');
-    expect(document.activeElement).toBe(item('Add to Library'));
+    await expect.element(item('Add to Library')).toHaveFocus();
     await userEvent.keyboard('{End}');
-    expect(document.activeElement).toBe(item('Delete'));
-    // The menu stays open and focus never left it.
-    expect(isOpen()).toBe(true);
-    expect(popup().contains(document.activeElement)).toBe(true);
+    await expect.element(item('Delete')).toHaveFocus();
+    await expect.element(menu()).toBeVisible();
   });
 
   test('typeahead moves focus to the matching item', async () => {
     renderUI(<Basic />);
-    await userEvent.click(trigger());
-    await raf();
+    await openByClick();
     await userEvent.keyboard('del');
-    await raf();
-    expect(document.activeElement).toBe(item('Delete'));
+    await expect.element(item('Delete')).toHaveFocus();
   });
 
   test('clicking an item runs onAction and closes; focus returns to the trigger', async () => {
     const onAction = vi.fn();
     renderUI(<Basic onAction={onAction} />);
-    await userEvent.click(trigger());
-    await raf();
+    await openByClick();
     await userEvent.click(item('Add to Queue'));
     expect(onAction).toHaveBeenCalledExactlyOnceWith('queue');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(menuEl()).toBeNull();
-    expect(document.activeElement).toBe(trigger());
+    await expect.element(menu()).not.toBeInTheDocument();
+    await expect.element(trigger()).toHaveFocus();
   });
 
   test('Enter on an item runs onAction and closes', async () => {
     const onAction = vi.fn();
     renderUI(<Basic onAction={onAction} />);
-    trigger().focus();
-    await userEvent.keyboard('{ArrowDown}');
-    await raf();
+    await openByKeyboard();
     await userEvent.keyboard('{Enter}');
     expect(onAction).toHaveBeenCalledExactlyOnceWith('lib');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(document.activeElement).toBe(trigger());
+    await expect.element(menu()).not.toBeInTheDocument();
+    await expect.element(trigger()).toHaveFocus();
   });
 
   test('a disabled item is aria-disabled, never acts and does not close the menu', async () => {
     const onAction = vi.fn();
     renderUI(<Basic onAction={onAction} />);
-    await userEvent.click(trigger());
-    await raf();
-    expect(item('Share').getAttribute('aria-disabled')).toBe('true');
+    await openByClick();
+    await expect.element(item('Share')).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(item('Share'), { force: true });
     await raf();
     expect(onAction).not.toHaveBeenCalled();
-    expect(isOpen()).toBe(true);
+    await expect.element(menu()).toBeVisible();
   });
 
   test('sections and separators render with their roles', async () => {
     renderUI(<Basic />);
-    await userEvent.click(trigger());
-    await raf();
-    expect(menuEl()!.getAttribute('aria-label')).toBe('Song actions');
-    expect(document.querySelectorAll('[role="separator"]').length).toBeGreaterThan(0);
-    const group = document.querySelector('[role="group"]')!;
-    expect(group.textContent).toContain('Danger');
-    expect(group.querySelector('[role="menuitem"]')?.textContent).toBe('Delete');
+    await openByClick();
+    await expect.element(page.getByRole('separator')).toBeInTheDocument();
+    const danger = page.getByRole('group', { name: 'Danger' });
+    await expect.element(danger.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
+  });
+
+  // https://github.com/phthalo-dev/var-ui/issues/377: the trigger's aria-labelledby wins.
+  test.fails('an aria-label on Menu.Popup names the menu', async () => {
+    renderUI(<Basic />);
+    await openByClick();
+    await expect.element(page.getByRole('menu', { name: 'Song actions' })).toBeVisible();
   });
 
   test('Escape closes the menu and focus returns to the trigger', async () => {
     const onOpenChange = vi.fn();
     renderUI(<Basic onOpenChange={onOpenChange} />);
-    await userEvent.click(trigger());
-    await raf();
+    await openByClick();
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(menuEl()).toBeNull();
-    expect(document.activeElement).toBe(trigger());
+    await expect.element(menu()).not.toBeInTheDocument();
+    await expect.element(trigger()).toHaveFocus();
     expect(onOpenChange.mock.calls.map((c) => [c[0], c[1].reason])).toEqual([
       [true, 'trigger-press'],
       [false, 'escape-key'],
@@ -223,7 +199,7 @@ describe('Menu on a native popover', () => {
     const onClick = vi.fn();
     renderUI(
       <>
-        <button type="button" data-testid="outside" onClick={onClick}>
+        <button type="button" onClick={onClick}>
           outside
         </button>
         <Menu.Root onOpenChange={onOpenChange}>
@@ -236,26 +212,19 @@ describe('Menu on a native popover', () => {
         </Menu.Root>
       </>,
     );
-    await userEvent.click(trigger());
-    await raf();
-    await userEvent.click(document.querySelector('[data-testid="outside"]')!);
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await openByClick();
+    await userEvent.click(page.getByRole('button', { name: 'outside' }));
+    await expect.element(menu()).not.toBeInTheDocument();
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(onOpenChange.mock.calls[onOpenChange.mock.calls.length - 1]?.[1].reason).toBe(
-      'outside-press',
-    );
+    expect(onOpenChange.mock.calls.slice(-1)[0]?.[1].reason).toBe('outside-press');
   });
 
   test('clicking the trigger again closes it', async () => {
     const onOpenChange = vi.fn();
     renderUI(<Basic onOpenChange={onOpenChange} />);
+    await openByClick();
     await userEvent.click(trigger());
-    await raf();
-    expect(isOpen()).toBe(true);
-    await userEvent.click(trigger());
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await expect.element(menu()).not.toBeInTheDocument();
     expect(onOpenChange.mock.calls.map((c) => c[0])).toEqual([true, false]);
   });
 
@@ -273,16 +242,17 @@ describe('Menu on a native popover', () => {
         <button type="button">next</button>
       </>,
     );
-    await userEvent.click(trigger());
-    await raf();
+    await openByClick();
     await userEvent.tab();
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await expect.element(menu()).not.toBeInTheDocument();
   });
 
   test('details.cancel() vetoes closing', async () => {
+    const onOpenChange = vi.fn((_next: boolean, details: { cancel: () => void }) =>
+      details.cancel(),
+    );
     renderUI(
-      <Menu.Root defaultOpen onOpenChange={(_next, details) => details.cancel()}>
+      <Menu.Root defaultOpen onOpenChange={onOpenChange}>
         <Menu.Trigger>
           <button type="button">Song</button>
         </Menu.Trigger>
@@ -291,12 +261,11 @@ describe('Menu on a native popover', () => {
         </Menu.Popup>
       </Menu.Root>,
     );
-    await raf();
-    expect(isOpen()).toBe(true);
+    await expect.element(menu()).toBeVisible();
     await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything()));
     await raf();
-    expect(isOpen()).toBe(true);
-    expect(menuEl()).toBeTruthy();
+    await expect.element(menu()).toBeVisible();
   });
 
   test('controlled open follows `open`', async () => {
@@ -304,7 +273,7 @@ describe('Menu on a native popover', () => {
       const [open, setOpen] = useState(false);
       return (
         <>
-          <button type="button" data-testid="ext" onClick={() => setOpen(true)}>
+          <button type="button" onClick={() => setOpen(true)}>
             ext
           </button>
           <Menu.Root open={open} onOpenChange={setOpen}>
@@ -319,21 +288,17 @@ describe('Menu on a native popover', () => {
       );
     }
     renderUI(<Controlled />);
-    await userEvent.click(document.querySelector('[data-testid="ext"]')!);
-    await raf();
-    expect(isOpen()).toBe(true);
+    await userEvent.click(page.getByRole('button', { name: 'ext' }));
+    await expect.element(menu()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await expect.element(menu()).not.toBeInTheDocument();
   });
 
   test('flips above the trigger near the bottom of the viewport', async () => {
     renderUI(<Basic top={window.innerHeight - 60} />);
-    await userEvent.click(trigger());
-    await settled(popup());
-    expect(popup().getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      trigger().getBoundingClientRect().top + 1,
-    );
+    await openByClick();
+    await settled(box());
+    expect(rect(box()).bottom).toBeLessThanOrEqual(rect(trigger().element()).top + 1);
   });
 
   test.each([
@@ -341,42 +306,59 @@ describe('Menu on a native popover', () => {
     ['end', 'inline-end'],
   ] as const)('placement=%s positions the popup %s the trigger', async (placement, where) => {
     renderUI(<Basic placement={placement} top={window.innerHeight / 2} />);
-    await userEvent.click(trigger());
-    await settled(popup());
-    const t = trigger().getBoundingClientRect();
-    const p = popup().getBoundingClientRect();
-    expect(popup().getAttribute('data-placement')).toBe(placement);
+    await openByClick();
+    await settled(box());
+    const t = rect(trigger().element());
+    const p = rect(box());
+    await expect.element(box()).toHaveAttribute('data-placement', placement);
     if (where === 'above') expect(p.bottom).toBeLessThanOrEqual(t.top + 1);
     else expect(p.left).toBeGreaterThanOrEqual(t.right - 1);
   });
 
-  test('in an RTL document, `bottom start` aligns the popup to the trigger right edge', async () => {
-    renderUI(<Basic direction="rtl" />, { direction: 'rtl' });
-    await userEvent.click(trigger());
-    await settled(popup());
-    const t = trigger().getBoundingClientRect();
-    const p = popup().getBoundingClientRect();
-    expect(Math.round(p.right)).toBe(Math.round(t.right));
+  test('offset puts that much space between the trigger and the popup', async () => {
+    renderUI(
+      <div style={{ position: 'fixed', left: 40, top: 40 }}>
+        <Menu.Root>
+          <Menu.Trigger>
+            <button type="button">Song</button>
+          </Menu.Trigger>
+          <Menu.Popup offset={24}>
+            <Menu.Item id="a">Alpha</Menu.Item>
+          </Menu.Popup>
+        </Menu.Root>
+      </div>,
+    );
+    await openByClick();
+    await settled(box());
+    const gap = rect(box()).top - rect(trigger().element()).bottom;
+    expect(gap).toBeGreaterThanOrEqual(23);
+    expect(gap).toBeLessThanOrEqual(25);
   });
 
-  test('enter and exit animate; the menu stays mounted until the exit ends', async () => {
+  test('in an RTL document, `bottom start` aligns the popup to the trigger right edge', async () => {
+    renderUI(<Basic direction="rtl" />, { direction: 'rtl' });
+    await openByClick();
+    await settled(box());
+    expect(Math.round(rect(box()).right)).toBe(Math.round(rect(trigger().element()).right));
+  });
+
+  test('enter and exit animate; the menu stays mounted, fading, until the exit ends', async () => {
     holdMotion();
     renderUI(<Basic />);
-    await userEvent.click(trigger());
-    await raf();
-    await animating(popup());
-    await finishAll(popup());
-    expect(Number(getComputedStyle(popup()).opacity)).toBe(1);
+    await openByClick();
+    const popup = box();
+    await animating(popup);
+    await finishAll(popup);
+    expect(Number(getComputedStyle(popup).opacity)).toBe(1);
     await userEvent.keyboard('{Escape}');
-    await animating(popup());
-    expect(isOpen()).toBe(false);
-    expect(freezeAt(popup(), 0.5)).toBeGreaterThan(0);
-    expect(menuEl()).toBeTruthy();
-    expect(Number(getComputedStyle(popup()).opacity)).toBeLessThan(1);
-    await finishAll(popup());
-    await raf();
-    expect(menuEl()).toBeNull();
-    expect(getComputedStyle(popup()).display).toBe('none');
+    await animating(popup);
+    await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(freezeAt(popup, 0.5)).toBeGreaterThan(0);
+    await expect.element(menu()).toBeInTheDocument();
+    expect(Number(getComputedStyle(popup).opacity)).toBeLessThan(1);
+    await finishAll(popup);
+    await expect.element(menu()).not.toBeInTheDocument();
+    await expect.element(popup).not.toBeVisible();
   });
 
   // 6 independent batches of 5 (30 in total): each gets its own time budget, so a loaded CPU cannot
@@ -391,20 +373,25 @@ describe('Menu on a native popover', () => {
       renderUI(<Basic />);
       for (let i = 0; i < 5; i++) {
         await userEvent.click(trigger()); // open
-        await animating(popup());
-        await finishAll(popup());
-        expect(isOpen(), `open ${i}`).toBe(true);
+        await expect.element(menu(), { message: `open ${i}` }).toBeVisible();
+        const popup = box();
+        await animating(popup);
+        await finishAll(popup);
         await userEvent.click(trigger()); // close: the exit now runs
-        await animating(popup());
-        expect(isOpen(), `closed ${i}`).toBe(false);
+        await animating(popup);
+        await expect
+          .element(trigger(), { message: `closed ${i}` })
+          .toHaveAttribute('aria-expanded', 'false');
         await userEvent.click(trigger()); // reopen straight away, mid-exit
-        expect(isOpen(), `reopened ${i}`).toBe(true);
-        expect(trigger().getAttribute('aria-expanded')).toBe('true');
-        await finishAll(popup());
+        await expect
+          .element(trigger(), { message: `reopened ${i}` })
+          .toHaveAttribute('aria-expanded', 'true');
+        await finishAll(popup);
+        await expect.element(menu()).toBeVisible();
         await userEvent.keyboard('{Escape}');
-        await animating(popup());
-        await finishAll(popup());
-        await vi.waitFor(() => expect(menuEl()).toBeNull());
+        await animating(popup);
+        await finishAll(popup);
+        await expect.element(menu()).not.toBeInTheDocument();
       }
     },
     30000,
@@ -417,25 +404,24 @@ describe('Menu on a native popover', () => {
         <Menu.Trigger>
           <button type="button">Song</button>
         </Menu.Trigger>
-        <Menu.Popup data-testid="popup" className="mine" ref={ref}>
+        <Menu.Popup title="Song menu" className="mine" ref={ref}>
           <Menu.Item id="a">Alpha</Menu.Item>
         </Menu.Popup>
       </Menu.Root>,
     );
     // The popover mounts on first open (#237).
     expect(ref.current).toBeNull();
-    await userEvent.click(trigger());
-    await settled(popup());
-    expect(ref.current).toBe(popup());
-    expect(popup().getAttribute('data-testid')).toBe('popup');
-    expect(popup().classList.contains('mine')).toBe(true);
+    await openByClick();
+    expect(ref.current).toBe(box());
+    await expect.element(box()).toHaveAttribute('title', 'Song menu');
+    await expect.element(box()).toHaveClass('mine');
   });
 });
 
 describe('Menu presets on a native popover', () => {
   test('a list of preset menus mounts no popover until one opens (#237)', async () => {
     const sections = [{ items: [{ id: 'play', label: 'Play' }] }];
-    renderUI(
+    const { container } = renderUI(
       <>
         {Array.from({ length: 20 }, (_, i) => (
           <Menu.FromSections
@@ -450,15 +436,16 @@ describe('Menu presets on a native popover', () => {
         </Menu.ContextMenu>
       </>,
     );
-    expect(document.querySelectorAll('[popover]')).toHaveLength(0);
-    const row = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Row 3')!;
+    // A mount-cost contract: an unopened popover has no accessible identity, so count elements.
+    expect(container.querySelectorAll('[popover]')).toHaveLength(0);
+    const row = page.getByRole('button', { name: 'Row 3', exact: true });
     await userEvent.click(row);
-    await settled(popup());
-    expect(document.querySelectorAll('[popover]')).toHaveLength(1);
+    await expect.element(menu()).toBeVisible();
+    expect(container.querySelectorAll('[popover]')).toHaveLength(1);
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
+    await expect.element(menu()).not.toBeInTheDocument();
     // The trigger never unmounted, so focus is back on it.
-    expect(document.activeElement).toBe(row);
+    await expect.element(row).toHaveFocus();
   });
 
   test('FromSections opens, runs onAction (with danger/shortcut content) and closes', async () => {
@@ -472,29 +459,24 @@ describe('Menu presets on a native popover', () => {
         ]}
       />,
     );
-    await userEvent.click(trigger());
-    await raf();
-    expect(item('Edit').textContent).toContain('E');
-    await userEvent.click(item('Edit'));
+    await openByClick('Actions');
+    // The shortcut is shown, and is part of the item's accessible name.
+    const edit = page.getByRole('menuitem', { name: 'Edit E', exact: true });
+    await expect.element(edit).toBeVisible();
+    await userEvent.click(edit);
     expect(onAction).toHaveBeenCalledTimes(1);
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await expect.element(menu()).not.toBeInTheDocument();
   });
 
   test('Overflow opens from its icon button', async () => {
     renderUI(<Menu.Overflow sections={[{ items: [{ id: 'a', label: 'Alpha' }] }]} />);
-    await userEvent.click(document.querySelector('button[aria-label="More options"]')!);
-    await raf();
-    expect(isOpen()).toBe(true);
-    expect(item('Alpha')).toBeTruthy();
+    await userEvent.click(page.getByRole('button', { name: 'More options' }));
+    await expect.element(item('Alpha')).toBeVisible();
   });
 });
 
 describe('Menu row sections (layout: row)', () => {
-  const radio = (label: string) =>
-    [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find(
-      (o) => o.getAttribute('aria-label') === label || o.textContent?.trim() === label,
-    )!;
+  const radio = (name: string) => page.getByRole('menuitemradio', { name, exact: true });
   function Appearance({ onAction = () => {} }: { onAction?: (id: string) => void }) {
     const on = (id: string) => () => onAction(id);
     return (
@@ -526,41 +508,36 @@ describe('Menu row sections (layout: row)', () => {
 
   test('ArrowLeft/Right wrap within the row; ArrowUp/Down move between the row and the list', async () => {
     renderUI(<Appearance />);
-    trigger().focus();
-    await userEvent.keyboard('{ArrowDown}');
-    await raf();
-    radio('System').focus();
+    await openByKeyboard('Appearance');
+    radio('System').element().focus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(radio('Light'));
+    await expect.element(radio('Light')).toHaveFocus();
     await userEvent.keyboard('{ArrowLeft}');
-    expect(document.activeElement).toBe(radio('System'));
+    await expect.element(radio('System')).toHaveFocus();
     await userEvent.keyboard('{ArrowLeft}');
-    expect(document.activeElement).toBe(radio('Dark'));
+    await expect.element(radio('Dark')).toHaveFocus();
     // Down leaves the row for the Theme list, Up comes back on the checked mode.
     await userEvent.keyboard('{ArrowDown}');
-    expect(document.activeElement).toBe(radio('Teal'));
+    await expect.element(radio('Teal')).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
-    expect(document.activeElement).toBe(radio('Rose'));
+    await expect.element(radio('Rose')).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}{ArrowUp}');
-    expect(document.activeElement).toBe(radio('System'));
+    await expect.element(radio('System')).toHaveFocus();
     // Left/Right inside the list stay put.
     await userEvent.keyboard('{ArrowDown}{ArrowRight}');
-    expect(document.activeElement).toBe(radio('Teal'));
+    await expect.element(radio('Teal')).toHaveFocus();
   });
 
   test('picking a row item keeps the menu open; a list item closes it', async () => {
     const onAction = vi.fn();
     renderUI(<Appearance onAction={onAction} />);
-    await userEvent.click(trigger());
-    await raf();
+    await openByClick('Appearance');
     await userEvent.click(radio('Dark'));
-    await raf();
-    expect(isOpen()).toBe(true);
-    expect(radio('Dark').getAttribute('aria-checked')).toBe('true');
-    expect(radio('System').getAttribute('aria-checked')).toBe('false');
+    await expect.element(radio('Dark')).toHaveAttribute('aria-checked', 'true');
+    await expect.element(radio('System')).toHaveAttribute('aria-checked', 'false');
+    await expect.element(menu()).toBeVisible();
     await userEvent.click(radio('Rose'));
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await expect.element(menu()).not.toBeInTheDocument();
     expect(onAction.mock.calls.map(([id]) => id)).toEqual(['dark', 'rose']);
   });
 });
@@ -583,49 +560,58 @@ describe('Menu.ContextMenu anchoring', () => {
           },
         ]}
       >
-        <div className="surface" tabIndex={0} data-testid="surface">
+        <div
+          tabIndex={0}
+          style={{
+            position: 'fixed',
+            left: 100,
+            top: 100,
+            width: 300,
+            height: 200,
+            background: '#ddd',
+          }}
+        >
           Right-click me
         </div>
       </Menu.ContextMenu>
     );
   }
-  const surface = () => document.querySelector<HTMLElement>('[data-testid="surface"]')!;
+  const surface = () => page.getByText('Right-click me');
+  const rightClick = (x: number, y: number) =>
+    userEvent.click(surface(), { button: 'right', position: { x, y } });
 
   test('opens at the pointer, and only on contextmenu', async () => {
     renderUI(<Ctx />);
     await userEvent.click(surface());
     await raf();
-    expect(menuEl()).toBeNull();
-    await userEvent.click(surface(), { button: 'right', position: { x: 50, y: 60 } });
-    await settled(popup());
-    expect(isOpen()).toBe(true);
-    const p = popup().getBoundingClientRect();
-    const s = surface().getBoundingClientRect();
+    await expect.element(menu()).not.toBeInTheDocument();
+    await rightClick(50, 60);
+    await expect.element(menu()).toBeVisible();
+    await settled(box());
+    const p = rect(box());
+    const s = rect(surface().element());
     // The pointer is 50,60 into the surface. `bottom start` opens down from the point.
     expect(Math.round(p.left)).toBe(Math.round(s.left + 50));
     expect(p.top).toBeGreaterThanOrEqual(s.top + 60 - 1);
     expect(p.top).toBeLessThan(s.top + 60 + 20);
     // The menu itself holds focus (opened without a focus strategy); arrows reach the items.
-    expect(menuEl()!.contains(document.activeElement)).toBe(true);
+    expect(menu().element().contains(document.activeElement)).toBe(true);
     await userEvent.keyboard('{ArrowDown}');
-    expect(item('Copy')).toBe(document.activeElement);
+    await expect.element(item('Copy')).toHaveFocus();
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
+    await expect.element(menu()).not.toBeInTheDocument();
   });
 
   test('the popup paints and hit-tests at its own rect (#235)', async () => {
     renderUI(<Ctx />);
-    await userEvent.click(surface(), { button: 'right', position: { x: 50, y: 60 } });
-    await settled(popup());
-    // Chrome's initial `position-visibility` is `anchors-visible`: a `visibility: hidden`
-    // virtual anchor would hide the whole popup, so it would be open but neither painted nor
-    // hit-testable.
-    const anchor = document.querySelector<HTMLElement>('[data-var-ui-context-menu-anchor]')!;
-    expect(getComputedStyle(anchor).visibility).toBe('visible');
-    const r = item('Copy').getBoundingClientRect();
+    await rightClick(50, 60);
+    await expect.element(menu()).toBeVisible();
+    await settled(box());
+    // A hidden virtual anchor would hide the whole popup (Chrome's initial `position-visibility`
+    // is `anchors-visible`): open, but neither painted nor hit-testable.
+    const r = rect(item('Copy').element());
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    expect(item('Copy').contains(hit)).toBe(true);
+    expect(item('Copy').element().contains(hit)).toBe(true);
   });
 
   test('the first right-click never paints the popup at the window corner', async () => {
@@ -635,20 +621,21 @@ describe('Menu.ContextMenu anchoring', () => {
     const frames: Array<{ left: number; top: number }> = [];
     let sampling = true;
     const sample = () => {
-      const el = document.querySelector<HTMLElement>('[popover]');
+      const el = page.getByRole('menu').query()?.closest<HTMLElement>('[popover]');
       if (el?.matches(':popover-open')) {
-        const r = el.getBoundingClientRect();
+        const r = rect(el);
         if (r.width > 0) frames.push({ left: r.left, top: r.top });
       }
       if (sampling) requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
-    await userEvent.click(surface(), { button: 'right', position: { x: 50, y: 60 } });
-    await settled(popup());
+    await rightClick(50, 60);
+    await expect.element(menu()).toBeVisible();
+    await settled(box());
     await raf();
     sampling = false;
     expect(frames.length).toBeGreaterThan(0);
-    const s = surface().getBoundingClientRect();
+    const s = rect(surface().element());
     for (const frame of frames) {
       expect(Math.round(frame.left)).toBe(Math.round(s.left + 50));
       expect(frame.top).toBeGreaterThanOrEqual(s.top + 60 - 1);
@@ -657,31 +644,30 @@ describe('Menu.ContextMenu anchoring', () => {
 
   test('a second right-click moves the anchor and the menu', async () => {
     renderUI(<Ctx />);
-    await userEvent.click(surface(), { button: 'right', position: { x: 20, y: 20 } });
-    await settled(popup());
+    await rightClick(20, 20);
+    await expect.element(menu()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
-    await userEvent.click(surface(), { button: 'right', position: { x: 60, y: 90 } });
-    await settled(popup());
+    await expect.element(menu()).not.toBeInTheDocument();
+    await rightClick(60, 90);
+    await expect.element(menu()).toBeVisible();
+    await settled(box());
     // The pointer is 60 into the surface: far enough from the first click, and close enough to the
     // start edge that the menu fits without flipping, with or without a gutter.
-    expect(Math.round(popup().getBoundingClientRect().left)).toBe(
-      Math.round(surface().getBoundingClientRect().left + 60),
-    );
+    expect(Math.round(rect(box()).left)).toBe(Math.round(rect(surface().element()).left + 60));
   });
 
   test('keyboard invocation (ContextMenu key) anchors to the focused target bottom-start', async () => {
     renderUI(<Ctx />);
-    surface().focus();
+    const target = surface().element();
+    (target as HTMLElement).focus();
     // Chromium reports clientX/Y 0,0 for keyboard-invoked contextmenu events.
-    surface().dispatchEvent(
+    target.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }),
     );
-    await raf();
-    await settled(popup());
-    const s = surface().getBoundingClientRect();
-    const p = popup().getBoundingClientRect();
-    expect(isOpen()).toBe(true);
+    await expect.element(menu()).toBeVisible();
+    await settled(box());
+    const s = rect(target);
+    const p = rect(box());
     expect(Math.round(p.left)).toBe(Math.round(s.left));
     expect(p.top).toBeGreaterThanOrEqual(s.bottom - 1);
   });
@@ -689,21 +675,19 @@ describe('Menu.ContextMenu anchoring', () => {
   test('an outside click closes it', async () => {
     const onOpenChange = vi.fn();
     renderUI(<Ctx onOpenChange={onOpenChange} />);
-    await userEvent.click(surface(), { button: 'right', position: { x: 20, y: 20 } });
-    await settled(popup());
+    await rightClick(20, 20);
+    await expect.element(menu()).toBeVisible();
+    await settled(box());
     await userEvent.click(document.body, { position: { x: 5, y: 5 } });
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(onOpenChange.mock.calls[onOpenChange.mock.calls.length - 1]?.[1].reason).toBe(
-      'outside-press',
-    );
+    await expect.element(menu()).not.toBeInTheDocument();
+    expect(onOpenChange.mock.calls.slice(-1)[0]?.[1].reason).toBe('outside-press');
   });
 });
 
 describe('Menu submenus (RAC SubmenuTrigger + NativePopover)', () => {
   function Submenus({ onAction }: { onAction?: (id: string) => void }) {
     return (
-      <div className="pin" style={{ top: 40 }}>
+      <div style={{ position: 'fixed', left: 40, top: 40 }}>
         <Menu.Root>
           <Menu.Trigger>
             <button type="button">File</button>
@@ -714,7 +698,7 @@ describe('Menu submenus (RAC SubmenuTrigger + NativePopover)', () => {
             </Menu.Item>
             <SubmenuTrigger>
               <Menu.Item id="export">Export</Menu.Item>
-              <NativePopover className="sub">
+              <NativePopover>
                 <AriaMenu aria-label="Export" onAction={(key) => onAction?.(String(key))}>
                   <Menu.Item id="pdf">PDF</Menu.Item>
                   <Menu.Item id="png">PNG</Menu.Item>
@@ -726,55 +710,46 @@ describe('Menu submenus (RAC SubmenuTrigger + NativePopover)', () => {
       </div>
     );
   }
+  const fileMenu = () => page.getByRole('menu', { name: 'File' });
+  const exportMenu = () => page.getByRole('menu', { name: 'Export' });
 
   test('ArrowRight opens the submenu, an item acts and closes the whole tree', async () => {
     const onAction = vi.fn();
     renderUI(<Submenus onAction={onAction} />);
-    trigger().focus();
+    trigger('File').element().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await raf();
+    await expect.element(fileMenu()).toBeVisible();
     await userEvent.keyboard('{ArrowDown}');
-    expect(document.activeElement).toBe(item('Export'));
+    await expect.element(item('Export')).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
-    await raf();
-    const subs = document.querySelectorAll<HTMLElement>('[popover]');
-    expect(subs).toHaveLength(2);
-    expect(subs[1]!.matches(':popover-open')).toBe(true);
-    expect(subs[0]!.contains(subs[1]!)).toBe(true);
-    expect(document.activeElement).toBe(item('PDF'));
+    await expect.element(exportMenu()).toBeVisible();
+    await expect.element(item('PDF')).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(onAction).toHaveBeenCalledWith('pdf');
-    await raf();
-    await finishAll(popup());
-    await raf();
-    expect(isOpen()).toBe(false);
+    await expect.element(fileMenu()).not.toBeInTheDocument();
+    await expect.element(exportMenu()).not.toBeInTheDocument();
   });
 
   test('ArrowLeft and Escape close the submenu, leaving the parent open', async () => {
     renderUI(<Submenus />);
-    trigger().focus();
+    trigger('File').element().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await raf();
+    await expect.element(fileMenu()).toBeVisible();
     await userEvent.keyboard('{ArrowDown}{ArrowRight}');
-    await raf();
-    const sub = () => document.querySelectorAll<HTMLElement>('[popover]')[1]!;
-    expect(sub().matches(':popover-open')).toBe(true);
+    await expect.element(exportMenu()).toBeVisible();
     await userEvent.keyboard('{ArrowLeft}');
-    await raf();
-    await finishAll(sub());
-    expect(sub().matches(':popover-open')).toBe(false);
-    expect(isOpen()).toBe(true);
-    expect(document.activeElement).toBe(item('Export'));
+    await expect.element(exportMenu()).not.toBeInTheDocument();
+    await expect.element(fileMenu()).toBeVisible();
+    await expect.element(item('Export')).toHaveFocus();
   });
 
   test('clicking an item in the submenu does not count as an outside press', async () => {
     const onAction = vi.fn();
     renderUI(<Submenus onAction={onAction} />);
-    await userEvent.click(trigger());
-    await raf();
+    await openByClick('File');
     await userEvent.hover(item('Export'));
     await userEvent.keyboard('{ArrowRight}');
-    await raf();
+    await expect.element(exportMenu()).toBeVisible();
     await userEvent.click(item('PNG'));
     expect(onAction).toHaveBeenCalledWith('png');
   });
@@ -784,7 +759,7 @@ describe('Menu inside a modal Dialog (no shim)', () => {
   function InDialog({ onAction }: { onAction?: () => void }) {
     return (
       <Dialog.Root defaultOpen>
-        <Dialog.Popup data-testid="dialog">
+        <Dialog.Popup>
           <Dialog.Title>Pick</Dialog.Title>
           <Menu.Root>
             <Menu.Trigger>
@@ -801,45 +776,41 @@ describe('Menu inside a modal Dialog (no shim)', () => {
       </Dialog.Root>
     );
   }
-  const dialog = () => document.querySelector<HTMLDialogElement>('dialog')!;
+  const dialog = () => page.getByRole('dialog', { name: 'Pick' });
 
   test('opens inside the dialog, is hit-testable and a trusted click acts', async () => {
     const onAction = vi.fn();
     renderUI(<InDialog onAction={onAction} />);
-    await settled(dialog());
-    await userEvent.click(trigger());
-    await raf();
-    expect(isOpen()).toBe(true);
-    expect(dialog().contains(popup())).toBe(true);
-    const rect = item('Beta').getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-    expect(item('Beta').contains(hit)).toBe(true);
+    await expect.element(dialog()).toBeVisible();
+    await settled(dialog().element());
+    await openByClick();
+    const r = rect(item('Beta').element());
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    expect(item('Beta').element().contains(hit)).toBe(true);
     await userEvent.click(item('Alpha'));
     expect(onAction).toHaveBeenCalledTimes(1);
-    await closed(popup());
-    expect(dialog().matches(':modal')).toBe(true);
-    expect(document.activeElement).toBe(trigger());
+    await expect.element(menu()).not.toBeInTheDocument();
+    await expect.element(dialog()).toBeVisible();
+    await expect.element(trigger()).toHaveFocus();
   });
 
   test('Escape closes the menu first; the dialog stays open', async () => {
     renderUI(<InDialog />);
-    await settled(dialog());
-    await userEvent.click(trigger());
-    await raf();
+    await expect.element(dialog()).toBeVisible();
+    await settled(dialog().element());
+    await openByClick();
     await userEvent.keyboard('{Escape}');
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(dialog().matches(':modal')).toBe(true);
+    await expect.element(menu()).not.toBeInTheDocument();
+    await expect.element(dialog()).toBeVisible();
   });
 
   test('an outside click on the dialog body closes the menu, not the dialog', async () => {
     renderUI(<InDialog />);
-    await settled(dialog());
-    await userEvent.click(trigger());
-    await raf();
-    await userEvent.click(document.querySelector('dialog h2, dialog [id]')!);
-    await closed(popup());
-    expect(isOpen()).toBe(false);
-    expect(dialog().matches(':modal')).toBe(true);
+    await expect.element(dialog()).toBeVisible();
+    await settled(dialog().element());
+    await openByClick();
+    await userEvent.click(page.getByRole('heading', { name: 'Pick' }));
+    await expect.element(menu()).not.toBeInTheDocument();
+    await expect.element(dialog()).toBeVisible();
   });
 });

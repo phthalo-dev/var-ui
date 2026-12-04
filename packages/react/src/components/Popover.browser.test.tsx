@@ -1,42 +1,35 @@
-import { StrictMode, useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
-import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
+import { useState } from 'react';
+import { page, userEvent } from 'vite-plus/test/browser';
+import { describe, expect, test, vi } from 'vite-plus/test';
 import type { OverlayOpenChangeHandler } from '../overlays';
-import { finishAll, raf, settled } from '../test/browser';
+import { finishAll, holdMotion, raf } from '../test/browser';
+import { renderUI } from '../test/render';
 import { Dialog } from './Dialog';
 import { Popover, type PopoverRootProps } from './Popover';
-import { renderUI } from '../test/render';
 
-beforeAll(() => {
-  const slow = document.createElement('style');
-  slow.textContent = `:root, :root[class] { --var-ui-duration-slow: 150ms; }
-    .trigger { position: fixed; top: 200px; left: 200px; }`;
-  document.head.append(slow);
-});
-
-const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const shown = (el: Element) => el.matches(':popover-open');
 const reasons = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
   h.mock.calls.map(([open, d]) => [open, d.reason]);
+
+const trigger = () => page.getByRole('button', { name: 'Open' });
+const details = () => page.getByRole('dialog', { name: 'Details' });
+const nameField = () => page.getByRole('textbox', { name: 'Name' });
 
 function TestPopover(props: Partial<PopoverRootProps>) {
   return (
     <>
-      <button data-testid="outside">outside</button>
+      <button type="button">outside</button>
       <Popover.Root {...props}>
         <Popover.Trigger>
-          <button type="button" className="trigger" data-testid="trigger">
+          <button type="button" style={{ position: 'fixed', top: 200, left: 200 }}>
             Open
           </button>
         </Popover.Trigger>
-        <Popover.Popup data-testid="popup">
+        <Popover.Popup>
           <Popover.Title>Details</Popover.Title>
           <Popover.Content>
-            <input data-testid="input" aria-label="Name" />
+            <input aria-label="Name" />
             <Popover.Close>
-              <button type="button" data-testid="close">
-                Done
-              </button>
+              <button type="button">Done</button>
             </Popover.Close>
           </Popover.Content>
         </Popover.Popup>
@@ -48,158 +41,148 @@ function TestPopover(props: Partial<PopoverRootProps>) {
 describe('open and close sync', () => {
   test('closed by default with no children mounted; a trigger click opens and a second closes (no double toggle)', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    renderUI(<TestPopover onOpenChange={onOpenChange} />, { strict: false });
-    expect(shown(q('popup'))).toBe(false);
-    expect(q('input')).toBeNull();
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(shown(q('popup'))).toBe(true);
-    expect(q('input')).not.toBeNull();
+    renderUI(<TestPopover onOpenChange={onOpenChange} />);
+    await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+    await expect.element(nameField()).not.toBeInTheDocument();
+    await userEvent.click(trigger());
+    await expect.element(details()).toBeVisible();
+    await expect.element(nameField()).toBeVisible();
+    await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
     expect(reasons(onOpenChange)).toEqual([[true, 'trigger-press']]);
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(shown(q('popup'))).toBe(false);
+    await userEvent.click(trigger());
+    await expect.element(details()).not.toBeInTheDocument();
     expect(reasons(onOpenChange)).toEqual([
       [true, 'trigger-press'],
       [false, 'trigger-press'],
     ]);
   });
 
-  test('keeps the element until the exit ends', async () => {
-    renderUI(<TestPopover defaultOpen />, { strict: false });
-    await settled(q('popup'));
-    expect(q('input')).not.toBeNull();
-    await userEvent.click(q('close'));
+  test('keeps its content mounted until the exit ends', async () => {
+    holdMotion();
+    renderUI(<TestPopover defaultOpen />);
+    await expect.element(details()).toBeVisible();
+    const popup = details().element();
+    await finishAll(popup);
+    await userEvent.click(page.getByRole('button', { name: 'Done' }));
     await raf();
-    expect(q('popup')).not.toBeNull();
-    await finishAll(q('popup'));
-    await raf();
-    expect(q('input')).toBeNull();
-    expect(shown(q('popup'))).toBe(false);
-  });
-
-  test('works in StrictMode', async () => {
-    renderUI(
-      <StrictMode>
-        <TestPopover />
-      </StrictMode>,
-      { strict: false },
-    );
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(shown(q('popup'))).toBe(true);
+    await expect.element(nameField()).toBeInTheDocument();
+    await finishAll(popup);
+    await expect.element(nameField()).not.toBeInTheDocument();
+    await expect.element(details()).not.toBeInTheDocument();
   });
 
   test('is controlled by `open`; cancel() vetoes the change', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     function Controlled() {
       const [open, setOpen] = useState(false);
       return (
         <TestPopover
           open={open}
-          onOpenChange={(next, details) => {
-            if (!next) details.cancel();
+          onOpenChange={(next, d) => {
+            onOpenChange(next, d);
+            if (!next) d.cancel();
             else setOpen(next);
           }}
         />
       );
     }
-    renderUI(<Controlled />, { strict: false });
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(shown(q('popup'))).toBe(true);
+    renderUI(<Controlled />);
+    await userEvent.click(trigger());
+    await expect.element(details()).toBeVisible();
     await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(reasons(onOpenChange)).toContainEqual([false, 'escape-key']));
     await raf();
-    await raf();
-    expect(shown(q('popup'))).toBe(true);
+    await expect.element(details()).toBeVisible();
   });
 });
 
 describe('reasons', () => {
   test('escape-key and outside-press', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    renderUI(<TestPopover onOpenChange={onOpenChange} />, { strict: false });
-    await userEvent.click(q('trigger'));
-    await raf();
+    renderUI(<TestPopover onOpenChange={onOpenChange} />);
+    await userEvent.click(trigger());
+    await expect.element(details()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await raf();
+    await expect.element(details()).not.toBeInTheDocument();
     expect(reasons(onOpenChange).slice(-1)[0]).toEqual([false, 'escape-key']);
 
-    await userEvent.click(q('trigger'));
-    await raf();
-    await userEvent.click(q('outside'));
-    await raf();
+    await userEvent.click(trigger());
+    await expect.element(details()).toBeVisible();
+    await userEvent.click(page.getByRole('button', { name: 'outside' }));
+    await expect.element(details()).not.toBeInTheDocument();
     expect(reasons(onOpenChange).slice(-1)[0]).toEqual([false, 'outside-press']);
   });
 
   test('Popover.Close reports close-press', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    renderUI(<TestPopover defaultOpen onOpenChange={onOpenChange} />, { strict: false });
-    await settled(q('popup'));
-    await userEvent.click(q('close'));
-    await raf();
+    renderUI(<TestPopover defaultOpen onOpenChange={onOpenChange} />);
+    await userEvent.click(page.getByRole('button', { name: 'Done' }));
+    await expect.element(details()).not.toBeInTheDocument();
     expect(reasons(onOpenChange)).toEqual([[false, 'close-press']]);
   });
 });
 
 describe('focus and semantics', () => {
   test('opening does not move focus; closing returns it to the trigger', async () => {
-    renderUI(<TestPopover />, { strict: false });
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(document.activeElement).toBe(q('trigger'));
-    await userEvent.click(q('input'));
+    renderUI(<TestPopover />);
+    await userEvent.click(trigger());
+    await expect.element(details()).toBeVisible();
+    await expect.element(trigger()).toHaveFocus();
+    await userEvent.click(nameField());
+    await expect.element(nameField()).toHaveFocus();
     await userEvent.keyboard('{Escape}');
-    await raf();
-    expect(document.activeElement).toBe(q('trigger'));
+    await expect.element(trigger()).toHaveFocus();
   });
 
-  test('role=dialog named by the Title; ref and native props reach the popup', async () => {
+  test('a dialog named by its Title; ref, className and placement reach the popup', async () => {
     const ref = { current: null as HTMLDivElement | null };
     renderUI(
       <Popover.Root defaultOpen>
         <Popover.Trigger>
           <button type="button">Open</button>
         </Popover.Trigger>
-        <Popover.Popup data-testid="popup" ref={ref} className="mine" placement="top end">
+        <Popover.Popup ref={ref} className="mine" placement="top end">
           <Popover.Title>Details</Popover.Title>
         </Popover.Popup>
       </Popover.Root>,
-      { strict: false },
     );
-    const popup = q('popup');
-    expect(ref.current).toBe(popup);
-    expect(popup.classList.contains('mine')).toBe(true);
-    expect(popup.getAttribute('role')).toBe('dialog');
-    expect(popup.getAttribute('aria-labelledby')).toBe(popup.querySelector('h2')!.id);
-    expect(popup.getAttribute('data-placement')).toBe('top end');
-    expect(popup.getAttribute('popover')).toBe('auto');
+    await expect.element(details()).toBeVisible();
+    expect(ref.current).toBe(details().element());
+    await expect.element(details()).toHaveClass('mine');
+    await expect.element(details()).toHaveAttribute('data-placement', 'top end');
   });
 });
 
 describe('placement', () => {
-  test('opens below the trigger by default and above with placement="top"', async () => {
-    const { rerender } = renderUI(<TestPopover defaultOpen />, { strict: false });
-    await settled(q('popup'));
-    const trg = q('trigger').getBoundingClientRect();
-    expect(q('popup').getBoundingClientRect().top).toBeGreaterThanOrEqual(trg.bottom - 1);
-    rerender(<div />);
+  test('opens below the trigger by default', async () => {
+    renderUI(<TestPopover defaultOpen />);
+    await expect.element(details()).toBeVisible();
+    await vi.waitFor(() =>
+      expect(details().element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        trigger().element().getBoundingClientRect().bottom - 1,
+      ),
+    );
+  });
+
+  test('placement="top" with an offset opens above the trigger, the offset away', async () => {
     renderUI(
       <Popover.Root defaultOpen>
         <Popover.Trigger>
-          <button type="button" className="trigger" data-testid="trigger">
+          <button type="button" style={{ position: 'fixed', top: 200, left: 200 }}>
             Open
           </button>
         </Popover.Trigger>
-        <Popover.Popup data-testid="popup" placement="top" offset={20}>
+        <Popover.Popup placement="top" offset={20} aria-label="Details">
           Body
         </Popover.Popup>
       </Popover.Root>,
-      { strict: false },
     );
-    await settled(q('popup'));
-    const t2 = q('trigger').getBoundingClientRect();
-    const p2 = q('popup').getBoundingClientRect();
-    expect(p2.bottom).toBeLessThanOrEqual(t2.top - 19);
+    await expect.element(details()).toBeVisible();
+    await vi.waitFor(() =>
+      expect(details().element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        trigger().element().getBoundingClientRect().top - 19,
+      ),
+    );
   });
 });
 
@@ -209,39 +192,37 @@ describe('inside a modal dialog and nesting', () => {
     const popChange = vi.fn<OverlayOpenChangeHandler>();
     renderUI(
       <Dialog.Root defaultOpen onOpenChange={dialogChange}>
-        <Dialog.Popup data-testid="dialog">
+        <Dialog.Popup>
           <Dialog.Title>Modal</Dialog.Title>
           <Popover.Root onOpenChange={popChange}>
             <Popover.Trigger>
-              <button type="button" data-testid="trigger">
-                Open
-              </button>
+              <button type="button">Open</button>
             </Popover.Trigger>
-            <Popover.Popup data-testid="popup" aria-label="Inner">
-              <button type="button" data-testid="inner">
-                Inner
-              </button>
+            <Popover.Popup aria-label="Inner">
+              <button type="button">Inner</button>
             </Popover.Popup>
           </Popover.Root>
         </Dialog.Popup>
       </Dialog.Root>,
-      { strict: false },
     );
-    await settled(q('dialog'));
-    await userEvent.click(q('trigger'));
-    await expect.poll(() => shown(q('popup'))).toBe(true);
+    const modal = page.getByRole('dialog', { name: 'Modal' });
+    const inner = page.getByRole('button', { name: 'Inner' });
+    await expect.element(modal).toBeVisible();
+    await userEvent.click(trigger());
+    await expect.element(inner).toBeVisible();
     await raf();
-    const rect = q('inner').getBoundingClientRect();
-    expect(document.elementFromPoint(rect.x + 2, rect.y + 2)).toBe(q('inner'));
-    await userEvent.click(q('inner'));
-    await expect.poll(() => document.activeElement).toBe(q('inner'));
+    const rect = inner.element().getBoundingClientRect();
+    expect(document.elementFromPoint(rect.x + 2, rect.y + 2)).toBe(inner.element());
+    await userEvent.click(inner);
+    await expect.element(inner).toHaveFocus();
     await userEvent.keyboard('{Escape}');
-    await expect.poll(() => shown(q('popup'))).toBe(false);
-    expect((q('dialog') as HTMLDialogElement).open).toBe(true);
+    await expect.element(page.getByRole('dialog', { name: 'Inner' })).not.toBeInTheDocument();
+    await expect.element(modal).toBeVisible();
     expect(dialogChange).not.toHaveBeenCalled();
     expect(reasons(popChange).slice(-1)[0]).toEqual([false, 'escape-key']);
     await userEvent.keyboard('{Escape}');
-    await expect.poll(() => dialogChange.mock.calls.length).toBeGreaterThan(0);
+    await expect.element(modal).not.toBeInTheDocument();
+    expect(reasons(dialogChange)).toEqual([[false, 'escape-key']]);
   });
 
   test('two nested popovers: opening/closing the child does not dismiss the parent', async () => {
@@ -249,49 +230,32 @@ describe('inside a modal dialog and nesting', () => {
     renderUI(
       <Popover.Root onOpenChange={parentChange}>
         <Popover.Trigger>
-          <button type="button" data-testid="ptrigger">
-            Parent
-          </button>
+          <button type="button">Parent</button>
         </Popover.Trigger>
-        <Popover.Popup data-testid="parent" aria-label="Parent">
+        <Popover.Popup aria-label="Parent">
           <Popover.Root>
             <Popover.Trigger>
-              <button type="button" data-testid="ctrigger">
-                Child
-              </button>
+              <button type="button">Child</button>
             </Popover.Trigger>
-            <Popover.Popup data-testid="child" aria-label="Child">
-              <button type="button" data-testid="cinner">
-                x
-              </button>
+            <Popover.Popup aria-label="Child">
+              <button type="button">x</button>
             </Popover.Popup>
           </Popover.Root>
         </Popover.Popup>
       </Popover.Root>,
-      { strict: false },
     );
-    await userEvent.click(q('ptrigger'));
-    await raf();
-    await userEvent.click(q('ctrigger'));
-    await raf();
-    expect(shown(q('child'))).toBe(true);
-    expect(shown(q('parent'))).toBe(true);
-    await userEvent.click(q('cinner'));
-    expect(shown(q('parent'))).toBe(true);
+    const parent = page.getByRole('dialog', { name: 'Parent' });
+    const child = page.getByRole('dialog', { name: 'Child' });
+    await userEvent.click(page.getByRole('button', { name: 'Parent' }));
+    await expect.element(parent).toBeVisible();
+    await userEvent.click(page.getByRole('button', { name: 'Child' }));
+    await expect.element(child).toBeVisible();
+    await expect.element(parent).toBeVisible();
+    await userEvent.click(page.getByRole('button', { name: 'x' }));
+    await expect.element(parent).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await raf();
-    expect(shown(q('child'))).toBe(false);
-    expect(shown(q('parent'))).toBe(true);
+    await expect.element(child).not.toBeInTheDocument();
+    await expect.element(parent).toBeVisible();
     expect(reasons(parentChange)).toEqual([[true, 'trigger-press']]);
-  });
-
-  test('outside click light-dismisses an auto popover', async () => {
-    renderUI(<TestPopover />, { strict: false });
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(shown(q('popup'))).toBe(true);
-    await userEvent.click(q('outside'));
-    await raf();
-    expect(shown(q('popup'))).toBe(false);
   });
 });

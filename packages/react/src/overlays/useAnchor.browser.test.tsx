@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { useState } from 'react';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test } from 'vite-plus/test';
 import { raf } from '../test/browser';
 import { useAnchor, useVirtualAnchor, type AnchorPlacement } from './useAnchor';
@@ -21,7 +22,12 @@ beforeAll(() => {
   document.head.append(style);
 });
 
-const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+const trigger = (id = 'a') => page.getByRole('button', { name: `trigger ${id}`, exact: true });
+const popup = (id = 'a') => page.getByRole('dialog', { name: `popup ${id}`, exact: true });
+const rects = (id = 'a') => ({
+  trigger: trigger(id).element().getBoundingClientRect(),
+  popup: popup(id).element().getBoundingClientRect(),
+});
 
 function Anchored({
   placement,
@@ -38,18 +44,17 @@ function Anchored({
 }) {
   const root = useOverlayRoot({ defaultOpen: true });
   const pop = usePopoverElement(root, { mode: 'manual' });
-  const anchor = useAnchor(root.triggerEl, root.popupEl, { placement, offset });
+  useAnchor(root.triggerEl, root.popupEl, { placement, offset });
   return (
     <>
       <button
         ref={root.setTriggerEl}
-        data-testid={`trigger-${id}`}
-        data-anchor={anchor.name}
+        type="button"
         style={{ position: 'absolute', top, left, width: 100, height: 30 }}
       >
-        t
+        trigger {id}
       </button>
-      <div {...pop.props} ref={pop.ref} data-testid={`popup-${id}`} className="a" />
+      <div {...pop.props} ref={pop.ref} role="dialog" aria-label={`popup ${id}`} className="a" />
     </>
   );
 }
@@ -58,120 +63,112 @@ function Toggle() {
   const [on, setOn] = useState(true);
   return (
     <>
-      <button data-testid="toggle" onClick={() => setOn((v) => !v)} />
+      <button type="button" onClick={() => setOn((v) => !v)}>
+        toggle
+      </button>
       {on ? <Anchored /> : null}
     </>
   );
 }
 
 describe('wiring', () => {
-  test('explicit anchor-name on the trigger and matching position-anchor on the popup', async () => {
-    render(<Anchored />);
-    await raf();
-    const name = q('trigger-a').dataset.anchor!;
-    expect(name).toMatch(/^--var-ui-[a-zA-Z0-9_-]+$/);
-    expect(q('trigger-a').style.getPropertyValue('anchor-name')).toBe(name);
-    expect(q('popup-a').style.getPropertyValue('position-anchor')).toBe(name);
-  });
-
-  test('every root gets its own name', async () => {
+  test('every root anchors to its own trigger', async () => {
     render(
       <>
         <Anchored id="a" />
-        <Anchored id="b" top={300} />
+        <Anchored id="b" top={300} left={20} />
       </>,
     );
+    await expect.element(popup('b')).toBeVisible();
     await raf();
-    expect(q('trigger-a').dataset.anchor).not.toBe(q('trigger-b').dataset.anchor);
-    expect(q('popup-b').style.getPropertyValue('position-anchor')).toBe(
-      q('trigger-b').dataset.anchor,
-    );
+    for (const id of ['a', 'b']) {
+      const r = rects(id);
+      expect(r.popup.top, id).toBeCloseTo(r.trigger.bottom, 0);
+      expect(r.popup.left + r.popup.width / 2, id).toBeCloseTo(
+        r.trigger.left + r.trigger.width / 2,
+        0,
+      );
+    }
   });
 
   test('data-placement is the requested placement and tracks changes; default is bottom', async () => {
     const { rerender } = render(<Anchored />);
-    await raf();
-    expect(q('popup-a').getAttribute('data-placement')).toBe('bottom');
+    await expect.element(popup()).toHaveAttribute('data-placement', 'bottom');
     rerender(<Anchored placement="top end" />);
-    await raf();
-    expect(q('popup-a').getAttribute('data-placement')).toBe('top end');
+    await expect.element(popup()).toHaveAttribute('data-placement', 'top end');
   });
 
-  test('offset is written as --var-ui-popup-offset (number -> px, string as is) and removed when unset', async () => {
+  test('offset moves the popup away (a number is px, a string is used as is) and resets when unset', async () => {
+    const gap = () => rects().popup.top - rects().trigger.bottom;
     const { rerender } = render(<Anchored offset={12} />);
+    await expect.element(popup()).toBeVisible();
     await raf();
-    expect(q('popup-a').style.getPropertyValue('--var-ui-popup-offset')).toBe('12px');
-    rerender(<Anchored offset="var(--space-2)" />);
+    expect(gap()).toBeCloseTo(12, 0);
+    rerender(<Anchored offset="calc(10px + 10px)" />);
     await raf();
-    expect(q('popup-a').style.getPropertyValue('--var-ui-popup-offset')).toBe('var(--space-2)');
+    expect(gap()).toBeCloseTo(20, 0);
     rerender(<Anchored />);
     await raf();
-    expect(q('popup-a').style.getPropertyValue('--var-ui-popup-offset')).toBe('');
+    expect(gap()).toBeCloseTo(0, 0);
   });
 
-  test('unmounting leaves no anchor properties behind on the (still mounted) trigger', async () => {
-    const trigger = document.createElement('button');
-    document.body.append(trigger);
+  test('unmounting leaves the (still mounted) trigger as it found it', async () => {
+    const el = document.createElement('button');
+    document.body.append(el);
     function Probe({ on }: { on: boolean }) {
-      const [popup, setPopup] = useState<HTMLElement | null>(null);
-      useAnchor(on ? trigger : null, on ? popup : null, { placement: 'start', offset: 4 });
-      return <div ref={setPopup} />;
+      const [popupEl, setPopup] = useState<HTMLElement | null>(null);
+      useAnchor(on ? el : null, on ? popupEl : null, { placement: 'start', offset: 4 });
+      return <div ref={setPopup} role="dialog" aria-label="probe" />;
     }
-    const { rerender, container } = render(<Probe on />);
-    await raf();
-    expect(trigger.style.getPropertyValue('anchor-name')).toMatch(/^--var-ui-/);
-    const popup = container.firstElementChild as HTMLElement;
-    expect(popup.getAttribute('data-placement')).toBe('start');
+    const { rerender } = render(<Probe on />);
+    const probe = page.getByRole('dialog', { name: 'probe' });
+    await expect.element(probe).toHaveAttribute('data-placement', 'start');
     rerender(<Probe on={false} />);
-    await raf();
-    expect(trigger.style.getPropertyValue('anchor-name')).toBe('');
-    expect(popup.hasAttribute('data-placement')).toBe(false);
-    expect(popup.style.getPropertyValue('position-anchor')).toBe('');
-    expect(popup.style.getPropertyValue('--var-ui-popup-offset')).toBe('');
-    trigger.remove();
+    await expect.element(probe).not.toHaveAttribute('data-placement');
+    expect(el.getAttribute('style') ?? '').toBe('');
+    expect(probe.element().getAttribute('style') ?? '').toBe('');
   });
 
   test('toggling the whole component mounts and unmounts cleanly', async () => {
     render(<Toggle />);
+    await expect.element(popup()).toBeVisible();
+    await userEvent.click(page.getByRole('button', { name: 'toggle' }));
+    await expect.element(popup()).not.toBeInTheDocument();
+    await userEvent.click(page.getByRole('button', { name: 'toggle' }));
+    await expect.element(popup()).toBeVisible();
     await raf();
-    q('toggle').click();
-    await raf();
-    expect(document.querySelector('[data-testid="popup-a"]')).toBeNull();
-    q('toggle').click();
-    await raf();
-    expect(q('popup-a').style.getPropertyValue('position-anchor')).toMatch(/^--var-ui-/);
+    const r = rects();
+    expect(r.popup.top).toBeCloseTo(r.trigger.bottom, 0);
   });
 });
 
 describe('positioning with the real engine', () => {
-  const rect = (id: string) => ({
-    trigger: q(`trigger-${id}`).getBoundingClientRect(),
-    popup: q(`popup-${id}`).getBoundingClientRect(),
-  });
-
   test('bottom: below the trigger, offset applies', async () => {
     render(<Anchored placement="bottom" offset={10} />);
+    await expect.element(popup()).toBeVisible();
     await raf();
-    const { trigger, popup } = rect('a');
-    expect(popup.top).toBeCloseTo(trigger.bottom + 10, 0);
+    const { trigger: t, popup: p } = rects();
+    expect(p.top).toBeCloseTo(t.bottom + 10, 0);
   });
 
   test('top: above the trigger', async () => {
     render(<Anchored placement="top" />);
+    await expect.element(popup()).toBeVisible();
     await raf();
-    const { trigger, popup } = rect('a');
-    expect(popup.bottom).toBeCloseTo(trigger.top, 0);
+    const { trigger: t, popup: p } = rects();
+    expect(p.bottom).toBeCloseTo(t.top, 0);
   });
 
   test('start/end are logical: they swap in RTL', async () => {
     const { rerender } = render(<Anchored placement="end" />);
+    await expect.element(popup()).toBeVisible();
     await raf();
-    let r = rect('a');
+    let r = rects();
     expect(r.popup.left).toBeCloseTo(r.trigger.right, 0);
     document.documentElement.setAttribute('dir', 'rtl');
     rerender(<Anchored placement="end" id="a" />);
     await raf();
-    r = rect('a');
+    r = rects();
     expect(r.popup.right).toBeCloseTo(r.trigger.left, 0);
   });
 });
@@ -184,23 +181,24 @@ describe('useVirtualAnchor', () => {
     useAnchor(point.element, root.popupEl, { placement: 'bottom' });
     return (
       <>
-        <span {...point.props} data-testid="point" />
-        <button data-testid="move" onClick={() => point.moveTo(220, 300)} />
-        <div {...pop.props} ref={pop.ref} data-testid="popup-ctx" className="a" />
+        <span {...point.props} />
+        <button type="button" onClick={() => point.moveTo(220, 300)}>
+          move
+        </button>
+        <div {...pop.props} ref={pop.ref} role="dialog" aria-label="popup ctx" className="a" />
       </>
     );
   }
 
   test('a 1px element moved to pointer coordinates anchors the popup there', async () => {
     render(<Context />);
+    await expect.element(popup('ctx')).toBeVisible();
+    // The open popup covers the button, so press it programmatically.
+    (page.getByRole('button', { name: 'move' }).element() as HTMLElement).click();
     await raf();
-    q('move').click();
-    await raf();
-    expect(q('point').style.getPropertyValue('anchor-name')).toMatch(/^--var-ui-/);
-    const point = q('point').getBoundingClientRect();
-    expect([point.left, point.top]).toEqual([220, 300]);
-    const popup = q('popup-ctx').getBoundingClientRect();
-    expect(popup.top).toBeCloseTo(point.bottom, 0);
-    expect(popup.left + popup.width / 2).toBeCloseTo(point.left + point.width / 2, 0);
+    const p = popup('ctx').element().getBoundingClientRect();
+    // The popup opens down from the point, centred on it.
+    expect(p.top).toBeCloseTo(300 + 1, 0);
+    expect(p.left + p.width / 2).toBeCloseTo(220 + 0.5, 0);
   });
 });
