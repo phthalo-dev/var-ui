@@ -124,16 +124,19 @@ describe('invalid fields', () => {
     expect(await borderOf(trigger)).toBe(messageColor());
   });
 
-  test('a valid field next to an invalid one keeps the normal focus ring', async () => {
-    renderUI(
-      <>
-        <TextField label="L" errorMessage="Required" />
-        <TextField label="Other" />
-      </>,
+  test('the danger focus colour stays on the control: a link in the description keeps the normal ring', async () => {
+    const field = (error?: string) => (
+      <TextField label="L" description={<a href="#help">Help</a>} errorMessage={error} />
     );
-    const other = page.getByRole('textbox', { name: 'Other' }).element() as HTMLInputElement;
-    other.focus();
-    await expect.element(other).toHaveFocus();
-    expect(getComputedStyle(other).outlineColor).not.toBe(messageColor());
+    const { rerender } = renderUI(field());
+    const link = page.getByRole('link', { name: 'Help' }).element() as HTMLElement;
+    link.focus();
+    await expect.element(link).toHaveFocus();
+    const normal = getComputedStyle(link).outlineColor;
+    rerender(field('Required'));
+    link.focus();
+    await finishAll(link);
+    expect(getComputedStyle(link).outlineColor).not.toBe(messageColor());
+    expect(getComputedStyle(link).outlineColor).toBe(normal);
   });
 });
