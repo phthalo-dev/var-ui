@@ -1,18 +1,11 @@
 import { useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
-import { raf } from '../test/browser';
-import { SideNav } from './SideNav';
 import { renderUI } from '../test/render';
-const details = (title: string) =>
-  [...document.querySelectorAll('details')].find((d) =>
-    d.querySelector('summary')?.textContent?.includes(title),
-  )!;
-const summary = (title: string) => details(title).querySelector('summary')!;
-const toggled = async () => {
-  await raf();
-  await raf();
-};
+import { SideNav } from './SideNav';
+
+/** A section's items are visible only while it is open. */
+const item = (name: string) => page.getByRole('link', { name, includeHidden: true });
 
 describe('SideNav.Section open state (#200)', () => {
   test('controlled: onOpenChange reports the toggle, and the prop decides', async () => {
@@ -36,17 +29,16 @@ describe('SideNav.Section open state (#200)', () => {
       );
     }
     const { rerender } = renderUI(<Controlled accept />, { strict: false });
-    await userEvent.click(summary('Guides'));
-    await toggled();
+    await expect.element(item('Intro')).toBeVisible();
+    await userEvent.click(page.getByText('Guides'));
+    await expect.element(item('Intro')).not.toBeVisible();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
-    expect(details('Guides').open).toBe(false);
 
     rerender(<Controlled accept={false} />);
-    await userEvent.click(summary('Guides'));
-    await toggled();
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    await userEvent.click(page.getByText('Guides'));
+    await vi.waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(true));
     // The parent ignored the change, so the section stays closed.
-    expect(details('Guides').open).toBe(false);
+    await expect.element(item('Intro')).not.toBeVisible();
   });
 
   test('persistKey remembers sections across mounts; the current page section stays open', async () => {
@@ -61,16 +53,16 @@ describe('SideNav.Section open state (#200)', () => {
       </SideNav>
     );
     const first = renderUI(nav(), { strict: false });
-    await userEvent.click(summary('Guides'));
-    await userEvent.click(summary('API'));
-    await toggled();
-    expect(JSON.parse(localStorage.getItem('test-nav')!)).toEqual({ Guides: false, API: false });
+    await userEvent.click(page.getByText('Guides'));
+    await userEvent.click(page.getByText('API'));
+    await expect.element(item('Intro')).not.toBeVisible();
+    await expect.element(item('Button')).not.toBeVisible();
     first.unmount();
 
     renderUI(nav(), { strict: false });
-    await toggled();
-    expect(details('Guides').open).toBe(false);
-    // Holds `aria-current="page"`: opened whatever was stored.
-    expect(details('API').open).toBe(true);
+    await expect.element(item('Button')).toBeVisible();
+    // Guides stays closed as stored; API holds `aria-current="page"`, so it opens whatever was
+    // stored.
+    await expect.element(item('Intro')).not.toBeVisible();
   });
 });
