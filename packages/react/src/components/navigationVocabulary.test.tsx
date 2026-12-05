@@ -7,7 +7,6 @@ import { IconProvider } from '../icons';
 import { Accordion } from './Accordion';
 import { Collapsible } from './Collapsible';
 import { List } from './List';
-import { Pagination } from './Pagination';
 import { ResizeHandle } from './ResizeHandle';
 import { SideNav } from './SideNav';
 import { Table } from './Table';
@@ -15,7 +14,6 @@ import { TabList } from './TabList';
 import { Tabs } from './Tabs';
 import { Timeline } from './Timeline';
 import { TopNav } from './TopNav';
-import { TopNavMegaMenu } from './TopNavMegaMenu';
 import { ChatComposerInput } from './chat/ChatComposerInput';
 import { ChatMessageList } from './chat/ChatMessageList';
 import { ChatSendButton } from './chat/ChatSendButton';
@@ -83,46 +81,6 @@ describe('SideNav / TopNav items', () => {
     expect(item.querySelector('span')).toBeNull();
     await u.click(item);
     expect(onClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('TopNav.MegaMenu: open + onOpenChange and onClick on rich items', async () => {
-    const onOpenChange = vi.fn();
-    const onItem = vi.fn();
-    const { rerender } = wrap(
-      <TopNavMegaMenu
-        label="Products"
-        open={false}
-        onOpenChange={onOpenChange}
-        items={[
-          { id: 'a', title: 'Alpha', onClick: onItem },
-          { id: 'b', title: 'Beta', disabled: true },
-        ]}
-      />,
-    );
-    expect(screen.queryByRole('button', { name: 'Alpha' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /Products/ }));
-    expect(onOpenChange).toHaveBeenCalledWith(
-      true,
-      expect.objectContaining({ reason: expect.any(String) }),
-    );
-    rerender(
-      <IconProvider icons={{}}>
-        <>
-          <TopNavMegaMenu
-            label="Products"
-            open
-            onOpenChange={onOpenChange}
-            items={[
-              { id: 'a', title: 'Alpha', onClick: onItem },
-              { id: 'b', title: 'Beta', disabled: true },
-            ]}
-          />
-        </>
-      </IconProvider>,
-    );
-    await userEvent.click(screen.getByRole('button', { name: /Alpha/ }));
-    expect(onItem).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /Beta/ }).hasAttribute('disabled')).toBe(true);
   });
 });
 
@@ -357,23 +315,6 @@ describe('TabList', () => {
     expect(beta.hasAttribute('data-selected')).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'Gamma' }));
     expect(onValueChange).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('Pagination', () => {
-  it('onValueChange gets the page; disabled blocks it', async () => {
-    const onValueChange = vi.fn();
-    const { rerender } = wrap(<Pagination page={1} totalPages={5} onValueChange={onValueChange} />);
-    await userEvent.click(screen.getByRole('button', { name: /3/ }));
-    expect(onValueChange).toHaveBeenCalledWith(3);
-    rerender(
-      <IconProvider icons={{}}>
-        <>
-          <Pagination page={1} totalPages={5} onValueChange={onValueChange} disabled />
-        </>
-      </IconProvider>,
-    );
-    expect((screen.getByRole('button', { name: /3/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

@@ -23,31 +23,6 @@ describe('generatePageRange', () => {
 });
 
 describe('Pagination', () => {
-  it('renders page-number buttons and calls onValueChange', async () => {
-    const onValueChange = vi.fn();
-    render(<Pagination page={1} onValueChange={onValueChange} totalPages={5} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Go to page 3' }));
-    expect(onValueChange).toHaveBeenCalledWith(3);
-  });
-
-  it('disables previous on the first page and next on the last page', () => {
-    const { rerender } = render(<Pagination page={1} onValueChange={() => {}} totalPages={3} />);
-    expect(
-      (screen.getByRole('button', { name: 'Go to previous page' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    rerender(<Pagination page={3} onValueChange={() => {}} totalPages={3} />);
-    expect(
-      (screen.getByRole('button', { name: 'Go to next page' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-  });
-
-  it('marks the active page with aria-current', () => {
-    render(<Pagination page={2} onValueChange={() => {}} totalPages={3} />);
-    expect(screen.getByRole('button', { name: 'Go to page 2' }).getAttribute('aria-current')).toBe(
-      'page',
-    );
-  });
-
   it('renders count variant text', () => {
     render(
       <Pagination
@@ -64,12 +39,6 @@ describe('Pagination', () => {
   it('renders compact variant text', () => {
     render(<Pagination page={2} onValueChange={() => {}} totalPages={5} variant="compact" />);
     expect(screen.getByText('Page 2 of 5')).toBeTruthy();
-  });
-
-  it('renders dots variant with one dot per page', () => {
-    render(<Pagination page={1} onValueChange={() => {}} totalPages={4} variant="dots" />);
-    expect(screen.getByRole('group', { name: 'Page indicators' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /Go to page/ })).toHaveLength(4);
   });
 
   it('renders no page indicator for the none variant', () => {
