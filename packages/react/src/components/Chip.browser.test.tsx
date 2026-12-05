@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { page, userEvent } from 'vite-plus/test/browser';
-import { describe, expect, test } from 'vite-plus/test';
+import { describe, expect, test, vi } from 'vite-plus/test';
 import { defaultIcons } from '@var-ui/icons';
 import { contrast, parkPointer, settled, srgba } from '../test/browser';
+import { expectAccessible } from '../test/a11y';
 import { renderUI } from '../test/render';
-import { Chip } from './Chip';
+import { Chip, ChipGroup } from './Chip';
 
 const modes = ['light', 'dark'] as const;
 const appearances = ['solid', 'subtle', 'outline'] as const;
@@ -116,4 +118,263 @@ describe.each(modes)('removable toggle Chip in %s mode (real browser)', (mode) =
       expect(contrast(getComputedStyle(glyph).color, behindIcon)).toBeGreaterThanOrEqual(3);
     },
   );
+});
+
+describe('toggle Chip selection (real browser)', () => {
+  test('a click toggles aria-pressed and reports the new state', async () => {
+    const onSelectedChange = vi.fn();
+    renderUI(<Chip onSelectedChange={onSelectedChange}>React</Chip>);
+    const chip = page.getByRole('button', { name: 'React' });
+    await expect.element(chip).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(chip);
+    await expect.element(chip).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(chip);
+    await expect.element(chip).toHaveAttribute('aria-pressed', 'false');
+    expect(onSelectedChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  test('Space and Enter toggle the focused chip', async () => {
+    renderUI(
+      <>
+        <button type="button">Before</button>
+        <Chip defaultSelected={false}>React</Chip>
+      </>,
+    );
+    const chip = page.getByRole('button', { name: 'React' });
+    await userEvent.click(page.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    await expect.element(chip).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect.element(chip).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(chip).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('a controlled chip shows the state it is given', async () => {
+    const onSelectedChange = vi.fn();
+    renderUI(
+      <Chip selected={false} onSelectedChange={onSelectedChange}>
+        React
+      </Chip>,
+    );
+    const chip = page.getByRole('button', { name: 'React' });
+    await userEvent.click(chip);
+    expect(onSelectedChange).toHaveBeenCalledExactlyOnceWith(true);
+    await expect.element(chip).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('a disabled chip does not toggle', async () => {
+    const onSelectedChange = vi.fn();
+    renderUI(
+      <Chip disabled onSelectedChange={onSelectedChange}>
+        React
+      </Chip>,
+    );
+    const chip = page.getByRole('button', { name: 'React' });
+    await expect.element(chip).toBeDisabled();
+    await userEvent.click(chip, { force: true });
+    expect(onSelectedChange).not.toHaveBeenCalled();
+    await expect.element(chip).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+function Tags({ onRemove }: { onRemove?: (tag: string) => void }) {
+  const [tags, setTags] = useState(['React', 'Vue', 'Svelte']);
+  return (
+    <section aria-label="Tags">
+      <button type="button">Before</button>
+      {tags.map((tag) => (
+        <Chip
+          key={tag}
+          defaultSelected={false}
+          removeLabel={`Remove ${tag}`}
+          onRemove={() => {
+            onRemove?.(tag);
+            setTags((current) => current.filter((t) => t !== tag));
+          }}
+        >
+          {tag}
+        </Chip>
+      ))}
+    </section>
+  );
+}
+
+describe('removable Chip (real browser)', () => {
+  test('the remove button removes the chip without toggling it', async () => {
+    const onRemove = vi.fn();
+    renderUI(<Tags onRemove={onRemove} />, { icons: defaultIcons });
+    await userEvent.click(page.getByRole('button', { name: 'Remove Vue' }));
+    expect(onRemove).toHaveBeenCalledExactlyOnceWith('Vue');
+    await expect.element(page.getByRole('button', { name: 'Vue' })).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole('button', { name: 'React' }))
+      .toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test.each(['{Delete}', '{Backspace}'])('%s on a focused toggle chip removes it', async (key) => {
+    const onRemove = vi.fn();
+    renderUI(<Tags onRemove={onRemove} />);
+    await userEvent.click(page.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect.element(page.getByRole('button', { name: 'Vue' })).toHaveFocus();
+    await userEvent.keyboard(key);
+    expect(onRemove).toHaveBeenCalledExactlyOnceWith('Vue');
+    await expect.element(page.getByRole('button', { name: 'Vue' })).not.toBeInTheDocument();
+  });
+
+  test.fails('removable chips pass axe, target size included (#393)', async () => {
+    renderUI(<Tags />, { icons: defaultIcons });
+    await expectAccessible(page.getByRole('region', { name: 'Tags' }));
+  });
+
+  test.fails('focus moves to the next chip after the focused one is removed (#392)', async () => {
+    renderUI(<Tags />);
+    page.getByRole('button', { name: 'Vue' }).element().focus();
+    await userEvent.keyboard('{Delete}');
+    await expect.element(page.getByRole('button', { name: 'Vue' })).not.toBeInTheDocument();
+    // Focus moves with the removal, so a short wait is enough (and keeps this known failure cheap).
+    await expect
+      .element(page.getByRole('button', { name: 'Svelte' }), { timeout: 1000 })
+      .toHaveFocus();
+  });
+
+  test.fails('the keyboard reaches the remove button of a static chip (#392)', async () => {
+    const onRemove = vi.fn();
+    renderUI(
+      <div>
+        <button type="button">Before</button>
+        <Chip onRemove={onRemove}>TypeScript</Chip>
+      </div>,
+    );
+    await userEvent.click(page.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    // Tab moves focus synchronously, so a short wait is enough (and keeps this known failure cheap).
+    await expect
+      .element(page.getByRole('button', { name: 'Remove' }), { timeout: 1000 })
+      .toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(onRemove).toHaveBeenCalledOnce();
+  });
+});
+
+const frameworks = [
+  { value: 'react', label: 'React' },
+  { value: 'vue', label: 'Vue' },
+  { value: 'svelte', label: 'Svelte' },
+];
+
+describe('ChipGroup selection (real browser)', () => {
+  test('single (default): a radio group with one tab stop; arrows move, Space selects', async () => {
+    const onValueChange = vi.fn();
+    renderUI(
+      <>
+        <button type="button">Before</button>
+        {/* Room around the group, so axe's target-size check sees chips, not a flush neighbour (#393). */}
+        <div style={{ padding: 16 }}>
+          <ChipGroup
+            aria-label="Framework"
+            defaultValue="react"
+            options={frameworks}
+            onValueChange={onValueChange}
+          />
+        </div>
+        <button type="button">After</button>
+      </>,
+    );
+    const radio = (name: string) => page.getByRole('radio', { name });
+    await expect.element(radio('React')).toBeChecked();
+    await userEvent.click(page.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    await expect.element(radio('React')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(radio('Vue')).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect.element(radio('Vue')).toBeChecked();
+    await expect.element(radio('React')).not.toBeChecked();
+    expect(onValueChange).toHaveBeenLastCalledWith('vue');
+    // One tab stop: Tab leaves the group.
+    await userEvent.tab();
+    await expect.element(page.getByRole('button', { name: 'After' })).toHaveFocus();
+
+    await userEvent.click(radio('Svelte'));
+    await expect.element(radio('Svelte')).toBeChecked();
+    await expect.element(radio('Vue')).not.toBeChecked();
+    expect(onValueChange).toHaveBeenLastCalledWith('svelte');
+    await expectAccessible(page.getByRole('radiogroup', { name: 'Framework' }));
+  });
+
+  test('multiple: chips toggle independently and report every selected value', async () => {
+    const onValueChange = vi.fn();
+    renderUI(
+      <ChipGroup
+        multiple
+        aria-label="Frameworks"
+        defaultValue={['react']}
+        options={frameworks}
+        onValueChange={onValueChange}
+      />,
+    );
+    const chip = (name: string) => page.getByRole('button', { name });
+    await expect.element(chip('React')).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(chip('Vue'));
+    expect(onValueChange).toHaveBeenLastCalledWith(['react', 'vue']);
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(chip('Svelte')).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(onValueChange).toHaveBeenLastCalledWith(['react', 'vue', 'svelte']);
+    await userEvent.click(chip('React'));
+    expect(onValueChange).toHaveBeenLastCalledWith(['vue', 'svelte']);
+    await expect.element(chip('React')).toHaveAttribute('aria-pressed', 'false');
+    await expect.element(chip('Vue')).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(chip('Svelte')).toHaveAttribute('aria-pressed', 'true');
+    // A multi-select group is a toolbar of toggle buttons.
+    await expectAccessible(page.getByRole('toolbar', { name: 'Frameworks' }));
+  });
+
+  test('controlled: the group shows the value it is given', async () => {
+    const onValueChange = vi.fn();
+    function Controlled() {
+      const [value, setValue] = useState<string | null>('react');
+      return (
+        <>
+          <ChipGroup
+            aria-label="Framework"
+            value={value}
+            options={frameworks}
+            onValueChange={onValueChange}
+          />
+          <button type="button" onClick={() => setValue('svelte')}>
+            Pick Svelte
+          </button>
+        </>
+      );
+    }
+    renderUI(<Controlled />);
+    const radio = (name: string) => page.getByRole('radio', { name });
+    await userEvent.click(radio('Vue'));
+    expect(onValueChange).toHaveBeenLastCalledWith('vue');
+    await expect.element(radio('React')).toBeChecked();
+    await expect.element(radio('Vue')).not.toBeChecked();
+    await userEvent.click(page.getByRole('button', { name: 'Pick Svelte' }));
+    await expect.element(radio('Svelte')).toBeChecked();
+    await expect.element(radio('React')).not.toBeChecked();
+  });
+
+  test('a disabled group selects nothing', async () => {
+    const onValueChange = vi.fn();
+    renderUI(
+      <ChipGroup
+        aria-label="Framework"
+        disabled
+        options={frameworks}
+        onValueChange={onValueChange}
+      />,
+    );
+    await expect.element(page.getByRole('radio', { name: 'Vue' })).toBeDisabled();
+    await userEvent.click(page.getByRole('radio', { name: 'Vue' }), { force: true });
+    expect(onValueChange).not.toHaveBeenCalled();
+    await expect.element(page.getByRole('radio', { name: 'Vue' })).not.toBeChecked();
+  });
 });
