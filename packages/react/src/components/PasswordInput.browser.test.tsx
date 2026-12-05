@@ -44,7 +44,8 @@ describe('PasswordInput reveal toggle', () => {
     expect(caret()).toEqual([5, 5]);
     await userEvent.click(show());
     await expect.element(input()).toHaveAttribute('type', 'text');
-    await expect.element(input()).toHaveFocus();
+    // Checked once, not retried: focus has already moved by the time the type has flipped.
+    expect(document.activeElement).toBe(input().element());
     expect(caret()).toEqual([5, 5]);
     await userEvent.keyboard('X');
     await expect.element(input()).toHaveValue('hunteXr2');
