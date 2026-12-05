@@ -46,7 +46,7 @@ export type SegmentedControlProps = Omit<
   onValueChange?: (value: string | null) => void;
   /** Disables every segment. */
   disabled?: boolean;
-  /** Layout direction of the segments. */
+  /** Layout direction of the segments. @default 'horizontal' */
   orientation?: 'horizontal' | 'vertical';
   className?: string;
   style?: CSSProperties;
@@ -120,6 +120,7 @@ export function SegmentedControl({
 
   return (
     <AriaRadioGroup
+      orientation="horizontal"
       {...(props as RACRadioGroupProps)}
       {...toRacProps({ disabled })}
       {...selection}
