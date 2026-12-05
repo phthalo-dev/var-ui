@@ -234,7 +234,10 @@ describe('removable Chip (real browser)', () => {
     page.getByRole('button', { name: 'Vue' }).element().focus();
     await userEvent.keyboard('{Delete}');
     await expect.element(page.getByRole('button', { name: 'Vue' })).not.toBeInTheDocument();
-    await expect.element(page.getByRole('button', { name: 'Svelte' })).toHaveFocus();
+    // Focus moves with the removal, so a short wait is enough (and keeps this known failure cheap).
+    await expect
+      .element(page.getByRole('button', { name: 'Svelte' }), { timeout: 1000 })
+      .toHaveFocus();
   });
 
   test.fails('the keyboard reaches the remove button of a static chip (#392)', async () => {
@@ -247,7 +250,10 @@ describe('removable Chip (real browser)', () => {
     );
     await userEvent.click(page.getByRole('button', { name: 'Before' }));
     await userEvent.tab();
-    await expect.element(page.getByRole('button', { name: 'Remove' })).toHaveFocus();
+    // Tab moves focus synchronously, so a short wait is enough (and keeps this known failure cheap).
+    await expect
+      .element(page.getByRole('button', { name: 'Remove' }), { timeout: 1000 })
+      .toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(onRemove).toHaveBeenCalledOnce();
   });
