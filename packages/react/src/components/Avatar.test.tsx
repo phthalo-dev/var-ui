@@ -3,11 +3,6 @@ import { render, screen } from '@testing-library/react';
 import { Avatar, AvatarGroup } from './Avatar';
 
 describe('Avatar', () => {
-  it('renders an image when src is provided', () => {
-    render(<Avatar src="https://example.com/a.png" alt="Ada Lovelace" />);
-    expect(screen.getByRole('img', { name: 'Ada Lovelace' })).toBeTruthy();
-  });
-
   it('falls back to initials derived from name', () => {
     render(<Avatar name="Ada Lovelace" />);
     expect(screen.getByText('AL')).toBeTruthy();

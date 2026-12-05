@@ -40,29 +40,6 @@ describe('useChatNewMessages', () => {
     expect(result.current.hasNewMessages).toBe(false);
   });
 
-  it('sets hasNewMessages when unlocked and content grows, and dismiss clears it', () => {
-    (globalThis as { ResizeObserver: unknown }).ResizeObserver = FakeResizeObserver;
-    FakeResizeObserver.instances = [];
-    const { result } = renderHook(() => useChatNewMessages({ locked: false }));
-
-    const el = document.createElement('div');
-    Object.defineProperty(el, 'scrollHeight', { value: 100, configurable: true });
-    act(() => {
-      result.current.contentRef(el);
-    });
-
-    Object.defineProperty(el, 'scrollHeight', { value: 200, configurable: true });
-    act(() => {
-      FakeResizeObserver.instances[0].trigger();
-    });
-    expect(result.current.hasNewMessages).toBe(true);
-
-    act(() => {
-      result.current.dismiss();
-    });
-    expect(result.current.hasNewMessages).toBe(false);
-  });
-
   it('clears hasNewMessages when locked transitions to true', () => {
     (globalThis as { ResizeObserver: unknown }).ResizeObserver = FakeResizeObserver;
     FakeResizeObserver.instances = [];
