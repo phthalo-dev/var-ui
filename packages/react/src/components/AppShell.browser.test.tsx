@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vite-plus/test';
 import type { AppShellMobileBreakpoint } from '@var-ui/core';
 import { useHeadroom } from '../hooks/useHeadroom';
 import { expectAccessible } from '../test/a11y';
-import { raf } from '../test/browser';
+import { raf, settled } from '../test/browser';
 import { renderUI } from '../test/render';
 import { AppShell, type AppShellProps } from './AppShell';
 
@@ -111,6 +111,8 @@ describe('AppShell mobile breakpoint', () => {
 
 /** The header is out of view: slid up past the top of the shell. */
 const headerHidden = () => header().element().getBoundingClientRect().bottom <= 1;
+/** The header has left its place at the top of the shell, even partly. */
+const headerMoved = () => header().element().getBoundingClientRect().top < -0.5;
 
 describe('AppShell headroom', () => {
   test('the header hides on scroll down and comes back on scroll up', async () => {
@@ -137,7 +139,9 @@ describe('AppShell headroom', () => {
     renderUI(<Shell headroom={{ fixedAt: 200 }} />);
     const scroller = main().element();
     await scrollTo(scroller, 150);
-    expect(headerHidden()).toBe(false);
+    // A hide would have started its slide by now: let it finish, then check nothing moved.
+    await settled(header().element());
+    expect(headerMoved()).toBe(false);
     await scrollTo(scroller, 300);
     await expect.poll(headerHidden).toBe(true);
   });
@@ -146,7 +150,8 @@ describe('AppShell headroom', () => {
     await page.viewport(1024, 700);
     renderUI(<Shell />);
     await scrollTo(main().element(), 600);
-    expect(headerHidden()).toBe(false);
+    await settled(header().element());
+    expect(headerMoved()).toBe(false);
   });
 });
 

@@ -52,8 +52,14 @@ describe('ChatLayout', () => {
     const composer = page.getByRole('textbox', { name: 'Message' });
     const before = composer.element().getBoundingClientRect().top;
     await scrollMessagesTo(200);
+    expect(scroller().scrollTop).toBe(200);
     expect(composer.element().getBoundingClientRect().top).toBe(before);
     expect(scroller().getBoundingClientRect().bottom).toBeLessThanOrEqual(before);
+    // Messages are clipped above the dock, so the composer still takes the pointer.
+    const c = composer.element().getBoundingClientRect();
+    expect(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)).toBe(
+      composer.element(),
+    );
     await expectAccessible(page.getByRole('log'));
   });
 
