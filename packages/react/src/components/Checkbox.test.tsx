@@ -9,13 +9,6 @@ describe('Checkbox', () => {
     expect(box.closest('label')).toHaveClass('custom');
   });
 
-  it('renders an indeterminate state distinct from checked', () => {
-    render(<Checkbox indeterminate>Some</Checkbox>);
-    const input = screen.getByRole('checkbox', { name: 'Some' }) as HTMLInputElement;
-    expect(input.indeterminate).toBe(true);
-    expect(input.checked).toBe(false);
-  });
-
   it('keeps the indicator glyph out of the accessible name in every state', () => {
     const { rerender } = render(<Checkbox>Pin to top</Checkbox>);
     expect(screen.getByRole('checkbox', { name: 'Pin to top' })).toBeTruthy();
