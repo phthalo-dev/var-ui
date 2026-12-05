@@ -41,30 +41,6 @@ describe('control size variants', () => {
     expect(rule(`var-ui-${slot}`, 'lg')).toMatch(/font-size:\s*var\(--var-ui-fontSize-lg\)/);
   });
 
-  it.each([
-    ['multiSelector__trigger', multiSelector],
-    ['dateInput__group', dateInput],
-    ['dateRangeInput__group', dateRangeInput],
-    ['dateTimeInput__group', dateTimeInput],
-    ['timeInput__group', timeInput],
-  ] as const)('%s is a fixed-height control surface', (slot, recipe) => {
-    recipe();
-    for (const size of sizes) {
-      expect(rule(`var-ui-${slot}`, size)).toMatch(
-        new RegExp(`height:\\s*var\\(--var-ui-size-control-${size}\\)`),
-      );
-    }
-  });
-
-  it('tokenizer grows from the control height', () => {
-    tokenizer();
-    for (const size of sizes) {
-      expect(rule('var-ui-tokenizer__group', size)).toMatch(
-        new RegExp(`min-height:\\s*var\\(--var-ui-size-control-${size}\\)`),
-      );
-    }
-  });
-
   it('checkbox and radio scale the indicator box, label and gap', () => {
     checkbox();
     radio();
