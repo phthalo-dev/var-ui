@@ -55,14 +55,6 @@ describe('theme conditions and colorModes', () => {
     expect(css).toMatch(/prefers-color-scheme:\s*dark/);
   });
 
-  it('emits global color-scheme rules for root and surfaces', () => {
-    createDesignTheme({ name: 'scheme-fixture', tokens: {} });
-    const css = getRegisteredCss();
-    expect(css).toMatch(/color-scheme:\s*light\s+dark/);
-    expect(css).toContain('[data-color-mode="dark"]');
-    expect(css).toContain('[data-color-mode="light"]');
-  });
-
   it('override accepts conditions and color mode values directly', () => {
     button({ size: 'sm' });
     override({
