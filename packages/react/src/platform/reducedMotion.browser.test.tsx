@@ -55,7 +55,8 @@ async function expectMotionOnlyWithoutPreference() {
   holdMotion();
   await userEvent.click(openButton());
   await expect.element(dialog()).toBeVisible();
-  await animating(dialog().element());
+  // Held to ten minutes, a live transition is visible at once; 1s keeps the known failures quick.
+  await animating(dialog().element(), 1000);
   await finishAll(dialog().element());
   await userEvent.click(doneButton());
   await finishAll(document.body);
