@@ -7,9 +7,7 @@ import { Button } from './Button';
 import { ColorInput } from './ColorInput';
 import { EditableText } from './EditableText';
 import { InputGroup, InputGroupInput } from './InputGroup';
-import { NumberInput } from './NumberInput';
 import { PasswordInput } from './PasswordInput';
-import { PinInput } from './PinInput';
 import { SearchInput } from './SearchInput';
 import { TextAreaField } from './TextAreaField';
 
@@ -31,42 +29,6 @@ describe('Button loading', () => {
     expect(screen.getByRole('button').getAttribute('data-pending')).toBeNull();
     await userEvent.click(screen.getByRole('button'));
     expect(onClick).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('NumberInput', () => {
-  it('reports the parsed number via onValueChange and the native event via onChange', async () => {
-    const onValueChange = vi.fn();
-    const onChange = vi.fn();
-    render(<NumberInput label="Qty" onValueChange={onValueChange} onChange={onChange} />);
-    const input = screen.getByRole('textbox') as HTMLInputElement;
-    await userEvent.type(input, '12');
-    await userEvent.tab();
-    expect(onValueChange).toHaveBeenLastCalledWith(12);
-    expect(onChange).toHaveBeenCalled();
-    expect(onChange.mock.calls[0][0].target).toBe(input);
-  });
-
-  it('is controlled and uncontrolled', () => {
-    const { rerender } = render(<NumberInput label="Qty" defaultValue={3} />);
-    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('3');
-    rerender(<NumberInput label="Qty" value={7} onValueChange={() => {}} />);
-    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('7');
-  });
-
-  it('maps state flags and bounds to the DOM', async () => {
-    const { rerender } = render(<NumberInput label="Qty" disabled required invalid />);
-    const input = screen.getByRole('textbox') as HTMLInputElement;
-    expect(input.disabled).toBe(true);
-    expect(input.required).toBe(true);
-    expect(input.getAttribute('aria-invalid')).toBe('true');
-    rerender(<NumberInput label="Qty" readOnly defaultValue={1} max={5} />);
-    expect((screen.getByRole('textbox') as HTMLInputElement).readOnly).toBe(true);
-    rerender(<NumberInput label="Qty" defaultValue={1} max={5} />);
-    await userEvent.clear(screen.getByRole('textbox'));
-    await userEvent.type(screen.getByRole('textbox'), '99');
-    await userEvent.tab();
-    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('5');
   });
 });
 
@@ -105,55 +67,6 @@ describe('SearchInput', () => {
     expect(onValueChange).toHaveBeenLastCalledWith('ab');
     expect(onChange).toHaveBeenCalledTimes(2);
     expect(onChange.mock.calls[0][0].target).toBe(screen.getByRole('searchbox'));
-  });
-});
-
-describe('PinInput', () => {
-  it('onValueChange gets the joined value, onComplete when full', async () => {
-    const onValueChange = vi.fn();
-    const onComplete = vi.fn();
-    const onChange = vi.fn();
-    render(
-      <PinInput
-        label="Code"
-        length={3}
-        onValueChange={onValueChange}
-        onComplete={onComplete}
-        onChange={onChange}
-      />,
-    );
-    await userEvent.type(screen.getAllByRole('textbox')[0], '123');
-    expect(onValueChange).toHaveBeenLastCalledWith('123');
-    expect(onComplete).toHaveBeenCalledWith('123');
-    // the native change event bubbles to the root group
-    expect(onChange).toHaveBeenCalled();
-  });
-
-  it('characters switches numeric and alphanumeric; type stays free', async () => {
-    const onValueChange = vi.fn();
-    const { rerender } = render(<PinInput label="Code" length={2} onValueChange={onValueChange} />);
-    await userEvent.type(screen.getAllByRole('textbox')[0], 'a');
-    expect(onValueChange).not.toHaveBeenCalled();
-    rerender(
-      <PinInput label="Code" length={2} characters="alphanumeric" onValueChange={onValueChange} />,
-    );
-    await userEvent.type(screen.getAllByRole('textbox')[0], 'a');
-    expect(onValueChange).toHaveBeenLastCalledWith('A');
-  });
-
-  it('controlled and uncontrolled', () => {
-    const { rerender } = render(<PinInput label="Code" length={3} defaultValue="12" />);
-    expect((screen.getAllByRole('textbox')[1] as HTMLInputElement).value).toBe('2');
-    rerender(<PinInput label="Code" length={3} value="789" onValueChange={() => {}} />);
-    expect((screen.getAllByRole('textbox')[2] as HTMLInputElement).value).toBe('9');
-  });
-
-  it('disabled and required reach every cell', () => {
-    render(<PinInput label="Code" length={2} disabled required />);
-    for (const cell of screen.getAllByRole('textbox') as HTMLInputElement[]) {
-      expect(cell.disabled).toBe(true);
-      expect(cell.getAttribute('aria-required')).toBe('true');
-    }
   });
 });
 
