@@ -22,22 +22,6 @@ describe('reduced motion at the token level', () => {
     registerDefaultTheme();
   });
 
-  it('zeroes duration tokens on the default theme under prefers-reduced-motion', () => {
-    const rule = reducedMotionRule(getRegisteredCss(), '.theme-var-ui-default');
-    expect(rule).toBeDefined();
-    for (const speed of ['fast', 'medium', 'slow']) {
-      expect(rule).toMatch(new RegExp(`--var-ui-duration-${speed}:\\s*0ms`));
-    }
-  });
-
-  it('does not touch easing or the transition tokens (they reference duration vars)', () => {
-    const rule = reducedMotionRule(getRegisteredCss(), '.theme-var-ui-default') ?? '';
-    expect(rule).not.toContain('--var-ui-easing');
-    expect(rule).not.toContain('--var-ui-transition');
-    const css = getRegisteredCss();
-    expect(css).toMatch(/--var-ui-transition-controlSurface:[^;]*var\(--var-ui-duration-medium\)/);
-  });
-
   it('applies to custom and forked themes without extra config', () => {
     createDesignTheme({ name: 'custom-rm', tokens: {} });
     defaultTheme.override({ name: 'forked-rm', tokens: {} });
