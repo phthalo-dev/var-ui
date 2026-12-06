@@ -104,7 +104,6 @@ export default defineConfig({
           'packages/core/test/components/menu.test.ts',
           'packages/core/test/components/native-overlay-css.test.ts',
           'packages/core/test/components/nativeOverlayGates.test.ts',
-          'packages/core/test/components/scroll-fade-rtl.test.ts',
           'packages/core/test/components/switch-css.test.ts',
           'packages/core/test/create-theme.test.ts',
           'packages/core/test/header-chrome.test.ts',

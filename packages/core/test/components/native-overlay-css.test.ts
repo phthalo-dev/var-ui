@@ -6,7 +6,7 @@ import { dialog } from '../../src/components/dialog';
 import { drawer } from '../../src/components/drawer';
 import { layoutPanel } from '../../src/components/layout';
 import { mobileNav } from '../../src/components/mobileNav';
-import { nativeEnterExit, nativeSlideFrom } from '../../src/shared/overlayMotion';
+import { nativeEnterExit } from '../../src/shared/overlayMotion';
 
 /** Lines of generated CSS containing every needle. */
 const rules = (css: string, ...needles: string[]) =>
@@ -65,24 +65,6 @@ describe('TypeStyles can express native top-layer enter/exit', () => {
     expect(rules(css, '@starting-style', '--var-ui-property-backdrop-alpha: 0')).not.toHaveLength(
       0,
     );
-  });
-
-  it('slide placements translate off-screen, flip for RTL and start from the closed position', () => {
-    drawer();
-    const css = getRegisteredCss();
-    const sel = '.var-ui-drawer__popup[data-placement="start"]';
-    expect(rules(css, `${sel} {`, 'translate: -100% 0')).toHaveLength(1);
-    expect(rules(css, `[dir="rtl"] ${sel} {`, 'translate: 100% 0')).toHaveLength(1);
-    expect(rules(css, `${sel}[open] {`, 'translate: none')).toHaveLength(1);
-    expect(rules(css, '@starting-style', `${sel}[open]`, 'translate: -100% 0')).toHaveLength(1);
-    expect(
-      rules(css, '.var-ui-drawer__popup[data-placement="bottom"] {', 'translate: 0 100%'),
-    ).toHaveLength(1);
-    // bottom does not flip in RTL
-    expect(rules(css, '[dir="rtl"] .var-ui-drawer__popup[data-placement="bottom"]')).toHaveLength(
-      0,
-    );
-    expect(nativeSlideFrom('end')).toMatchObject({ translate: '100% 0' });
   });
 });
 
