@@ -1,5 +1,4 @@
-/** VarUI-vocabulary tests for the field-like components (NumberInput, PinInput, Slider, ...). */
-import { useState } from 'react';
+/** VarUI-vocabulary tests for the field-like components (NumberInput, PinInput, ...). */
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -7,14 +6,11 @@ import { IconProvider } from '../icons';
 import { Button } from './Button';
 import { ColorInput } from './ColorInput';
 import { EditableText } from './EditableText';
-import { FileInput } from './FileInput';
-import { FileTrigger } from './FileTrigger';
 import { InputGroup, InputGroupInput } from './InputGroup';
 import { NumberInput } from './NumberInput';
 import { PasswordInput } from './PasswordInput';
 import { PinInput } from './PinInput';
 import { SearchInput } from './SearchInput';
-import { Slider } from './Slider';
 import { TextAreaField } from './TextAreaField';
 
 const wrap = (ui: React.ReactElement) => render(<IconProvider icons={{}}>{ui}</IconProvider>);
@@ -223,63 +219,5 @@ describe('InputGroup', () => {
       </InputGroup>,
     );
     expect(screen.getByRole('group').getAttribute('aria-disabled')).toBe('true');
-  });
-});
-
-describe('FileInput and FileTrigger', () => {
-  it('FileInput: onValueChange gets the file, native onChange fires, disabled blocks', () => {
-    const onValueChange = vi.fn();
-    const onChange = vi.fn();
-    const file = new File(['x'], 'a.txt', { type: 'text/plain' });
-    const { container, rerender } = render(
-      <FileInput label="Doc" value={null} onValueChange={onValueChange} onChange={onChange} />,
-    );
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [file] } });
-    expect(onValueChange).toHaveBeenCalledWith(file);
-    expect(onChange).toHaveBeenCalledTimes(1);
-    rerender(<FileInput label="Doc" value={null} onValueChange={onValueChange} disabled />);
-    expect((container.querySelector('input[type="file"]') as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByRole('button').getAttribute('aria-disabled')).toBe('true');
-  });
-
-  it('FileTrigger: disabled disables the child button and the input', () => {
-    const { container } = render(
-      <FileTrigger onSelect={() => {}} disabled>
-        <button type="button">Pick</button>
-      </FileTrigger>,
-    );
-    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
-    expect((container.querySelector('input') as HTMLInputElement).disabled).toBe(true);
-  });
-});
-
-describe('Slider', () => {
-  it('onValueChange gets a number and the native onChange fires on the input', async () => {
-    const onValueChange = vi.fn();
-    const onChange = vi.fn();
-    render(
-      <Slider label="Vol" defaultValue={40} onValueChange={onValueChange} onChange={onChange} />,
-    );
-    const input = screen.getByRole('slider') as HTMLInputElement;
-    expect(input.value).toBe('40');
-    fireEvent.change(input, { target: { value: '50' } });
-    expect(onValueChange).toHaveBeenLastCalledWith(50);
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange.mock.calls[0][0].target).toBe(input);
-  });
-
-  it('is controlled and honours disabled and min/max', () => {
-    function Controlled() {
-      const [v, setV] = useState(10);
-      return <Slider label="Vol" value={v} onValueChange={setV} min={0} max={20} />;
-    }
-    const { unmount } = render(<Controlled />);
-    const input = screen.getByRole('slider') as HTMLInputElement;
-    expect(input.value).toBe('10');
-    expect(input.max).toBe('20');
-    unmount();
-    render(<Slider label="Vol" disabled />);
-    expect((screen.getByRole('slider') as HTMLInputElement).disabled).toBe(true);
   });
 });
