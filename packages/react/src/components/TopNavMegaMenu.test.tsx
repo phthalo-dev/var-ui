@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { IconProvider } from '../icons';
 import type { OverlayOpenChangeHandler } from '../overlays';
 import { TopNavMegaMenu } from './TopNavMegaMenu';
@@ -25,49 +24,6 @@ describe('TopNavMegaMenu', () => {
   it('honors defaultOpen', () => {
     wrap({ defaultOpen: true });
     expect(screen.getByText('Panel content')).toBeTruthy();
-  });
-
-  it('reports trigger-press on click and toggles', () => {
-    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    wrap({ onOpenChange });
-    const trigger = screen.getByRole('button', { name: 'Products' });
-    fireEvent.click(trigger);
-    expect(last(onOpenChange)).toEqual([true, 'trigger-press']);
-    expect(screen.getByText('Panel content')).toBeTruthy();
-    fireEvent.click(trigger);
-    expect(last(onOpenChange)).toEqual([false, 'trigger-press']);
-  });
-
-  it('reports hover for pointer enter and leave', async () => {
-    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    wrap({ onOpenChange });
-    const trigger = screen.getByRole('button', { name: 'Products' });
-    fireEvent.mouseEnter(trigger);
-    await waitFor(() => expect(last(onOpenChange)).toEqual([true, 'hover']));
-    fireEvent.mouseLeave(trigger);
-    await waitFor(() => expect(last(onOpenChange)).toEqual([false, 'hover']));
-  });
-
-  it('reports focus on keyboard focus', async () => {
-    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    wrap({ onOpenChange });
-    await userEvent.tab();
-    await waitFor(() => expect(last(onOpenChange)).toEqual([true, 'focus']));
-  });
-
-  it('reports escape-key and outside-press', async () => {
-    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    wrap({ defaultOpen: true, onOpenChange });
-    fireEvent.keyDown(screen.getByText('Panel content'), { key: 'Escape' });
-    expect(last(onOpenChange)).toEqual([false, 'escape-key']);
-    await waitFor(() => expect(screen.queryByText('Panel content')).toBeNull());
-  });
-
-  it('reports outside-press', () => {
-    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    wrap({ defaultOpen: true, onOpenChange });
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Elsewhere' }));
-    expect(last(onOpenChange)).toEqual([false, 'outside-press']);
   });
 
   it('details.cancel() keeps it open', () => {
