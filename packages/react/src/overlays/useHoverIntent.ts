@@ -108,10 +108,13 @@ export function useHoverIntent(
 
   const scheduleOpen = useCallback(
     (request?: HoverIntentRequest) => {
+      // Already open: only drop a pending close. An armed open would outlive a close by another
+      // path (the popover's Escape or outside press) and reopen the overlay.
+      if (open) return cancel();
       const isWarm = warmUp && (warm.openCount > 0 || now() - warm.closedAt < HOVER_WARM_UP_WINDOW);
       schedule(true, isWarm ? 0 : openDelay, request);
     },
-    [schedule, openDelay, warmUp],
+    [open, cancel, schedule, openDelay, warmUp],
   );
   const scheduleClose = useCallback(
     (request?: HoverIntentRequest) => schedule(false, closeDelay, request),
