@@ -58,7 +58,7 @@ export type DateFieldBaseProps<
     required?: boolean;
     /** Shows the error state. Defaults to whether `errorMessage` is set. */
     invalid?: boolean;
-    /** `native` uses browser constraint validation; `aria` validates on the fly. @default aria */
+    /** `native` uses browser constraint validation; `aria` validates on the fly. @default native */
     validationBehavior?: 'native' | 'aria';
     /** Name submitted with a form (value is serialized as ISO 8601). */
     name?: string;
