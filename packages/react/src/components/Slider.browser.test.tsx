@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
 import { expectAccessible } from '../test/a11y';
@@ -84,15 +84,51 @@ describe('Slider keyboard', () => {
     await vi.waitFor(() => expect(onValueCommit).toHaveBeenLastCalledWith(12));
   });
 
-  test.fails('onChange gets the native change event from the thumb input (#387)', async () => {
-    const onChange = vi.fn();
+  test('onChange gets a change event from the thumb input for each keyboard and pointer change', async () => {
+    const seen: [EventTarget, string][] = [];
+    const onChange = vi.fn((event: ChangeEvent<HTMLInputElement>) =>
+      seen.push([event.target, event.target.value]),
+    );
     renderUI(<Volume defaultValue={10} onChange={onChange} />);
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}');
     await drag(at(track(), 0.5));
     expect(value()).toBe(50);
-    expect(onChange).toHaveBeenCalledTimes(2);
-    expect(onChange.mock.lastCall![0].target).toBe(slider().element());
+    expect(seen).toEqual([
+      [slider().element(), '11'],
+      [slider().element(), '50'],
+    ]);
+  });
+
+  test('a change made to the native input (assistive technology) reports once', async () => {
+    const onChange = vi.fn();
+    const onValueChange = vi.fn();
+    const inputs = vi.fn();
+    renderUI(<Volume defaultValue={10} onChange={onChange} onValueChange={onValueChange} />);
+    const input = slider().element() as HTMLInputElement;
+    input.addEventListener('input', inputs);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '20');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await expect.element(slider()).toHaveAttribute('aria-valuetext', '20');
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onValueChange.mock.calls).toEqual([[20]]);
+    expect(inputs).toHaveBeenCalledOnce();
+  });
+
+  test('onChange runs before onValueChange, and a refused controlled change leaves the thumb', async () => {
+    const calls: string[] = [];
+    renderUI(
+      <Volume
+        value={10}
+        onChange={(event) => calls.push(`change ${event.target.value}`)}
+        onValueChange={(next) => calls.push(`value ${next}`)}
+      />,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(calls).toEqual(['change 11', 'value 11']);
+    await expect.element(slider()).toHaveAttribute('aria-valuetext', '10');
+    expect(value()).toBe(10);
   });
 
   test('controlled: the thumb shows the parent value and stays when the parent refuses a change', async () => {
