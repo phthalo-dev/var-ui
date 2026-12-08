@@ -17,12 +17,7 @@ const range = (value: unknown) => {
 function Trip(props: Partial<DateRangeInputProps<CalendarDate>>) {
   return (
     <form aria-label="Booking" onSubmit={(e) => e.preventDefault()}>
-      {/* startName and endName are not in DateRangeInputProps (#410). */}
-      <DateRangeInput
-        label="Trip"
-        {...({ startName: 'from', endName: 'to' } as object)}
-        {...props}
-      />
+      <DateRangeInput label="Trip" startName="from" endName="to" {...props} />
       <button type="submit">Save</button>
     </form>
   );
@@ -54,18 +49,21 @@ describe('DateRangeInput segments', () => {
   });
 });
 
-test.fails('the name prop submits the range with the form (#410)', async () => {
-  renderUI(
-    <form aria-label="Plain" onSubmit={(e) => e.preventDefault()}>
-      <DateRangeInput label="Trip" name="trip" defaultValue={march} />
-    </form>,
-  );
-  const entries = [
-    ...new FormData(
-      page.getByRole('form', { name: 'Plain' }).element() as HTMLFormElement,
-    ).entries(),
-  ];
-  expect(entries.map(([, v]) => v)).toEqual(['2024-03-10', '2024-03-20']);
+test('startName and endName submit each end of the range under its own name', async () => {
+  renderUI(<Trip defaultValue={march} />);
+  expect([...new FormData(form()).entries()]).toEqual([
+    ['from', '2024-03-10'],
+    ['to', '2024-03-20'],
+  ]);
+});
+
+test('the range names come as a pair, and there is no single name', () => {
+  // @ts-expect-error -- a range submits two values, so one `name` is not accepted.
+  void (<DateRangeInput label="Trip" name="trip" />);
+  // @ts-expect-error -- naming one end alone would drop the other from the form.
+  void (<DateRangeInput label="Trip" startName="from" />);
+  // @ts-expect-error -- naming one end alone would drop the other from the form.
+  void (<DateRangeInput label="Trip" endName="to" />);
 });
 
 describe('DateRangeInput range order', () => {
