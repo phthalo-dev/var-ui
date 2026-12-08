@@ -159,12 +159,16 @@ describe('TopNav.MegaMenu', () => {
   test('keyboard: focus on the trigger opens the panel (focus)', async () => {
     const onSolutions = vi.fn<OverlayOpenChangeHandler>();
     renderUI(<Bar onSolutions={onSolutions} />);
+    // Stop the clock while tabbing: Products opens on focus too, and once open Tab enters it.
+    const advance = fakeClock();
     await userEvent.tab();
     await userEvent.tab();
     await userEvent.tab();
-    await expect.element(trigger('Solutions')).toHaveFocus();
-    await expect.element(link('Large teams')).toBeVisible();
-    await expect.element(trigger('Solutions')).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toBe(trigger('Solutions').element());
+    advance(20);
+    await raf();
+    expect(link('Large teams').query()).not.toBeNull();
+    expect(trigger('Solutions').element().getAttribute('aria-expanded')).toBe('true');
     expect(reasons(onSolutions)).toEqual([[true, 'focus']]);
   });
 
@@ -325,11 +329,18 @@ describe('TopNav.Menu', () => {
     await expect.element(link('Analytics')).toBeVisible();
     await userEvent.tab();
     await expect.element(link('Analytics')).toHaveFocus();
+    const advance = fakeClock();
+    // Focus returns to the trigger of the open menu.
     await userEvent.tab({ shift: true });
-    await expect.element(trigger('Products')).toHaveFocus();
+    expect(document.activeElement).toBe(trigger('Products').element());
     await userEvent.keyboard('{Escape}');
-    await expect.element(link('Analytics')).not.toBeInTheDocument();
-    await expect.element(trigger('Products')).toHaveFocus();
+    await raf();
+    expect(link('Analytics').query()).toBeNull();
+    // Far past the open delay: the focus that came back must not reopen the menu.
+    advance(1000);
+    await raf();
+    expect(link('Analytics').query()).toBeNull();
+    expect(document.activeElement).toBe(trigger('Products').element());
   });
 
   test.fails('Escape from an item closes it and returns focus to the trigger (#398)', async () => {
