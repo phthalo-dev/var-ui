@@ -1,5 +1,5 @@
 import {
-  useCallback,
+  useLayoutEffect,
   useRef,
   type ComponentPropsWithRef,
   type JSX,
@@ -76,7 +76,7 @@ export function ChatLayout({
   ref,
   ...rest
 }: ChatLayoutProps): JSX.Element {
-  const messageAreaRef = useRef<HTMLElement | null>(null);
+  const messageAreaRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = externalScrollRef ?? messageAreaRef;
   const l = chatLayout();
 
@@ -86,13 +86,11 @@ export function ChatLayout({
     onResize: scroll.scrollIfLocked,
   });
 
-  const setMessageAreaRef = useCallback(
-    (el: HTMLElement | null) => {
-      messageAreaRef.current = el;
-      newMessages.contentRef(el);
-    },
-    [newMessages.contentRef],
-  );
+  // Open on the latest message. Later growth is followed by observing the content.
+  const { scrollIfLocked } = scroll;
+  useLayoutEffect(() => {
+    scrollIfLocked();
+  }, [scrollIfLocked]);
 
   const showButton = scroll.isScrolledUp || newMessages.hasNewMessages;
   const defaultButton = showButton ? (
@@ -113,8 +111,11 @@ export function ChatLayout({
 
   return (
     <div {...rest} style={boundedStyle} {...mergeProps(l.root, className)} ref={ref}>
-      <div {...mergeProps(l.messageArea)} ref={setMessageAreaRef}>
-        {hasVisibleContent(children) ? children : (emptyState ?? null)}
+      <div {...mergeProps(l.messageArea)} ref={messageAreaRef}>
+        {/* Observed for growth: the scroller's own box never changes as messages stream in. */}
+        <div ref={newMessages.contentRef}>
+          {hasVisibleContent(children) ? children : (emptyState ?? null)}
+        </div>
       </div>
       <div {...mergeProps(l.dock)}>
         {scrollButton === undefined ? defaultButton : scrollButton}
