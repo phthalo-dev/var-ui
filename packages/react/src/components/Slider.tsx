@@ -39,9 +39,10 @@ export type SliderProps = Omit<
     /** Called with the final value when the user stops dragging (or releases a key). */
     onValueCommit?: (value: number) => void;
     /**
-     * Native change event from the thumb's `<input type="range">` (`event.target` is the input).
-     * It is attached on the root in the capture phase, because react-aria stops `change` from
-     * bubbling, so `event.currentTarget` is the root and the handler runs before `onValueChange`.
+     * Change event from the thumb's `<input type="range">` (`event.target` is the input, holding
+     * the new value) for every change, by keyboard, pointer or assistive technology. It runs
+     * before `onValueChange`. It is attached on the root in the capture phase, so
+     * `event.currentTarget` is the root.
      */
     onChange?: ChangeEventHandler<HTMLInputElement>;
     /** Lowest value. @default 0 */
@@ -100,10 +101,26 @@ export function Slider({
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
   const frame = useFieldFrame({ description, errorMessage, describedBy });
+  // react-aria moves the value by keyboard and pointer through state, so the range input never
+  // fires `input` itself. Fire it, as a native range does on each step, so `onChange` and native
+  // listeners see every change. React reports it only if the node's value differs from the one it
+  // last rendered, so the value goes through the prototype setter, past React's value tracker.
+  // A node that already holds the value changed natively and has fired its own event.
+  function handleValueChange(next: number) {
+    const input = inputRef.current;
+    if (input && input.value !== String(next)) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        String(next),
+      );
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    onValueChange?.(next);
+  }
   return (
     <AriaSlider
       {...(props as Partial<RACSliderProps>)}
-      {...toRacProps({ value, defaultValue, onValueChange, disabled })}
+      {...toRacProps({ value, defaultValue, onValueChange: handleValueChange, disabled })}
       minValue={min}
       maxValue={max}
       onChangeEnd={onValueCommit}
