@@ -11,7 +11,6 @@ import {
 import { dateRangeInput } from '@var-ui/core/components/dateRangeInput';
 import { Icon } from '../icons';
 import { mergeProps } from 'typestyles';
-import type { FieldMeta } from './Field';
 import { RacFieldFrame, racInvalid } from './FieldFrame';
 import { CalendarPopover } from '../internal/CalendarBody';
 import { splitDataAttributes, type DateFieldBaseProps } from '../internal/dateFieldProps';
@@ -20,52 +19,69 @@ import { useResolvedControlSize } from '../internal/controlSizeContext';
 
 type DateRangePickerRac<T extends DateValue> = RACDateRangePickerProps<T>;
 
-export type DateRangeInputProps<T extends DateValue = DateValue> = DateFieldBaseProps<
-  DateRangePickerRac<T>
-> & {
-  /** Controlled range (`{ start, end }`). `null` means controlled-empty. */
-  value?: DateRangePickerRac<T>['value'];
-  /** Initial range when uncontrolled. */
-  defaultValue?: DateRangePickerRac<T>['defaultValue'];
-  /** Called with the new range, or `null` when the field is cleared. */
-  onValueChange?: NonNullable<DateRangePickerRac<T>['onChange']>;
-  /** Earliest selectable date. */
-  min?: DateRangePickerRac<T>['minValue'];
-  /** Latest selectable date. */
-  max?: DateRangePickerRac<T>['maxValue'];
-  /** Marks dates as unavailable: they cannot be selected. */
-  unavailable?: DateRangePickerRac<T>['isDateUnavailable'];
-  /** Whether a range may include unavailable dates. */
-  allowsNonContiguousRanges?: boolean;
-  placeholderValue?: DateRangePickerRac<T>['placeholderValue'];
-  /** Smallest unit shown as an editable segment. */
-  granularity?: DateRangePickerRac<T>['granularity'];
-  hourCycle?: DateRangePickerRac<T>['hourCycle'];
-  hideTimeZone?: boolean;
-  shouldForceLeadingZeros?: boolean;
-  firstDayOfWeek?: DateRangePickerRac<T>['firstDayOfWeek'];
-  /** Custom validation; return a message (or messages) to mark the field invalid. */
-  validate?: DateRangePickerRac<T>['validate'];
-  /** Controlled open state of the calendar popover. */
-  open?: boolean;
-  /** Initial open state when uncontrolled. */
-  defaultOpen?: boolean;
-  /** Called when the calendar popover opens or closes. */
-  onOpenChange?: (open: boolean) => void;
-  /** Close the popover after a range is picked. @default true */
-  shouldCloseOnSelect?: boolean;
-  /** Ref to the start-date segmented input (the field's primary control). */
-  ref?: Ref<HTMLDivElement>;
-};
+/**
+ * A range submits two values, so it takes two names, given together or not at all.
+ * Naming one end alone would silently drop the other from the form.
+ */
+type DateRangeFormNames =
+  | {
+      /** Name the start date is submitted under (ISO 8601). Requires `endName`. */
+      startName: string;
+      /** Name the end date is submitted under (ISO 8601). Requires `startName`. */
+      endName: string;
+    }
+  | { startName?: never; endName?: never };
+
+export type DateRangeInputProps<T extends DateValue = DateValue> = Omit<
+  DateFieldBaseProps<DateRangePickerRac<T>>,
+  'name'
+> &
+  DateRangeFormNames & {
+    /** Controlled range (`{ start, end }`). `null` means controlled-empty. */
+    value?: DateRangePickerRac<T>['value'];
+    /** Initial range when uncontrolled. */
+    defaultValue?: DateRangePickerRac<T>['defaultValue'];
+    /** Called with the new range, or `null` when the field is cleared. */
+    onValueChange?: NonNullable<DateRangePickerRac<T>['onChange']>;
+    /** Earliest selectable date. */
+    min?: DateRangePickerRac<T>['minValue'];
+    /** Latest selectable date. */
+    max?: DateRangePickerRac<T>['maxValue'];
+    /** Marks dates as unavailable: they cannot be selected. */
+    unavailable?: DateRangePickerRac<T>['isDateUnavailable'];
+    /** Whether a range may include unavailable dates. */
+    allowsNonContiguousRanges?: boolean;
+    placeholderValue?: DateRangePickerRac<T>['placeholderValue'];
+    /** Smallest unit shown as an editable segment. */
+    granularity?: DateRangePickerRac<T>['granularity'];
+    hourCycle?: DateRangePickerRac<T>['hourCycle'];
+    hideTimeZone?: boolean;
+    shouldForceLeadingZeros?: boolean;
+    firstDayOfWeek?: DateRangePickerRac<T>['firstDayOfWeek'];
+    /** Custom validation; return a message (or messages) to mark the field invalid. */
+    validate?: DateRangePickerRac<T>['validate'];
+    /** Controlled open state of the calendar popover. */
+    open?: boolean;
+    /** Initial open state when uncontrolled. */
+    defaultOpen?: boolean;
+    /** Called when the calendar popover opens or closes. */
+    onOpenChange?: (open: boolean) => void;
+    /** Close the popover after a range is picked. @default true */
+    shouldCloseOnSelect?: boolean;
+    /** Ref to the start-date segmented input (the field's primary control). */
+    ref?: Ref<HTMLDivElement>;
+  };
 
 /**
  * A start-date/end-date field with segmented text entry for both, plus a
  * trigger button that opens a popover range-calendar. Wraps RAC's
  * `DateRangePicker`. `className`/`style` style the root; `ref` and `data-*`
- * attributes reach the start segmented input.
+ * attributes reach the start segmented input. In a form, `startName` and
+ * `endName` submit each end under its own name.
  *
  * ```tsx
  * <DateRangeInput label="Trip dates" value={value} onValueChange={setValue} />
+ * <DateRangeInput label="Stay" startName="checkIn" endName="checkOut" />
  * ```
  */
 export function DateRangeInput<T extends DateValue = DateValue>({

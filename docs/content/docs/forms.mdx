@@ -188,7 +188,7 @@ Use `noValidate` when Zod owns validation, otherwise the browser may block the s
 
 ### Controller
 
-Everything else is a composite control: several inputs, no `change` event for the value (a `Slider` moves by keyboard and pointer without one), a formatted text (`NumberInput`), or no `<input>` at all (`Select`, the date fields, `ToggleGroup`). react-hook-form's `register()` reads and writes one native node, so it cannot carry these. Use `Controller` (or `useController`) with the parsed `value` and `onValueChange`; `field.onBlur` goes to `onBlur`.
+Everything else is a composite control: several inputs, a value kept in state rather than in the native node (a `Slider` fires `onChange` from its range input, but `setValue()` and `reset()` write the node and do not move the thumb), a formatted text (`NumberInput`), or no `<input>` at all (`Select`, the date fields, `ToggleGroup`). react-hook-form's `register()` reads and writes one native node, so it cannot carry these. Use `Controller` (or `useController`) with the parsed `value` and `onValueChange`; `field.onBlur` goes to `onBlur`.
 
 | Component                         | `value` / `onValueChange`                       | `ref`                                                              |
 | --------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------ |

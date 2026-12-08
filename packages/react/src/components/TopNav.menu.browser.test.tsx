@@ -29,8 +29,8 @@ type BarProps = {
 };
 
 /**
- * For tests that click a mega trigger: the pointer reaches the trigger before the press, and a
- * hover open that lands first would make the press toggle the panel shut again (#414).
+ * For tests that click a mega trigger: the pointer reaches the trigger before the press, so a short
+ * open delay could open the panel by hover first, and the press would only keep it open.
  */
 const CLICK_ONLY = 60_000;
 
@@ -124,7 +124,7 @@ describe('TopNav.MegaMenu', () => {
     ]);
   });
 
-  test.fails('a click on the trigger after hovering it keeps the panel open (#414)', async () => {
+  test('a click on the trigger after hovering it keeps the panel open', async () => {
     renderUI(<Bar />);
     await userEvent.hover(trigger('Solutions'));
     await expect.element(link('Large teams')).toBeVisible();
@@ -159,16 +159,20 @@ describe('TopNav.MegaMenu', () => {
   test('keyboard: focus on the trigger opens the panel (focus)', async () => {
     const onSolutions = vi.fn<OverlayOpenChangeHandler>();
     renderUI(<Bar onSolutions={onSolutions} />);
+    // Stop the clock while tabbing: Products opens on focus too, and once open Tab enters it.
+    const advance = fakeClock();
     await userEvent.tab();
     await userEvent.tab();
     await userEvent.tab();
-    await expect.element(trigger('Solutions')).toHaveFocus();
-    await expect.element(link('Large teams')).toBeVisible();
-    await expect.element(trigger('Solutions')).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toBe(trigger('Solutions').element());
+    advance(20);
+    await raf();
+    expect(link('Large teams').query()).not.toBeNull();
+    expect(trigger('Solutions').element().getAttribute('aria-expanded')).toBe('true');
     expect(reasons(onSolutions)).toEqual([[true, 'focus']]);
   });
 
-  test.fails('keyboard: Tab into the panel keeps it open (#395)', async () => {
+  test('keyboard: Tab into the panel keeps it open', async () => {
     renderUI(<Bar megaOpenDelay={CLICK_ONLY} />);
     await userEvent.click(trigger('Solutions'));
     await expect.element(link('Large teams')).toBeVisible();
@@ -220,7 +224,7 @@ describe('TopNav.MegaMenu', () => {
     expect(reasons(onSolutions).slice(-1)[0]).toEqual([false, 'escape-key']);
   });
 
-  test.fails('Escape from an item in the panel closes it and returns focus to the trigger (#396)', async () => {
+  test('Escape from an item in the panel closes it and returns focus to the trigger', async () => {
     renderUI(<Bar megaOpenDelay={CLICK_ONLY} />);
     await userEvent.click(trigger('Solutions'));
     const teams = link('Large teams');
@@ -242,7 +246,7 @@ describe('TopNav.MegaMenu', () => {
     expect(reasons(onSolutions).slice(-1)[0]).toEqual([false, 'outside-press']);
   });
 
-  test.fails('a click inside the panel keeps it open (#395)', async () => {
+  test('a click inside the panel keeps it open', async () => {
     await page.viewport(1024, 768);
     renderUI(<Bar megaOpenDelay={CLICK_ONLY} />);
     await userEvent.click(trigger('Solutions'));
@@ -325,11 +329,18 @@ describe('TopNav.Menu', () => {
     await expect.element(link('Analytics')).toBeVisible();
     await userEvent.tab();
     await expect.element(link('Analytics')).toHaveFocus();
+    const advance = fakeClock();
+    // Focus returns to the trigger of the open menu.
     await userEvent.tab({ shift: true });
-    await expect.element(trigger('Products')).toHaveFocus();
+    expect(document.activeElement).toBe(trigger('Products').element());
     await userEvent.keyboard('{Escape}');
-    await expect.element(link('Analytics')).not.toBeInTheDocument();
-    await expect.element(trigger('Products')).toHaveFocus();
+    await raf();
+    expect(link('Analytics').query()).toBeNull();
+    // Far past the open delay: the focus that came back must not reopen the menu.
+    advance(1000);
+    await raf();
+    expect(link('Analytics').query()).toBeNull();
+    expect(document.activeElement).toBe(trigger('Products').element());
   });
 
   test.fails('Escape from an item closes it and returns focus to the trigger (#398)', async () => {

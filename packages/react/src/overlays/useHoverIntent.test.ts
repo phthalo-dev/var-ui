@@ -24,6 +24,20 @@ describe('useHoverIntent', () => {
     // close of an already-closed overlay is a no-op
     expect(onOpenChange).not.toHaveBeenCalled();
   });
+
+  it('an open request while open does not reopen it after another close', () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    const { result } = renderHook(() => {
+      const root = useOverlayRoot({ onOpenChange, defaultOpen: true });
+      return { root, intent: useHoverIntent(root, { openDelay: 100, closeDelay: 50 }) };
+    });
+    // Focus comes back to the trigger of the open overlay, then something else closes it.
+    act(() => result.current.intent.scheduleOpen({ reason: 'focus' }));
+    act(() => void result.current.root.setOpen(false, { reason: 'escape-key' }));
+    act(() => void vi.advanceTimersByTime(500));
+    expect(result.current.root.open).toBe(false);
+    expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([false]);
+  });
 });
 
 describe('useHoverIntent warm-up and Escape', () => {
