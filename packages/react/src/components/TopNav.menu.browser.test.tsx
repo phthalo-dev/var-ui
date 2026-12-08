@@ -29,8 +29,8 @@ type BarProps = {
 };
 
 /**
- * For tests that click a mega trigger: the pointer reaches the trigger before the press, and a
- * hover open that lands first would make the press toggle the panel shut again (#414).
+ * For tests that click a mega trigger: the pointer reaches the trigger before the press, so a short
+ * open delay could open the panel by hover first, and the press would only keep it open.
  */
 const CLICK_ONLY = 60_000;
 
@@ -124,7 +124,7 @@ describe('TopNav.MegaMenu', () => {
     ]);
   });
 
-  test.fails('a click on the trigger after hovering it keeps the panel open (#414)', async () => {
+  test('a click on the trigger after hovering it keeps the panel open', async () => {
     renderUI(<Bar />);
     await userEvent.hover(trigger('Solutions'));
     await expect.element(link('Large teams')).toBeVisible();
@@ -168,7 +168,7 @@ describe('TopNav.MegaMenu', () => {
     expect(reasons(onSolutions)).toEqual([[true, 'focus']]);
   });
 
-  test.fails('keyboard: Tab into the panel keeps it open (#395)', async () => {
+  test('keyboard: Tab into the panel keeps it open', async () => {
     renderUI(<Bar megaOpenDelay={CLICK_ONLY} />);
     await userEvent.click(trigger('Solutions'));
     await expect.element(link('Large teams')).toBeVisible();
@@ -220,7 +220,7 @@ describe('TopNav.MegaMenu', () => {
     expect(reasons(onSolutions).slice(-1)[0]).toEqual([false, 'escape-key']);
   });
 
-  test.fails('Escape from an item in the panel closes it and returns focus to the trigger (#396)', async () => {
+  test('Escape from an item in the panel closes it and returns focus to the trigger', async () => {
     renderUI(<Bar megaOpenDelay={CLICK_ONLY} />);
     await userEvent.click(trigger('Solutions'));
     const teams = link('Large teams');
@@ -242,7 +242,7 @@ describe('TopNav.MegaMenu', () => {
     expect(reasons(onSolutions).slice(-1)[0]).toEqual([false, 'outside-press']);
   });
 
-  test.fails('a click inside the panel keeps it open (#395)', async () => {
+  test('a click inside the panel keeps it open', async () => {
     await page.viewport(1024, 768);
     renderUI(<Bar megaOpenDelay={CLICK_ONLY} />);
     await userEvent.click(trigger('Solutions'));
