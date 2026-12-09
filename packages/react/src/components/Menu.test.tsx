@@ -187,7 +187,7 @@ describe('Menu single choice (value / defaultValue / onValueChange)', () => {
 
   const open = async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sort' }));
-    await screen.findByRole('menu', { name: 'Sort' });
+    await screen.findByRole('menu', { name: 'Sort by' });
   };
 
   it('renders menuitemradio items with a check slot and checks defaultValue', async () => {
