@@ -8,24 +8,28 @@ const descriptionListLabelPosition = variant.enum(['start', 'top'], { default: '
 /**
  * Semantic key/value display chrome for `<dl>` / `<dt>` / `<dd>` pairs. Pair with
  * the React `DescriptionList` compound, which drives variant data attributes on
- * the root and item slots and assigns the `columns` CSS variable for numeric
- * column counts.
+ * the slots and assigns the `columns` CSS variable for numeric column counts.
+ *
+ * The `<dl>` (`list`) holds only the term/description groups; the title and the
+ * Show more toggle sit beside it inside `root`.
  *
  * ```tsx
  * const s = descriptionList({ columns: 'single', labelPosition: 'start' });
- * <dl className={s.root.className} {...s.root.attrs}>
- *   <div className={s.title.className}>Details</div>
- *   <div className={s.item.className}>
- *     <dt className={s.term.className}>Owner</dt>
- *     <dd className={s.details.className}>Ada</dd>
- *   </div>
- * </dl>
+ * <div className={s.root.className}>
+ *   <div className={s.title.className} id="details">Details</div>
+ *   <dl className={s.list.className} aria-labelledby="details">
+ *     <div className={s.item.className}>
+ *       <dt className={s.term.className}>Owner</dt>
+ *       <dd className={s.details.className}>Ada</dd>
+ *     </div>
+ *   </dl>
+ * </div>
  * ```
  */
 export const descriptionList = typestyles.recipe({
   name: 'description-list',
   layer: 'components',
-  slots: ['root', 'title', 'item', 'term', 'details', 'toggle'],
+  slots: ['root', 'title', 'list', 'item', 'term', 'details', 'toggle'],
   variants: {
     columns: descriptionListColumns,
     labelPosition: descriptionListLabelPosition,
@@ -43,14 +47,17 @@ export const descriptionList = typestyles.recipe({
         root: {
           display: 'grid',
           gap: vars.gap.var,
-          margin: 0,
         },
         title: {
-          gridColumn: '1 / -1',
           margin: 0,
           fontSize: t.fontSize.sm.var,
           fontWeight: t.fontWeight.semibold.var,
           color: vars.termColor.var,
+        },
+        list: {
+          display: 'grid',
+          gap: vars.gap.var,
+          margin: 0,
         },
         item: {
           display: 'grid',
@@ -70,17 +77,16 @@ export const descriptionList = typestyles.recipe({
           minWidth: 0,
         },
         toggle: {
-          gridColumn: '1 / -1',
           justifySelf: 'start',
         },
       },
       variants: {
         columns: {
           single: {
-            root: { gridTemplateColumns: '1fr' },
+            list: { gridTemplateColumns: '1fr' },
           },
           multi: {
-            root: {
+            list: {
               gridTemplateColumns: `repeat(${vars.columns.var}, minmax(0, 1fr))`,
             },
           },

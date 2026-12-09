@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef, JSX, ReactNode } from 'react';
-import { Children, createContext, useContext, useMemo, useState } from 'react';
+import { Children, createContext, useContext, useId, useMemo, useState } from 'react';
 import { button } from '@var-ui/core/components/button';
 import { descriptionList as descriptionListStyles } from '@var-ui/core/components/descriptionList';
 import { recipeVars, styleVars } from '@var-ui/core/components/styleVars';
@@ -20,7 +20,9 @@ export type DescriptionListItemData = {
 export type DescriptionListProps = Omit<ComponentPropsWithRef<'dl'>, 'children' | 'title'> & {
   columns?: NonNullable<DescriptionListVariantProps['columns']> | number;
   labelPosition?: NonNullable<DescriptionListVariantProps['labelPosition']>;
+  /** Collapse to this many items, with a Show more toggle after the list. */
   maxItems?: number;
+  /** Heading shown above the list; it also names the list. */
   title?: ReactNode;
   items?: DescriptionListItemData[];
   children?: ReactNode;
@@ -89,6 +91,8 @@ function DescriptionListItemContent({
 /**
  * Semantic key/value display using `<dl>` / `<dt>` / `<dd>`.
  * Supports compound `DescriptionList.Item` children or an `items` array.
+ * The `<dl>` holds only the items; `title` and the Show more toggle sit beside it.
+ * `className`/`style` style the root; `ref` and every other native attribute reach the `<dl>`.
  *
  * ```tsx
  * <DescriptionList columns="single" maxItems={4} title="Details">
@@ -107,10 +111,14 @@ export function DescriptionList({
   showLessLabel = 'Show less',
   className,
   style,
+  id,
   ref,
   ...rest
 }: DescriptionListProps): JSX.Element {
   const [expanded, setExpanded] = useState(false);
+  const titleId = useId();
+  const generatedListId = useId();
+  const listId = id ?? generatedListId;
   const resolvedLabelPosition = labelPosition ?? (columns === 'single' ? 'start' : 'top');
   const recipeColumns = typeof columns === 'number' ? 'multi' : columns;
   const s = descriptionListStyles({
@@ -135,14 +143,24 @@ export function DescriptionList({
 
   return (
     <DescriptionListContext.Provider value={{ styles: s }}>
-      <dl
-        {...rest}
+      <div
         {...mergeProps(s.root, className)}
         style={rootStyle ? { ...style, ...rootStyle } : style}
-        ref={ref}
       >
-        {title != null ? <div {...mergeProps(s.title)}>{title}</div> : null}
-        {visibleContent}
+        {title != null ? (
+          <div id={titleId} {...mergeProps(s.title)}>
+            {title}
+          </div>
+        ) : null}
+        <dl
+          id={listId}
+          aria-labelledby={title != null ? titleId : undefined}
+          {...rest}
+          {...mergeProps(s.list)}
+          ref={ref}
+        >
+          {visibleContent}
+        </dl>
         {isCollapsible ? (
           <button
             type="button"
@@ -150,12 +168,14 @@ export function DescriptionList({
               s.toggle,
               button({ tone: 'accent', appearance: 'ghost', size: 'sm' }).className,
             )}
+            aria-expanded={expanded}
+            aria-controls={listId}
             onClick={() => setExpanded((value) => !value)}
           >
             {expanded ? showLessLabel : showMoreLabel}
           </button>
         ) : null}
-      </dl>
+      </div>
     </DescriptionListContext.Provider>
   );
 }
