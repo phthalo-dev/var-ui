@@ -129,7 +129,9 @@ export const tabs = typestyles.recipe({
             content: '""',
             position: 'absolute',
             bottom: 0,
-            insetInlineStart: 0,
+            // Physical `left`, like the `offsetLeft` the indicator script measures `x` from, so the
+            // translation starts from the same edge in either writing direction.
+            left: 0,
             width: vars.indicatorWidth.var,
             height: vars.railWidth.var,
             borderRadius: `${vars.railRadius.var} ${vars.railRadius.var} 0 0`,

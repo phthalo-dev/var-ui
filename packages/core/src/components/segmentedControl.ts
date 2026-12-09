@@ -133,7 +133,9 @@ export const segmentedControl = typestyles.recipe({
             position: 'absolute',
             top: trackPadding,
             bottom: trackPadding,
-            insetInlineStart: 0,
+            // Physical `left`, like the `offsetLeft` the indicator script measures `x` from, so the
+            // translation starts from the same edge in either writing direction.
+            left: 0,
             width: vars.indicatorWidth.var,
             borderRadius: segmentRadius,
             backgroundColor: vars.indicatorBackground.var,
