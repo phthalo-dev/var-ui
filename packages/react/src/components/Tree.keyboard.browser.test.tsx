@@ -44,11 +44,18 @@ describe('Tree keyboard', () => {
     await expect.element(row('App.tsx')).toHaveFocus();
   });
 
-  test.fails('Tab enters a selectable tree at the selected row (#390)', async () => {
+  test('Tab enters a selectable tree at the selected row', async () => {
     renderUI(<Files defaultExpanded={['src']} defaultValue="readme" />);
     await userEvent.click(page.getByRole('button', { name: 'Before' }));
     await userEvent.tab();
-    await expect.element(row('README.md'), { timeout: 2000 }).toHaveFocus();
+    await expect.element(row('README.md')).toHaveFocus();
+  });
+
+  test('a selected row inside a collapsed branch is not the entry point; the first row is', async () => {
+    renderUI(<Files defaultValue="app" />);
+    await userEvent.click(page.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    await expect.element(row('src')).toHaveFocus();
   });
 
   test('Up and Down move through visible rows, skip disabled rows and stop at the ends', async () => {
