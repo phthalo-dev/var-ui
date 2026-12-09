@@ -85,10 +85,6 @@ function Frame({ children }: { children: ReactNode }) {
 }
 
 describe.each(DIRECTIONS)('indicators follow the selected item (%s)', (direction) => {
-  // In RTL the horizontal indicators are drawn from the wrong edge (#417).
-  const horizontal = direction === 'rtl' ? test.fails : test;
-  const known = direction === 'rtl' ? ' (#417)' : '';
-
   test.fails('Tabs: the underline spans the selected tab on first paint (#416)', async () => {
     renderUI(
       <Frame>
@@ -102,7 +98,7 @@ describe.each(DIRECTIONS)('indicators follow the selected item (%s)', (direction
     await expectIndicatorOn(list, tab.element(), underline(tab.element()), 'x');
   });
 
-  horizontal(`Tabs: choosing a tab moves the underline to it${known}`, async () => {
+  test('Tabs: choosing a tab moves the underline to it', async () => {
     renderUI(
       <Frame>
         <Tabs defaultValue="two" tabs={TABS} />
@@ -116,7 +112,7 @@ describe.each(DIRECTIONS)('indicators follow the selected item (%s)', (direction
     await expectIndicatorOn(list, tab.element(), underline(tab.element()), 'x');
   });
 
-  horizontal(`SegmentedControl: the pill spans the selected segment${known}`, async () => {
+  test('SegmentedControl: the pill spans the selected segment', async () => {
     renderUI(
       <Frame>
         <SegmentedControl
@@ -141,7 +137,7 @@ describe.each(DIRECTIONS)('indicators follow the selected item (%s)', (direction
     await expectIndicatorOn(group, segment, { x: r.left + r.width / 2, y: r.top + 4 }, 'x');
   });
 
-  horizontal(`TopNav: the pill spans the selected item${known}`, async () => {
+  test('TopNav: the pill spans the selected item', async () => {
     renderUI(
       <TopNav label="Sections">
         {['Docs', 'Components', 'Theming'].map((label) => (

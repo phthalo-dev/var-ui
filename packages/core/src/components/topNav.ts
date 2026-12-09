@@ -207,7 +207,9 @@ export const topNav = typestyles.recipe({
             content: '""',
             position: 'absolute',
             insetBlockStart: '50%',
-            insetInlineStart: 0,
+            // Physical `left`, like the `offsetLeft` the indicator script measures `x` from, so the
+            // translation starts from the same edge in either writing direction.
+            left: 0,
             height: t.size.control.md.var,
             width: vars.indicatorWidth.var,
             borderRadius: t.radius.navItem.var,
