@@ -283,7 +283,7 @@ function MenuTrigger({ onKeyDown, ...props }: MenuTriggerProps): JSX.Element {
       onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
         onKeyDown?.(event as never);
         const strategy = OPEN_KEYS[event.key];
-        if (!strategy || event.defaultPrevented || root.open) return;
+        if (!strategy || event.isDefaultPrevented() || root.open) return;
         event.preventDefault();
         openWith(strategy);
       }}
