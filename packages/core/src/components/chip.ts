@@ -17,8 +17,8 @@ import {
 
 /** The box the chip's spacing reserves for the remove icon. */
 const removeBox = '1.25rem';
-/** The remove button's target: 24px (WCAG 2.5.8), centred on that box. */
-const removeTarget = '1.5rem';
+/** The remove button's target: the minimum pointer target (WCAG 2.5.8), centred on that box. */
+const removeTarget = t.size.target.min.var;
 /** How far the target reaches past each side of the box; offsets subtract it. */
 const removeTargetOverhang = `calc((${removeTarget} - ${removeBox}) / 2)`;
 
@@ -103,8 +103,8 @@ export const chip = typestyles.recipe({
           color: vars.textColor.var,
           [vars.selectedBorder.name]: vars.solidBg.var,
           '&[data-interactive]': {
-            // A 24px target (WCAG 2.5.8).
-            minHeight: '1.5rem',
+            // At least the minimum pointer target (WCAG 2.5.8).
+            minHeight: t.size.target.min.var,
             cursor: 'pointer',
             transition: t.transition.chrome.var,
             '&:hover:not([data-disabled])': {
@@ -153,7 +153,7 @@ export const chip = typestyles.recipe({
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
         },
-        // A 24px target (WCAG 2.5.8) around the icon. In a static chip it overhangs the chip's
+        // The minimum pointer target (WCAG 2.5.8) around the icon. In a static chip it overhangs the chip's
         // block padding, so the chip is as tall as the target.
         removeButton: {
           display: 'inline-flex',
