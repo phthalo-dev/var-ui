@@ -15,6 +15,13 @@ import {
   toneChannelAssignments,
 } from '../shared/semanticTone';
 
+/** The box the chip's spacing reserves for the remove icon. */
+const removeBox = '1.25rem';
+/** The remove button's target: the minimum pointer target (WCAG 2.5.8), centred on that box. */
+const removeTarget = t.size.target.min.var;
+/** How far the target reaches past each side of the box; offsets subtract it. */
+const removeTargetOverhang = `calc((${removeTarget} - ${removeBox}) / 2)`;
+
 /**
  * Compact pill-shaped label for filters, tags, and removable tokens.
  *
@@ -96,6 +103,8 @@ export const chip = typestyles.recipe({
           color: vars.textColor.var,
           [vars.selectedBorder.name]: vars.solidBg.var,
           '&[data-interactive]': {
+            // At least the minimum pointer target (WCAG 2.5.8).
+            minHeight: t.size.target.min.var,
             cursor: 'pointer',
             transition: t.transition.chrome.var,
             '&:hover:not([data-disabled])': {
@@ -107,7 +116,7 @@ export const chip = typestyles.recipe({
           },
           '&[data-removable]': {
             // Room for the sibling remove button overlaid on the trailing edge.
-            paddingInlineEnd: `calc(${t.space.xs.var} + ${t.space.xxs.var} + 1.25rem)`,
+            paddingInlineEnd: `calc(${t.space.xs.var} + ${t.space.xxs.var} + ${removeBox})`,
           },
           // Paints the properties, not the appearance vars, so it outranks every appearance.
           '&[data-selected]': {
@@ -144,24 +153,30 @@ export const chip = typestyles.recipe({
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
         },
+        // The minimum pointer target (WCAG 2.5.8) around the icon. In a static chip it overhangs the chip's
+        // block padding, so the chip is as tall as the target.
         removeButton: {
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
           flexShrink: 0,
+          inlineSize: removeTarget,
+          blockSize: removeTarget,
           appearance: 'none',
           border: 'none',
           background: 'transparent',
           color: 'inherit',
           cursor: 'pointer',
           borderRadius: t.radius.full.var,
-          padding: '0.125rem',
-          marginInlineEnd: `calc(${t.space.xxs.var} * -0.5)`,
+          padding: 0,
+          marginBlock: `calc(-1 * ${t.space.xxs.var})`,
+          marginInlineEnd: `calc(${t.space.xxs.var} * -0.5 - ${removeTargetOverhang})`,
           '&[data-overlay]': {
             position: 'absolute',
-            insetInlineEnd: t.space.xs.var,
+            insetInlineEnd: `calc(${t.space.xs.var} - ${removeTargetOverhang})`,
             insetBlockStart: '50%',
             transform: 'translateY(-50%)',
+            marginBlock: 0,
             marginInlineEnd: 0,
             // Tints whatever fill it overlays, selected or not.
             '&:hover': {
