@@ -30,7 +30,8 @@ function Resume({
   );
 }
 
-const dropzone = () => page.getByRole('button', { name: 'Resume' });
+/** Named by the label, then its visible text ("Choose file", or the chosen file's name). */
+const dropzone = () => page.getByRole('button', { name: /^Resume / });
 const clear = () => page.getByRole('button', { name: 'Clear Resume' });
 const form = () => page.getByRole('form', { name: 'Application' });
 const input = () =>
@@ -167,7 +168,19 @@ describe('FileInput picker', () => {
   });
 });
 
-test.fails('FileInput is accessible with a file and an error (#386)', async () => {
+test('the dropzone is named by its label and its visible text (Label in Name)', async () => {
+  renderUI(<Resume />);
+  await expect.element(dropzone()).toHaveAccessibleName('Resume Choose file');
+  await dropFiles(dropzone().element(), ['resume.txt']);
+  await expect.element(dropzone()).toHaveAccessibleName('Resume resume.txt');
+});
+
+test('FileInput is accessible empty', async () => {
+  renderUI(<Resume />);
+  await expectAccessible(form());
+});
+
+test('FileInput is accessible with a file and an error', async () => {
   renderUI(<Resume multiple maxFiles={1} description="PDF or text" />);
   await dropFiles(dropzone().element(), ['resume.txt', 'cover-letter.txt']);
   await expect.element(page.getByRole('alert')).toBeVisible();
