@@ -72,7 +72,7 @@ describe('Carousel', () => {
     await expect.poll(slidesInView).toEqual(['2 of 4']);
   });
 
-  test.fails('in a right-to-left page, Next still brings the following slide into view (#402)', async () => {
+  test('in a right-to-left page, Next still brings the following slide into view', async () => {
     renderUI(<Strip direction="rtl" />, { direction: 'rtl' });
     await expect.poll(slidesInView).toEqual(['1 of 4']);
     await userEvent.click(next());
