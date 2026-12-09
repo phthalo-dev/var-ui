@@ -68,17 +68,17 @@ export const pagination = typestyles.recipe({
           fontSize: t.fontSize.sm.var,
           color: vars.textColor.var,
         },
-        // Adjacent 24px targets: the dots sit 24px apart (WCAG 2.5.8).
+        // Adjacent minimum targets: no gap, so each dot's button is the whole spacing (WCAG 2.5.8).
         dotsContainer: {
           display: 'flex',
           alignItems: 'center',
         },
-        // The button is a 24px target (WCAG 2.5.8); the dot it paints stays `dotSize`.
+        // The button is the minimum pointer target (WCAG 2.5.8); the dot it paints stays `dotSize`.
         dot: {
           display: 'grid',
           placeItems: 'center',
-          width: '1.5rem',
-          height: '1.5rem',
+          width: t.size.target.min.var,
+          height: t.size.target.min.var,
           borderWidth: 0,
           padding: 0,
           borderRadius: '50%',
