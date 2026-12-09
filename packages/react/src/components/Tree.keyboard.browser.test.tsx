@@ -117,11 +117,11 @@ describe('Tree keyboard', () => {
     expect(onValueChange).toHaveBeenLastCalledWith('readme');
   });
 
-  test.fails('RTL reverses Left and Right (#388)', async () => {
+  test('RTL reverses Left and Right', async () => {
     renderUI(<Files />, { direction: 'rtl' });
     focusRow('src');
     await userEvent.keyboard('{ArrowLeft}');
-    await expect.element(row('src'), { timeout: 2000 }).toHaveAttribute('aria-expanded', 'true');
+    await expect.element(row('src')).toHaveAttribute('aria-expanded', 'true');
     await userEvent.keyboard('{ArrowRight}');
     await expect.element(row('src')).toHaveAttribute('aria-expanded', 'false');
   });

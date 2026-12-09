@@ -107,14 +107,14 @@ describe('TabList keyboard', () => {
     await expect.element(tab('Overview'), { timeout: 2000 }).toHaveFocus();
   });
 
-  test.fails('RTL reverses Left and Right (#388)', async () => {
+  test('RTL reverses Left and Right', async () => {
     renderUI(<Sections />, { direction: 'rtl' });
     (tab('Activity').element() as HTMLElement).focus();
     const activity = tab('Activity').element().getBoundingClientRect();
     const reports = tab('Reports').element().getBoundingClientRect();
     expect(reports.right).toBeLessThanOrEqual(activity.left + 1);
     await userEvent.keyboard('{ArrowLeft}');
-    await expect.element(tab('Reports'), { timeout: 2000 }).toHaveFocus();
+    await expect.element(tab('Reports')).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
     await expect.element(tab('Activity')).toHaveFocus();
   });
