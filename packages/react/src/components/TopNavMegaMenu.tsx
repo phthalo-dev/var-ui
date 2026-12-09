@@ -46,9 +46,8 @@ export type TopNavMegaMenuProps = Omit<ComponentPropsWithRef<'button'>, 'childre
 };
 
 /**
- * Full-width panel below the bar, positioned relative to the nearest
- * positioned ancestor (the `TopNav` root) rather than the trigger, so it
- * spans the whole bar.
+ * Full-width panel below the bar: anchored to the `TopNav` root (CSS anchor positioning), so it
+ * spans the whole bar whatever zone the trigger sits in.
  *
  * Hover or focus on the trigger opens it after `openDelay`. The pointer or focus leaving the
  * trigger and panel closes it after `closeDelay`; focus moving between them, or to no element (a
@@ -133,9 +132,8 @@ export function TopNavMegaMenu({
 
   return (
     // The wrapper is `display: contents` (`megaRoot`), so the trigger stays a direct flex
-    // item of the bar zone it's rendered in, while the panel (position: absolute,
-    // positioned off the `nav` root) is unaffected either way. Props and `ref` go to
-    // the trigger button.
+    // item of the bar zone it's rendered in, while the panel (anchored to the `nav` root) is
+    // unaffected either way. Props and `ref` go to the trigger button.
     <div
       ref={containerRef}
       onKeyDown={handleKeyDown}

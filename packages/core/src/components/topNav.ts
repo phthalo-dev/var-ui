@@ -11,6 +11,11 @@ import { pressedState } from '../internal/press';
 import { neutralHoverChip } from '../shared/semanticTone';
 /** Internal CSS variables for theme overrides (`vars` on `createDesignTheme`). */
 const topNavVarDefinitions = {
+  /**
+   * The bar's `anchor-name`, which an open mega panel is anchored to. Give each bar on a page its
+   * own (the React `TopNav` does), or two bars' panels share one anchor.
+   */
+  anchor: { value: '--var-ui-top-nav', syntax: '*' },
   /** Edge fades of the `start` zone when its items overflow (scroll-driven). */
   scrollFadeStart: { ...atProperty.length, value: '0px' },
   scrollFadeEnd: { ...atProperty.length, value: '0px' },
@@ -135,6 +140,7 @@ export const topNav = typestyles.recipe({
       base: {
         root: {
           position: 'relative',
+          anchorName: vars.anchor.var,
           display: 'flex',
           alignItems: 'center',
           gap: t.space.md.var,
@@ -195,10 +201,8 @@ export const topNav = typestyles.recipe({
             start: vars.scrollFadeStart,
             end: vars.scrollFadeEnd,
           }),
-          // An open mega panel is positioned off this zone (`top: 100%`); the scroller and its
-          // edge-fade mask would both clip it, so the zone stops scrolling while one is open.
+          // An open mega panel is a descendant: the edge-fade mask would fade it too.
           '&:has([aria-haspopup="true"][aria-expanded="true"])': {
-            overflowX: 'visible',
             maskImage: 'none',
           },
           // The selected pill: one shape that slides between items (`observeTopNavIndicator`).
@@ -360,11 +364,14 @@ export const topNav = typestyles.recipe({
         megaRoot: {
           display: 'contents',
         },
+        // Anchored to the bar, not to its containing block (the scrolling `start` zone): it spans
+        // the bar, directly below it, and the zone's scrolling does not clip it.
         megaPanel: {
-          position: 'absolute',
-          top: '100%',
-          insetInlineStart: 0,
-          insetInlineEnd: 0,
+          position: 'fixed',
+          positionAnchor: vars.anchor.var,
+          top: 'anchor(bottom)',
+          left: 'anchor(left)',
+          right: 'anchor(right)',
           display: 'grid',
           gridTemplateColumns: '1fr auto',
           gap: t.space.xl.var,
