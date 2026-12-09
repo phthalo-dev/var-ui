@@ -1,4 +1,4 @@
-import { atProperty, type RecipeVariants } from 'typestyles';
+import { atProperty, variant, type RecipeVariants, type VariantOptions } from 'typestyles';
 import { typestyles } from '../runtime';
 import { designTokens as t } from '../tokens';
 import { focusRing } from '../internal/focusRing';
@@ -8,11 +8,20 @@ import { atForcedColors } from '../theme/conditions';
 import { controlSizeVariants, indicatorSize } from '../internal/controlSize';
 import { controlSize } from '../shared/variantAxes';
 
+const radioOrientation = variant.enum(['vertical', 'horizontal'], { default: 'vertical' });
+
+/** `radio` `orientation`: options stacked in a column, or in a row that wraps. */
+export type RadioOrientation = VariantOptions<typeof radioOrientation>;
+
+/**
+ * Radio group chrome. `group` holds the label, the `options` and the field text; `orientation`
+ * lays the options out in a column or a row.
+ */
 export const radio = typestyles.recipe({
   name: 'radio',
   layer: 'components',
-  slots: ['group', 'item', 'control', 'label', 'groupLabel'],
-  variants: { size: controlSize },
+  slots: ['group', 'options', 'item', 'control', 'label', 'groupLabel'],
+  variants: { size: controlSize, orientation: radioOrientation },
   vars: {
     controlBorder: {
       ...atProperty.color,
@@ -31,6 +40,10 @@ export const radio = typestyles.recipe({
     return {
       base: {
         group: {
+          display: 'grid',
+          gap: t.space.xxs.var,
+        },
+        options: {
           display: 'grid',
           gap: t.space.xxs.var,
         },
@@ -71,6 +84,17 @@ export const radio = typestyles.recipe({
         },
       },
       variants: {
+        orientation: {
+          vertical: {},
+          horizontal: {
+            options: {
+              display: 'flex',
+              flexWrap: 'wrap',
+              columnGap: t.space.md.var,
+              rowGap: t.space.xxs.var,
+            },
+          },
+        },
         size: controlSizeVariants((size) => {
           const m = indicatorSize(size);
           return {

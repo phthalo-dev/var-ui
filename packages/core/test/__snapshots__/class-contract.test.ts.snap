@@ -1462,7 +1462,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   },
   "radio": {
     "axes": [
+      "data-orientation",
       "data-size",
+      "orientation",
       "size",
     ],
     "slots": {
@@ -1471,6 +1473,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "groupLabel": "var-ui-radio__groupLabel",
       "item": "var-ui-radio__item",
       "label": "var-ui-radio__label",
+      "options": "var-ui-radio__options",
     },
     "vars": [
       "--var-ui-radio-controlborder",
