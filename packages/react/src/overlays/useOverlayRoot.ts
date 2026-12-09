@@ -95,6 +95,9 @@ function useElementState() {
  * tracking, and close-reason derivation. Enter and exit are CSS (`@starting-style`), so the root has
  * no presence state; shells keep children mounted through the exit with `useMountedWhileAnimating`.
  *
+ * A close with reason `escape-key` while focus is inside the popup returns focus to the trigger.
+ * Other closes leave focus alone, as native light dismiss does.
+ *
  * The reason of a change comes from, in order: an explicit `setOpen(next, {reason})`; the last
  * DOM event the hook observed with native listeners (document `keydown` Escape, `pointerdown`
  * outside the popup and trigger, `focusout` leaving them; on the trigger `pointerdown`, `click`,
@@ -121,6 +124,14 @@ export function useOverlayRoot({
   });
   const stashRef = useRef<Stash | null>(null);
 
+  /** Focus the trigger when focus is inside the popup (closing would drop it to `<body>`). */
+  const returnFocusToTrigger = () => {
+    const trigger = triggerRef.current;
+    if (trigger && contains(popupRef.current, document.activeElement)) {
+      trigger.focus({ preventScroll: true });
+    }
+  };
+
   const setOpen = useCallback((next: boolean, options?: OverlayRequestOptions): boolean => {
     const stash = stashRef.current;
     stashRef.current = null;
@@ -134,6 +145,9 @@ export function useOverlayRoot({
     });
     handler?.(next, details);
     if (details.isCanceled) return false;
+    // Escape returns focus to the trigger, as it does for a native popover or dialog. Moved
+    // before the close commits, so hover intent sees an open overlay and schedules no reopen.
+    if (!next && details.reason === 'escape-key') returnFocusToTrigger();
     if (!controlled) setUncontrolledOpen(next);
     return true;
   }, []);
