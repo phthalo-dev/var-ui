@@ -1327,6 +1327,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     },
     "vars": [
       "--var-ui-pagination-dotcolor",
+      "--var-ui-pagination-dotsize",
       "--var-ui-pagination-textcolor",
     ],
   },
