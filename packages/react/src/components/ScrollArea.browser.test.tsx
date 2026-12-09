@@ -73,11 +73,26 @@ describe('ScrollArea fades', () => {
     await expect.poll(fadedEdges).toEqual(['left']);
   });
 
-  test.fails('mid-scroll, the bottom edge still fades while content remains below it (#404)', async () => {
+  test('mid-scroll, the bottom edge still fades while content remains below it', async () => {
     renderUI(<Vertical />);
     // Halfway: 300px of content is still below the bottom edge.
     scroller().scrollTop = 300;
     await expect.poll(fadedEdges, { timeout: 1000 }).toEqual(['top', 'bottom']);
+  });
+
+  test('mid-scroll, the end side still fades while content remains past it', async () => {
+    renderUI(
+      <ScrollArea
+        data-testid="area"
+        orientation="horizontal"
+        fade
+        style={{ height: 120, width: 200 }}
+      >
+        {red(800, 120)}
+      </ScrollArea>,
+    );
+    scroller().scrollLeft = 300;
+    await expect.poll(fadedEdges, { timeout: 1000 }).toEqual(['left', 'right']);
   });
 
   test('without the fade prop, no edge fades', async () => {

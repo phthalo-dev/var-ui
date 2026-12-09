@@ -77,6 +77,11 @@ export const scrollArea = typestyles.recipe({
         opacity: 0,
       }),
     };
+    // Start fades fade in over the first `fadeSize` of scroll; end fades mirror them, staying
+    // on until the last `fadeSize`. (Named ranges such as `exit` belong to view timelines; on a
+    // scroll timeline they cover the whole range.)
+    const startFadeRange = `0.0625rem ${vars.fadeSize.var}`;
+    const endFadeRange = `calc(100% - ${vars.fadeSize.var}) calc(100% - 0.0625rem)`;
     const verticalFadeStart = {
       position: 'sticky' as const,
       top: 0,
@@ -92,7 +97,7 @@ export const scrollArea = typestyles.recipe({
       ...fadeAnimationBase,
       animationName: scrollFadeIn,
       animationTimeline: 'scroll(nearest block)',
-      animationRange: `0.0625rem ${vars.fadeSize.var}`,
+      animationRange: startFadeRange,
     };
     const verticalFadeEnd = {
       position: 'sticky' as const,
@@ -109,7 +114,7 @@ export const scrollArea = typestyles.recipe({
       ...fadeAnimationBase,
       animationName: scrollFadeOut,
       animationTimeline: 'scroll(nearest block)',
-      animationRange: 'exit 0% exit 100%',
+      animationRange: endFadeRange,
     };
     const horizontalFadeStart = {
       position: 'sticky' as const,
@@ -129,7 +134,7 @@ export const scrollArea = typestyles.recipe({
       ...fadeAnimationBase,
       animationName: scrollFadeIn,
       animationTimeline: 'scroll(nearest inline)',
-      animationRange: `0.0625rem ${vars.fadeSize.var}`,
+      animationRange: startFadeRange,
     };
     const horizontalFadeEnd = {
       position: 'sticky' as const,
@@ -149,7 +154,7 @@ export const scrollArea = typestyles.recipe({
       ...fadeAnimationBase,
       animationName: scrollFadeOut,
       animationTimeline: 'scroll(nearest inline)',
-      animationRange: 'exit 0% exit 100%',
+      animationRange: endFadeRange,
     };
     return {
       base: {
