@@ -224,9 +224,29 @@ describe('removable Chip (real browser)', () => {
     await expect.element(page.getByRole('button', { name: 'Vue' })).not.toBeInTheDocument();
   });
 
-  test.fails('removable chips pass axe, target size included (#393)', async () => {
+  test('removable chips pass axe, target size included', async () => {
     renderUI(<Tags />, { icons: defaultIcons });
     await expectAccessible(page.getByRole('region', { name: 'Tags' }));
+  });
+
+  test('every chip control is at least a 24px target', async () => {
+    renderUI(
+      <div>
+        <Tags />
+        <Chip onRemove={() => {}}>TypeScript</Chip>
+      </div>,
+      { icons: defaultIcons },
+    );
+    const sizes = page
+      .getByRole('button')
+      .elements()
+      .filter((b) => b.textContent !== 'Before')
+      .map((b) => {
+        const r = b.getBoundingClientRect();
+        return [b.getAttribute('aria-label') ?? b.textContent, Math.min(r.width, r.height) >= 24];
+      });
+    expect(sizes.filter(([, ok]) => !ok)).toEqual([]);
+    expect(sizes).toHaveLength(7);
   });
 
   test.fails('focus moves to the next chip after the focused one is removed (#392)', async () => {
