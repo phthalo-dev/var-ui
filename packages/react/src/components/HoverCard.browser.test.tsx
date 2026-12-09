@@ -100,6 +100,33 @@ describe('HoverCard (real browser)', () => {
     expect(reasons(onOpenChange).slice(-1)[0]).toEqual([false, 'escape-key']);
   });
 
+  test('Escape with focus inside the card returns focus to the trigger, and it stays closed', async () => {
+    renderUI(<Fixture />);
+    await userEvent.tab();
+    await expect.element(card()).toBeVisible();
+    await userEvent.tab();
+    await expect.element(page.getByRole('link', { name: 'more' })).toHaveFocus();
+    const advance = fakeClock();
+    await userEvent.keyboard('{Escape}');
+    await raf();
+    expect(showing()).toBe(false);
+    expect(document.activeElement).toBe(trigger().element());
+    // Far past the open delay: the focus that came back does not reopen it.
+    advance(1000);
+    await raf();
+    expect(showing()).toBe(false);
+  });
+
+  test('a vetoed Escape leaves focus inside the card', async () => {
+    renderUI(<Fixture defaultOpen onOpenChange={(open, d) => (open ? undefined : d.cancel())} />);
+    const more = page.getByRole('link', { name: 'more' });
+    (more.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Escape}');
+    await raf();
+    await expect.element(card()).toBeVisible();
+    await expect.element(more).toHaveFocus();
+  });
+
   test('focus leaving to an unrelated element closes it', async () => {
     renderUI(<Fixture />);
     await userEvent.tab();

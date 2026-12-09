@@ -262,7 +262,7 @@ export function TopNavMenu({
           <Icon name="chevronDown" size="sm" />
         </RacLinkOrButton>
       </HoverCard.Trigger>
-      <HoverCard.Popup placement="bottom start">
+      <HoverCard.Popup placement="bottom start" aria-label={label}>
         <HoverCard.Content>
           <div {...mergeProps(s.menuList)}>
             {items.map((item) => {
