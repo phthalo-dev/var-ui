@@ -173,7 +173,7 @@ describe('Pagination', () => {
     expect(current()).toEqual(['Go to page 3']);
   });
 
-  test.fails('dots variant passes axe: each dot is a 24px target (#399)', async () => {
+  test('dots variant passes axe: each dot is a 24px target', async () => {
     renderUI(<Pagination variant="dots" page={1} totalPages={4} onValueChange={() => {}} />);
     await expect.element(page.getByRole('group', { name: 'Page indicators' })).toBeVisible();
     await expectAccessible(nav());
