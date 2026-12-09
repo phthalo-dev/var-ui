@@ -37,7 +37,7 @@ describe('PasswordInput reveal toggle', () => {
     await expect.element(hide()).toHaveFocus();
   });
 
-  test.fails('clicking the toggle while typing keeps focus and the caret in the field (#401)', async () => {
+  test('clicking the toggle while typing keeps focus and the caret in the field', async () => {
     renderUI(<PasswordInput label="Password" />);
     await userEvent.click(input());
     await userEvent.keyboard('hunter2{ArrowLeft}{ArrowLeft}');
