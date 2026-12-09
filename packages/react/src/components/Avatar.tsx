@@ -42,9 +42,10 @@ export function Avatar({
   ref,
   ...rest
 }: AvatarProps): JSX.Element {
-  const [errored, setErrored] = useState(false);
+  // The src that failed to load, so a later src gets its own chance.
+  const [failedSrc, setFailedSrc] = useState<string>();
   const a = avatar({ size });
-  const showImage = Boolean(src) && !errored;
+  const showImage = Boolean(src) && src !== failedSrc;
   return (
     <span {...rest} {...mergeProps(a.root, className)} ref={ref}>
       {showImage ? (
@@ -52,7 +53,7 @@ export function Avatar({
           {...mergeProps(a.image)}
           src={src}
           alt={alt ?? name ?? ''}
-          onError={() => setErrored(true)}
+          onError={() => setFailedSrc(src)}
         />
       ) : (
         <span
