@@ -41,7 +41,7 @@ describe('Avatar', () => {
     await expect.element(page.getByRole('img')).not.toBeInTheDocument();
   });
 
-  test.fails('a new src after a failure gets its own chance to load (#406)', async () => {
+  test('a new src after a failure gets its own chance to load', async () => {
     const { rerender } = renderUI(<Avatar src={MISSING} name="Ada Lovelace" />);
     await expect.element(page.getByText('AL')).toBeVisible();
     rerender(<Avatar src={GOOD} name="Ada Lovelace" />);
