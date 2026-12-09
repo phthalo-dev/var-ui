@@ -747,6 +747,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "slots": {
       "details": "var-ui-description-list__details",
       "item": "var-ui-description-list__item",
+      "list": "var-ui-description-list__list",
       "root": "var-ui-description-list",
       "term": "var-ui-description-list__term",
       "title": "var-ui-description-list__title",

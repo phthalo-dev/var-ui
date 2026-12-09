@@ -143,7 +143,6 @@ const cases: Case[] = [
       </List>
     ),
   },
-  { name: 'DescriptionList', tag: 'DL', ui: (ref) => <DescriptionList {...p(ref)} /> },
   {
     name: 'DescriptionList.Item',
     tag: 'DIV',
@@ -341,6 +340,27 @@ describe('handler + aria passthrough', () => {
     expect(root).toHaveClass('custom');
     expect(root.style.maxHeight).toBe('20rem');
     expect(table).not.toHaveClass('custom');
+  });
+
+  it('DescriptionList sends ref and native attrs to <dl>; className and style to the root', () => {
+    const ref = createRef<HTMLDListElement>();
+    render(
+      <DescriptionList
+        data-testid="d"
+        className="custom"
+        style={{ maxWidth: '20rem' }}
+        aria-label="Account"
+        ref={ref}
+      />,
+    );
+    const list = screen.getByTestId('d');
+    expect(list.tagName).toBe('DL');
+    expect(list.getAttribute('aria-label')).toBe('Account');
+    expect(ref.current).toBe(list);
+    const root = list.parentElement as HTMLElement;
+    expect(root).toHaveClass('custom');
+    expect(root.style.maxWidth).toBe('20rem');
+    expect(list).not.toHaveClass('custom');
   });
 
   it('Tabs applies className to the root', () => {

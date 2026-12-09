@@ -99,7 +99,7 @@ describe('DescriptionList (real browser)', () => {
     await expect.element(page.getByText('Plan')).not.toBeInTheDocument();
   });
 
-  test.fails('the title and Show more button sit outside the list of terms and descriptions (#394)', async () => {
+  test('the title and Show more button sit outside the list of terms and descriptions', async () => {
     renderUI(<Details />);
     await expectAccessible(page.getByRole('region', { name: 'Account' }));
     expect(await describedList()).toEqual([
@@ -108,5 +108,17 @@ describe('DescriptionList (real browser)', () => {
       'term "Region"',
       'definition "us-west"',
     ]);
+  });
+
+  test('Show more is a disclosure for the list', async () => {
+    renderUI(<Details />);
+    const toggle = page.getByRole('button', { name: 'Show more' });
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
+    const list = document.getElementById(toggle.element().getAttribute('aria-controls')!);
+    expect(list?.tagName).toBe('DL');
+    await userEvent.click(toggle);
+    await expect
+      .element(page.getByRole('button', { name: 'Show less' }))
+      .toHaveAttribute('aria-expanded', 'true');
   });
 });
