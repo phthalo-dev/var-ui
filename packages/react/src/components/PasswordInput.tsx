@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef, JSX } from 'react';
-import { useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Input, TextField as AriaTextField } from 'react-aria-components';
 import { passwordField } from '@var-ui/core/components/passwordField';
 import type { ControlSize } from '@var-ui/core';
@@ -8,6 +8,7 @@ import { RacFieldFrame, racInvalid } from './FieldFrame';
 import type { BaseTextFieldProps, RacTextFieldReplacedKeys } from './TextField';
 import { mergeProps } from 'typestyles';
 import { mergeRacClassName } from '../internal/racClassName';
+import { mergeRefs } from '../internal/mergeRefs';
 import { useControlSize } from '../internal/controlSizeContext';
 import { splitRacFieldProps } from '../internal/racFieldProps';
 import { uncontrolledDomRender } from '../internal/uncontrolledDom';
@@ -45,11 +46,36 @@ export function PasswordInput({
   hidePasswordLabel = 'Hide password',
   className,
   style,
+  ref,
   ...props
 }: PasswordInputProps): JSX.Element {
   const contextSize = useControlSize();
   const pf = passwordField({ size: size ?? contextSize ?? 'md' });
   const [visible, setVisible] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const setInput = useMemo(() => mergeRefs(inputRef, ref), [ref]);
+  // Changing an input's `type` moves the caret to the start. A toggle pressed while typing
+  // carries the selection across the change, so the next keystroke lands where the caret was.
+  const selectionToRestore = useRef<[number | null, number | null]>(null);
+
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    const selection = selectionToRestore.current;
+    if (!input || !selection) return;
+    selectionToRestore.current = null;
+    // Chromium rebuilds the field's editor, caret at 0, at the first layout after a `type`
+    // change. Lay out now, so the restored selection lands on the new editor.
+    input.getBoundingClientRect();
+    input.setSelectionRange(...selection);
+  }, [visible]);
+
+  const toggleVisible = () => {
+    const input = inputRef.current;
+    if (input && input === document.activeElement) {
+      selectionToRestore.current = [input.selectionStart, input.selectionEnd];
+    }
+    setVisible((v) => !v);
+  };
   const [rootProps, inputProps] = splitRacFieldProps(props);
   const isDisabled = rootProps.isDisabled;
 
@@ -64,6 +90,7 @@ export function PasswordInput({
         <div {...mergeProps(pf.inputWrapper)} data-disabled={isDisabled || undefined}>
           <Input
             {...inputProps}
+            ref={setInput}
             {...mergeProps(pf.input)}
             type={visible ? 'text' : 'password'}
             render={
@@ -73,7 +100,10 @@ export function PasswordInput({
           <button
             type="button"
             {...mergeProps(pf.visibilityToggle)}
-            onClick={() => setVisible((v) => !v)}
+            // A pointer press leaves focus, and the caret, in the field; Tab still reaches the
+            // toggle for keyboard users.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={toggleVisible}
             disabled={isDisabled}
             aria-label={visible ? hidePasswordLabel : showPasswordLabel}
             aria-pressed={visible}
