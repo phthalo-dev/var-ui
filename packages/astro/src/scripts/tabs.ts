@@ -1,4 +1,4 @@
-import { positionTabsIndicator } from '@var-ui/core/components/indicators/tabs';
+import { observeTabsIndicator } from '@var-ui/core/components/indicators/tabs';
 
 export function createTabsController(root: HTMLElement): void {
   if (root.hasAttribute('data-var-ui-tabs-initialized')) return;
@@ -21,12 +21,6 @@ export function createTabsController(root: HTMLElement): void {
     return panel?.getAttribute('role') === 'tabpanel' ? panel : null;
   }
 
-  function positionIndicator(): void {
-    const activeTab = tablist.querySelector('[role="tab"][aria-selected="true"]');
-    if (!(activeTab instanceof HTMLElement)) return;
-    positionTabsIndicator(tablist, activeTab);
-  }
-
   function selectTab(tab: HTMLElement): void {
     tabs.forEach((candidate) => {
       const selected = candidate === tab;
@@ -46,8 +40,6 @@ export function createTabsController(root: HTMLElement): void {
         panel.setAttribute('hidden', '');
       }
     });
-
-    positionIndicator();
   }
 
   tabs.forEach((tab) => {
@@ -99,5 +91,5 @@ export function createTabsController(root: HTMLElement): void {
     nextTab.focus();
   });
 
-  positionIndicator();
+  observeTabsIndicator(tablist);
 }

@@ -1,3 +1,5 @@
+import { observeSlidingIndicator, positionSlidingIndicator } from './sliding';
+
 /** CSS custom properties updated by `positionTabsIndicator` on the tabs list element. */
 export const tabsIndicatorCssVars = {
   x: '--var-ui-tabs-indicatorx',
@@ -5,14 +7,29 @@ export const tabsIndicatorCssVars = {
   opacity: '--var-ui-tabs-indicatoropacity',
 } as const;
 
+/** The selected tab (`data-selected`) directly inside a tabs list. */
+export function getActiveTab(list: HTMLElement): HTMLElement | null {
+  return list.querySelector<HTMLElement>(':scope > [data-selected]');
+}
+
 /** Position the shared tabs indicator to match the active tab. */
 export function positionTabsIndicator(list: HTMLElement, activeTab: HTMLElement | null): void {
-  if (!activeTab || activeTab.parentElement !== list) {
-    list.style.setProperty(tabsIndicatorCssVars.opacity, '0');
-    return;
-  }
+  positionSlidingIndicator(
+    list,
+    activeTab && activeTab.parentElement === list ? activeTab : null,
+    tabsIndicatorCssVars,
+  );
+}
 
-  list.style.setProperty(tabsIndicatorCssVars.opacity, '1');
-  list.style.setProperty(tabsIndicatorCssVars.width, `${activeTab.offsetWidth}px`);
-  list.style.setProperty(tabsIndicatorCssVars.x, `${activeTab.offsetLeft}px`);
+/**
+ * Keep the tabs underline under the `data-selected` tab: it slides when the selection moves and
+ * follows layout, font and content changes, and it is placed before the first paint without
+ * sliding in. Returns a cleanup function that disconnects the observers.
+ */
+export function observeTabsIndicator(list: HTMLElement): () => void {
+  return observeSlidingIndicator(list, {
+    cssVars: tabsIndicatorCssVars,
+    getActive: getActiveTab,
+    attributes: ['data-selected'],
+  });
 }

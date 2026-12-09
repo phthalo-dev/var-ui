@@ -1,4 +1,4 @@
-import { positionTabsIndicator } from '@var-ui/core/components/indicators/tabs';
+import { observeTabsIndicator } from '@var-ui/core/components/indicators/tabs';
 
 const INIT_ATTR = 'data-docs-page-bar-initialized';
 
@@ -31,17 +31,12 @@ function syncTabs(bar: HTMLElement): void {
     '[data-docs-page-tabs] [role="tab"][aria-selected="true"]',
   );
   const id = selected?.id.replace(/^tab-/, '');
-  let current: HTMLElement | null = null;
   bar.querySelectorAll<HTMLElement>('[data-docs-bar-tab]').forEach((button) => {
     const selected = button.dataset.docsBarTab === id;
     button.toggleAttribute('data-selected', selected);
-    if (selected) {
-      button.setAttribute('aria-current', 'true');
-      current = button;
-    } else button.removeAttribute('aria-current');
+    if (selected) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
   });
-  const list = bar.querySelector<HTMLElement>('[data-docs-bar-tabs]');
-  if (list) positionTabsIndicator(list, current);
 }
 
 /**
@@ -87,6 +82,9 @@ export function initDocsPageBar(): void {
       (panel ?? tab).scrollIntoView({ block: 'start', behavior: 'smooth' });
     });
   });
+
+  const barTabs = bar.querySelector<HTMLElement>('[data-docs-bar-tabs]');
+  if (barTabs) observeTabsIndicator(barTabs);
 
   if (tablist) {
     new MutationObserver(() => syncTabs(bar)).observe(tablist, {
