@@ -95,13 +95,33 @@ describe('Carousel', () => {
     await expect.element(next()).toHaveFocus();
   });
 
-  test.fails('the slide that Next brings into view is announced (#403)', async () => {
+  test('Next and Previous announce the slide they bring into view', async () => {
     renderUI(<Strip />);
+    // A polite status, empty until a button moves the carousel: scrolling alone changes no
+    // content, so a live region around the slides would stay silent.
+    const status = page.getByRole('status');
+    await expect.element(status).toHaveTextContent('');
     await userEvent.click(next());
     await expect.poll(slidesInView).toEqual(['2 of 4']);
-    // APG carousel: without autoplay, the slides container is a polite live region, so a screen
-    // reader user who presses Next hears the new slide.
-    const live = scroller().element().closest('[aria-live="polite"]');
-    expect(live, 'a polite live region around the slides').not.toBeNull();
+    await expect.element(status).toHaveTextContent('2 of 4');
+    await userEvent.click(previous());
+    await expect.element(status).toHaveTextContent('1 of 4');
+  });
+
+  test('the announcement uses the custom slide labels', async () => {
+    renderUI(
+      <div style={{ width: 240 }}>
+        <Carousel
+          label="Featured"
+          itemWidth="200px"
+          getSlideLabel={(i, n) => `Diapositiva ${i} de ${n}`}
+        >
+          <div>one</div>
+          <div>two</div>
+        </Carousel>
+      </div>,
+    );
+    await userEvent.click(next());
+    await expect.element(page.getByRole('status')).toHaveTextContent('Diapositiva 2 de 2');
   });
 });
