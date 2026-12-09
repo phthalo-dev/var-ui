@@ -8,8 +8,14 @@ import { ChatMessage } from './ChatMessage';
 import { ChatMessageList } from './ChatMessageList';
 
 const log = () => page.getByRole('log');
-/** The message area: the scroller around the log (it has no role of its own). */
-const scroller = () => log().element().parentElement!;
+/** The message area: the nearest scroller around the log (it has no role of its own). */
+const scroller = () => {
+  let el = log().element().parentElement!;
+  while (!['auto', 'scroll'].includes(getComputedStyle(el).overflowY)) {
+    el = el.parentElement!;
+  }
+  return el;
+};
 const jump = () => page.getByRole('button', { name: /^(Scroll to bottom|New messages)$/ });
 
 /** Distance in px between the bottom of the content and the bottom of the message area. */
@@ -63,12 +69,12 @@ describe('ChatLayout', () => {
     await expectAccessible(page.getByRole('log'));
   });
 
-  test.fails('opens on the latest message (#405)', async () => {
+  test('opens on the latest message', async () => {
     renderUI(<Chat count={10} />);
     await expect.poll(fromBottom, { timeout: 1000 }).toBeLessThanOrEqual(1);
   });
 
-  test.fails('stays pinned to the bottom while the last message streams in (#405)', async () => {
+  test('stays pinned to the bottom while the last message streams in', async () => {
     const { rerender } = renderUI(<Chat count={10} />);
     await scrollMessagesTo(scroller().scrollHeight);
     expect(fromBottom()).toBeLessThanOrEqual(1);
@@ -109,6 +115,19 @@ describe('ChatLayout', () => {
     await expect.poll(fromBottom).toBeLessThanOrEqual(1);
     await expect.element(page.getByText('Message 11')).toBeVisible();
     await expect.element(jump()).not.toBeInTheDocument();
+  });
+
+  test('a reply that streams in while scrolled up does not move the reader', async () => {
+    const { rerender } = renderUI(<Chat count={10} />);
+    await scrollMessagesTo(scroller().scrollHeight);
+    await scrollMessagesTo(100);
+
+    for (let lines = 1; lines <= 3; lines += 1) {
+      rerender(<Chat count={10} streamed={lines} />);
+      await expect.element(page.getByText(`Token line ${lines}`)).toBeInTheDocument();
+    }
+    await expect.element(page.getByRole('button', { name: 'New messages' })).toBeVisible();
+    expect(scroller().scrollTop).toBe(100);
   });
 
   test('scrolling back to the bottom by hand hides the button', async () => {
