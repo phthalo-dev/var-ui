@@ -145,7 +145,7 @@ describe('FileInput picker', () => {
     await expect.element(clear()).not.toBeInTheDocument();
     expect(submitted()).toEqual([]);
     // A single-file chooser from another field: had the clear opened a (multiple) chooser, it came first.
-    await userEvent.click(page.getByRole('button', { name: 'Photo' }));
+    await userEvent.click(page.getByRole('button', { name: 'Photo Choose file' }));
     await vi.waitFor(() => expect(opened[opened.length - 1]?.mode).toBe('selectSingle'));
     expect(opened).toHaveLength(1);
   });
@@ -162,7 +162,7 @@ describe('FileInput picker', () => {
     await expect.element(page.getByRole('button', { name: 'after' })).toHaveFocus();
     await expect.element(dropzone()).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(dropzone(), { force: true });
-    await userEvent.click(page.getByRole('button', { name: 'Photo' }));
+    await userEvent.click(page.getByRole('button', { name: 'Photo Choose files' }));
     await vi.waitFor(() => expect(opened[opened.length - 1]?.mode).toBe('selectMultiple'));
     expect(opened).toHaveLength(1);
   });
