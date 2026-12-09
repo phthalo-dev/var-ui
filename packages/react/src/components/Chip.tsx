@@ -6,7 +6,7 @@ import type {
   ReactNode,
   Ref,
 } from 'react';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 import {
   Button as AriaButton,
   ToggleButton as AriaToggleButton,
@@ -21,6 +21,7 @@ import { Icon } from '../icons';
 import { selectionProps, toRacProps, type Option } from '../internal/racProps';
 import { pickRacDroppedDomProps, racRenderWithExtras } from '../internal/racDomProps';
 import { mergeProps } from 'typestyles';
+import { useMergedRef } from '../overlays';
 
 export type { SurfaceAppearance as ChipAppearance } from '@var-ui/core';
 
@@ -113,6 +114,49 @@ function ChipLabel({ children }: { children: ReactNode }): JSX.Element {
   return <span {...mergeProps(c.label)}>{children}</span>;
 }
 
+/** The control a chip takes focus on: its toggle button, or a static chip's remove button. */
+function chipFocusTarget(chip: Element): HTMLElement | null {
+  if (chip instanceof HTMLButtonElement) return chip.disabled ? null : chip;
+  return chip.querySelector<HTMLElement>('button:not(:disabled):not([tabindex="-1"])');
+}
+
+/** The nearest chip after `chip` in its row that can take focus, else the nearest before it. */
+function neighbourChipTarget(chip: Element): HTMLElement | null {
+  for (const step of ['nextElementSibling', 'previousElementSibling'] as const) {
+    for (let el = chip[step]; el; el = el[step]) {
+      // `data-var-ui-chip` marks each chip's outermost element.
+      const target = el.hasAttribute('data-var-ui-chip') ? chipFocusTarget(el) : null;
+      if (target) return target;
+    }
+  }
+  return null;
+}
+
+/**
+ * Removal that keeps focus in the row: `remove` calls `onRemove`, and when focus was inside the
+ * chip and the app then unmounts it, focus moves to the next chip, or the previous one when it
+ * was the last (react-aria `TagGroup` behaviour). A chip the app keeps keeps focus.
+ * Put `ref` on the chip's outermost element.
+ */
+function useChipRemoval(onRemove: (() => void) | undefined) {
+  const ref = useRef<HTMLElement>(null);
+  const focusOnUnmount = useRef<HTMLElement | null>(null);
+  useLayoutEffect(
+    () => () => {
+      const next = focusOnUnmount.current;
+      focusOnUnmount.current = null;
+      if (next?.isConnected) next.focus();
+    },
+    [],
+  );
+  const remove = () => {
+    const chip = ref.current;
+    if (chip?.contains(document.activeElement)) focusOnUnmount.current = neighbourChipTarget(chip);
+    onRemove?.();
+  };
+  return { ref, remove };
+}
+
 function ChipRemoveButton({
   onRemove,
   removeLabel = 'Remove',
@@ -122,7 +166,11 @@ function ChipRemoveButton({
   onRemove: () => void;
   removeLabel?: string;
   disabled?: boolean;
-  /** Positioned over the trailing edge of a sibling toggle button. */
+  /**
+   * Positioned over the trailing edge of a sibling toggle button, and out of the tab order: the
+   * toggle removes the chip with Delete or Backspace. A static chip's remove button is its only
+   * control, so it is a tab stop.
+   */
   overlay?: boolean;
 }): JSX.Element {
   const c = chip();
@@ -133,7 +181,7 @@ function ChipRemoveButton({
       onPress={onRemove}
       isDisabled={disabled}
       data-overlay={overlay || undefined}
-      excludeFromTabOrder
+      excludeFromTabOrder={overlay}
     >
       <Icon name="close" size="sm" />
     </AriaButton>
@@ -158,6 +206,7 @@ function ChipToggle({
   ...rest
 }: ChipToggleProps): JSX.Element {
   const c = chip({ tone, appearance });
+  const removal = useChipRemoval(onRemove);
   const button = (
     <AriaToggleButton
       {...(rest as object)}
@@ -166,13 +215,14 @@ function ChipToggle({
       render={racRenderWithExtras('button', pickRacDroppedDomProps(rest)) as never}
       // The root is a <button> for toggles; the public ref type covers the static <span> too.
       ref={ref as Ref<HTMLButtonElement>}
+      data-var-ui-chip={onRemove ? undefined : ''}
       data-interactive
       data-removable={onRemove ? true : undefined}
       onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
         onKeyDown?.(event as KeyboardEvent<HTMLSpanElement>);
         if (onRemove && (event.key === 'Backspace' || event.key === 'Delete')) {
           event.preventDefault();
-          onRemove();
+          removal.remove();
         }
       }}
     >
@@ -183,9 +233,14 @@ function ChipToggle({
   // The remove control is a sibling of the toggle button (a button inside a
   // button is invalid HTML), overlaid on the pill's trailing edge.
   return (
-    <span {...mergeProps(c.wrapper)}>
+    <span {...mergeProps(c.wrapper)} data-var-ui-chip="" ref={removal.ref}>
       {button}
-      <ChipRemoveButton onRemove={onRemove} removeLabel={removeLabel} disabled={disabled} overlay />
+      <ChipRemoveButton
+        onRemove={removal.remove}
+        removeLabel={removeLabel}
+        disabled={disabled}
+        overlay
+      />
     </span>
   );
 }
@@ -251,11 +306,38 @@ export function Chip({
     );
   }
 
-  const c = chip({ tone, appearance });
   return (
-    <span {...rest} {...mergeProps(c.root, className)} ref={ref}>
+    <StaticChip
+      {...rest}
+      tone={tone}
+      appearance={appearance}
+      className={className}
+      onRemove={onRemove}
+      removeLabel={removeLabel}
+      ref={ref}
+    >
+      {children}
+    </StaticChip>
+  );
+}
+
+function StaticChip({
+  tone,
+  appearance,
+  children,
+  className,
+  onRemove,
+  removeLabel,
+  ref,
+  ...rest
+}: Omit<ChipProps, 'value' | 'selected' | 'defaultSelected' | 'onSelectedChange' | 'disabled'>) {
+  const c = chip({ tone, appearance });
+  const removal = useChipRemoval(onRemove);
+  const setRoot = useMergedRef<HTMLElement>(ref, removal.ref);
+  return (
+    <span {...rest} {...mergeProps(c.root, className)} data-var-ui-chip="" ref={setRoot}>
       <ChipLabel>{children}</ChipLabel>
-      {onRemove ? <ChipRemoveButton onRemove={onRemove} removeLabel={removeLabel} /> : null}
+      {onRemove ? <ChipRemoveButton onRemove={removal.remove} removeLabel={removeLabel} /> : null}
     </span>
   );
 }
