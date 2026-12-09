@@ -34,6 +34,7 @@ export const pagination = typestyles.recipe({
   vars: {
     textColor: { ...atProperty.color, value: t.color.text.secondary.var },
     dotColor: { ...atProperty.color, value: t.color.border.default.var },
+    dotSize: { ...atProperty.length, value: t.space.xs.var },
   },
   styles: ({ vars }) => {
     return {
@@ -67,21 +68,31 @@ export const pagination = typestyles.recipe({
           fontSize: t.fontSize.sm.var,
           color: vars.textColor.var,
         },
+        // Adjacent 24px targets: the dots sit 24px apart (WCAG 2.5.8).
         dotsContainer: {
           display: 'flex',
           alignItems: 'center',
-          gap: t.space.xxs.var,
         },
+        // The button is a 24px target (WCAG 2.5.8); the dot it paints stays `dotSize`.
         dot: {
-          width: t.space.xs.var,
-          height: t.space.xs.var,
+          display: 'grid',
+          placeItems: 'center',
+          width: '1.5rem',
+          height: '1.5rem',
           borderWidth: 0,
           padding: 0,
           borderRadius: '50%',
-          backgroundColor: vars.dotColor.var,
+          backgroundColor: 'transparent',
           cursor: 'pointer',
-          transition: t.transition.surfaceFast.var,
-          ...atForcedColors(forced.track),
+          '&::before': {
+            content: '""',
+            width: vars.dotSize.var,
+            height: vars.dotSize.var,
+            borderRadius: '50%',
+            backgroundColor: vars.dotColor.var,
+            transition: t.transition.surfaceFast.var,
+            ...atForcedColors(forced.track),
+          },
           '&:focus-visible': {
             ...focusRing,
           },
@@ -91,8 +102,8 @@ export const pagination = typestyles.recipe({
           },
         },
         dotActive: {
-          backgroundColor: t.color.tone.accent.background.var,
-          ...atForcedColors(forced.fill),
+          [vars.dotColor.name]: t.color.tone.accent.background.var,
+          '&::before': atForcedColors(forced.fill),
         },
         pageSizeGroup: {
           display: 'flex',
@@ -106,12 +117,12 @@ export const pagination = typestyles.recipe({
         size: {
           sm: {
             ellipsis: { minWidth: '1.5rem', height: '1.5rem', fontSize: t.fontSize.xs.var },
-            dot: { width: t.space.xxs.var, height: t.space.xxs.var },
+            dot: { [vars.dotSize.name]: t.space.xxs.var },
           },
           md: {},
           lg: {
             ellipsis: { minWidth: '2.5rem', height: '2.5rem', fontSize: t.fontSize.md.var },
-            dot: { width: t.space.xs.var, height: t.space.xs.var },
+            dot: { [vars.dotSize.name]: t.space.xs.var },
           },
         },
       },

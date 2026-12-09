@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
 import { expectAccessible } from '../test/a11y';
+import { colorDistance, pixels } from '../test/pixels';
 import { renderUI } from '../test/render';
 import { Pagination, type PaginationProps } from './Pagination';
 
@@ -171,6 +172,19 @@ describe('Pagination', () => {
     await userEvent.click(pageButton(3));
     expect(onValueChange).toHaveBeenLastCalledWith(3);
     expect(current()).toEqual(['Go to page 3']);
+  });
+
+  test('dots variant: each dot is painted 8px wide in the middle of its 24px target', async () => {
+    renderUI(<Pagination variant="dots" page={1} totalPages={4} onValueChange={() => {}} />);
+    const dot = pageButton(1).element();
+    const box = dot.getBoundingClientRect();
+    expect([box.width, box.height]).toEqual([24, 24]);
+    const shot = await pixels(dot);
+    const centre = shot.at(12, 12);
+    // Painted at the centre, background 2px past the dot's 4px radius.
+    expect(colorDistance(centre, shot.at(12 + 6, 12))).toBeGreaterThan(64);
+    expect(colorDistance(centre, shot.at(12 + 3, 12))).toBeLessThan(64);
+    expect(colorDistance(shot.at(1, 1), shot.at(12 + 6, 12))).toBeLessThan(12);
   });
 
   test('dots variant passes axe: each dot is a 24px target', async () => {
