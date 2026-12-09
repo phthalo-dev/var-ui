@@ -249,18 +249,61 @@ describe('removable Chip (real browser)', () => {
     expect(sizes).toHaveLength(7);
   });
 
-  test.fails('focus moves to the next chip after the focused one is removed (#392)', async () => {
+  test('focus moves to the next chip after the focused one is removed', async () => {
     renderUI(<Tags />);
-    page.getByRole('button', { name: 'Vue' }).element().focus();
+    (page.getByRole('button', { name: 'Vue' }).element() as HTMLElement).focus();
     await userEvent.keyboard('{Delete}');
     await expect.element(page.getByRole('button', { name: 'Vue' })).not.toBeInTheDocument();
-    // Focus moves with the removal, so a short wait is enough (and keeps this known failure cheap).
-    await expect
-      .element(page.getByRole('button', { name: 'Svelte' }), { timeout: 1000 })
-      .toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Svelte' })).toHaveFocus();
   });
 
-  test.fails('the keyboard reaches the remove button of a static chip (#392)', async () => {
+  test('removing the last chip moves focus to the one before it', async () => {
+    renderUI(<Tags />);
+    (page.getByRole('button', { name: 'Svelte' }).element() as HTMLElement).focus();
+    await userEvent.keyboard('{Backspace}');
+    await expect.element(page.getByRole('button', { name: 'Svelte' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('button', { name: 'Vue' })).toHaveFocus();
+  });
+
+  test('a chip the app keeps keeps focus', async () => {
+    const onRemove = vi.fn();
+    renderUI(
+      <Chip defaultSelected={false} onRemove={onRemove}>
+        React
+      </Chip>,
+    );
+    const chip = page.getByRole('button', { name: 'React' });
+    (chip.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Delete}');
+    expect(onRemove).toHaveBeenCalledOnce();
+    await expect.element(chip).toHaveFocus();
+  });
+
+  test('removing a static chip from the keyboard moves focus to the next one', async () => {
+    function StaticTags() {
+      const [tags, setTags] = useState(['TypeScript', 'Rust']);
+      return (
+        <div>
+          {tags.map((tag) => (
+            <Chip
+              key={tag}
+              removeLabel={`Remove ${tag}`}
+              onRemove={() => setTags((current) => current.filter((t) => t !== tag))}
+            >
+              {tag}
+            </Chip>
+          ))}
+        </div>
+      );
+    }
+    renderUI(<StaticTags />, { icons: defaultIcons });
+    (page.getByRole('button', { name: 'Remove TypeScript' }).element() as HTMLElement).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByText('TypeScript')).not.toBeInTheDocument();
+    await expect.element(page.getByRole('button', { name: 'Remove Rust' })).toHaveFocus();
+  });
+
+  test('the keyboard reaches the remove button of a static chip', async () => {
     const onRemove = vi.fn();
     renderUI(
       <div>
@@ -270,10 +313,7 @@ describe('removable Chip (real browser)', () => {
     );
     await userEvent.click(page.getByRole('button', { name: 'Before' }));
     await userEvent.tab();
-    // Tab moves focus synchronously, so a short wait is enough (and keeps this known failure cheap).
-    await expect
-      .element(page.getByRole('button', { name: 'Remove' }), { timeout: 1000 })
-      .toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Remove' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(onRemove).toHaveBeenCalledOnce();
   });
