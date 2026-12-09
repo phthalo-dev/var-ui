@@ -93,7 +93,7 @@ describe('TabList keyboard', () => {
     await expect.element(tab('Activity')).toHaveFocus();
   });
 
-  test.fails('the overflow menu trigger is part of the arrow sequence (#389)', async () => {
+  test('the overflow menu trigger is part of the arrow sequence', async () => {
     renderUI(
       <TabList label="Sections" defaultValue="overview">
         <TabList.Tab value="overview" label="Overview" />
