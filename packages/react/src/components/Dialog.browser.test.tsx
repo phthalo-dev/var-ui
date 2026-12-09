@@ -423,9 +423,9 @@ describe('layout', () => {
       expect(within(part.element().getBoundingClientRect(), box), name).toBe(true);
   });
 
-  // #293: the field minimum never exceeds the container. The input itself still overflows a
-  // container narrower than its intrinsic width (~160-200px by font): #382.
-  test.fails('a field in a sized wrapper shrinks to the wrapper (#382)', async () => {
+  // #293, #382: neither the field's minimum width nor its input's intrinsic width (~160-200px by
+  // font) overflows a narrower container.
+  test('a field in a sized wrapper shrinks to the wrapper', async () => {
     renderUI(
       <div role="group" aria-label="Cell" style={{ width: 100 }}>
         <TextField label="Code" />
