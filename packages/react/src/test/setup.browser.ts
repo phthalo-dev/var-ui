@@ -33,6 +33,19 @@ beforeEach(() => {
   rootAttributes = roots.map((el) => [...el.attributes].map((a) => [a.name, a.value]));
 });
 
+/**
+ * Move focus, and the sequential focus navigation starting point, back to the top of `<body>`.
+ * A click sets the starting point to the clicked node even when the click does not move focus (a
+ * button that keeps focus in a field), so without this the next test's first Tab would start from
+ * wherever the last test clicked.
+ */
+function resetFocusStart() {
+  document.body.tabIndex = -1;
+  document.body.focus();
+  document.body.blur();
+  document.body.removeAttribute('tabindex');
+}
+
 // The document is shared by every test in a file: remove what the last one left (open popovers and
 // dialogs leave the top layer), then restore the roots, storage, viewport, emulated media, held
 // motion, real timers and pointer position.
@@ -43,6 +56,7 @@ afterEach(async () => {
   for (const el of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) el.close();
   cleanup();
   document.body.innerHTML = '';
+  resetFocusStart();
   roots.forEach((el, i) => {
     for (const name of el.getAttributeNames()) el.removeAttribute(name);
     for (const [name, value] of rootAttributes[i] ?? []) el.setAttribute(name, value);
