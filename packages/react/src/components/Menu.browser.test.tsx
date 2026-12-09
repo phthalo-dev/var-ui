@@ -182,11 +182,25 @@ describe('Menu on a native popover', () => {
     await expect.element(danger.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
   });
 
-  // https://github.com/phthalo-dev/var-ui/issues/377: the trigger's aria-labelledby wins.
-  test.fails('an aria-label on Menu.Popup names the menu', async () => {
+  test('an aria-label on Menu.Popup names the menu', async () => {
     renderUI(<Basic />);
     await openByClick();
     await expect.element(page.getByRole('menu', { name: 'Song actions' })).toBeVisible();
+  });
+
+  test('without a label of its own, the menu is named by its trigger', async () => {
+    renderUI(
+      <Menu.Root>
+        <Menu.Trigger>
+          <button type="button">Song</button>
+        </Menu.Trigger>
+        <Menu.Popup>
+          <Menu.Item id="play">Play</Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+    await userEvent.click(page.getByRole('button', { name: 'Song' }));
+    await expect.element(page.getByRole('menu', { name: 'Song' })).toBeVisible();
   });
 
   test('Escape closes the menu and focus returns to the trigger', async () => {
