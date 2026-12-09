@@ -1,9 +1,10 @@
 import type { ComponentPropsWithRef, JSX, ReactNode } from 'react';
-import { Children, useRef } from 'react';
+import { Children, useRef, useState } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { carousel } from '@var-ui/core/components/carousel';
 import { useDirection } from '../DirectionProvider';
 import { Icon } from '../icons';
+import { VisuallyHidden } from './VisuallyHidden';
 import { mergeProps } from 'typestyles';
 
 export type CarouselProps = Omit<ComponentPropsWithRef<'section'>, 'children'> & {
@@ -13,7 +14,10 @@ export type CarouselProps = Omit<ComponentPropsWithRef<'section'>, 'children'> &
   label: string;
   /** Accessible name for the scrollable viewport. @default `label` */
   viewportLabel?: string;
-  /** Accessible name for each slide group. @default (index, count) => `${index} of ${count}` */
+  /**
+   * Accessible name for each slide group, also announced when Next or Previous brings the slide
+   * into view. @default (index, count) => `${index} of ${count}`
+   */
   getSlideLabel?: (index: number, count: number) => string;
   /** CSS length for each snap item. @default 280px */
   itemWidth?: string;
@@ -64,6 +68,9 @@ export function Carousel({
   const slideCount = slides.length;
 
   const { isRtl } = useDirection();
+  // Scrolling changes no content, so a live region around the slides would stay silent. The
+  // buttons say which slide they brought into view instead.
+  const [announcement, setAnnouncement] = useState('');
 
   /** Scroll the slide before (-1) or after (1) the current one to the viewport's inline start. */
   const nudge = (step: 1 | -1) => {
@@ -82,6 +89,7 @@ export function Carousel({
     // `scrollBy` is physical: scrolling further along is leftward in RTL.
     const distance = offsets[target];
     viewport.scrollBy({ left: rtl ? -distance : distance, behavior: 'smooth' });
+    setAnnouncement(getSlideLabel(target + 1, slideCount));
   };
 
   return (
@@ -123,6 +131,7 @@ export function Carousel({
           <Icon name="chevronRight" size="sm" data-mirror={isRtl || undefined} />
         </AriaButton>
       </div>
+      <VisuallyHidden role="status">{announcement}</VisuallyHidden>
     </section>
   );
 }
