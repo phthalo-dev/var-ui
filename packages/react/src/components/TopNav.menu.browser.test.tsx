@@ -343,7 +343,7 @@ describe('TopNav.Menu', () => {
     expect(document.activeElement).toBe(trigger('Products').element());
   });
 
-  test.fails('Escape from an item closes it and returns focus to the trigger (#398)', async () => {
+  test('Escape from an item closes it and returns focus to the trigger', async () => {
     renderUI(<Bar />);
     await userEvent.tab();
     await userEvent.tab();
@@ -376,7 +376,7 @@ describe('TopNav.Menu', () => {
     expect(Math.abs(popup.left - t.left)).toBeLessThanOrEqual(1);
   });
 
-  test.fails('an open menu passes axe: its popup is a named dialog (#398)', async () => {
+  test('an open menu passes axe: its popup is a named dialog', async () => {
     renderUI(<Bar />);
     await userEvent.hover(trigger('Products'));
     await expect.element(link('Analytics')).toBeVisible();
