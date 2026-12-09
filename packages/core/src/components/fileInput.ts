@@ -150,6 +150,9 @@ export const fileInput = typestyles.recipe({
           alignItems: 'center',
           justifyContent: 'center',
           padding: t.space.xxs.var,
+          // A 24px target (WCAG 2.5.8).
+          minInlineSize: '1.5rem',
+          minBlockSize: '1.5rem',
           cursor: 'pointer',
           '&:hover': {
             backgroundColor: t.color.background.subtle.var,
