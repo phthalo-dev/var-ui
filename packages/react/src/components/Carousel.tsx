@@ -2,6 +2,7 @@ import type { ComponentPropsWithRef, JSX, ReactNode } from 'react';
 import { Children, useRef } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { carousel } from '@var-ui/core/components/carousel';
+import { useDirection } from '../DirectionProvider';
 import { Icon } from '../icons';
 import { mergeProps } from 'typestyles';
 
@@ -24,6 +25,16 @@ export type CarouselProps = Omit<ComponentPropsWithRef<'section'>, 'children'> &
 
 function defaultSlideLabel(index: number, count: number): string {
   return `${index} of ${count}`;
+}
+
+/**
+ * How far `slide`'s inline-start edge is past `viewport`'s, in px. It is positive further along
+ * the reading direction: rightward in LTR, leftward in RTL.
+ */
+function inlineStartOffset(viewport: HTMLElement, slide: Element, rtl: boolean): number {
+  const v = viewport.getBoundingClientRect();
+  const r = slide.getBoundingClientRect();
+  return rtl ? v.right - r.right : r.left - v.left;
 }
 
 /**
@@ -52,12 +63,25 @@ export function Carousel({
   const slides = Children.toArray(children);
   const slideCount = slides.length;
 
-  const nudge = (direction: 1 | -1) => {
+  const { isRtl } = useDirection();
+
+  /** Scroll the slide before (-1) or after (1) the current one to the viewport's inline start. */
+  const nudge = (step: 1 | -1) => {
     const viewport = viewportRef.current;
-    if (!viewport) return;
-    const item = viewport.querySelector('[data-var-ui-carousel-item]');
-    const step = item instanceof HTMLElement ? item.offsetWidth : viewport.clientWidth;
-    viewport.scrollBy({ left: direction * step, behavior: 'smooth' });
+    if (!viewport?.children.length) return;
+    const rtl = getComputedStyle(viewport).direction === 'rtl';
+    const offsets = Array.from(viewport.children, (slide) =>
+      inlineStartOffset(viewport, slide, rtl),
+    );
+    // The current slide is the one whose start is nearest the viewport's start.
+    const current = offsets.reduce(
+      (best, offset, index) => (Math.abs(offset) < Math.abs(offsets[best]) ? index : best),
+      0,
+    );
+    const target = Math.min(Math.max(current + step, 0), offsets.length - 1);
+    // `scrollBy` is physical: scrolling further along is leftward in RTL.
+    const distance = offsets[target];
+    viewport.scrollBy({ left: rtl ? -distance : distance, behavior: 'smooth' });
   };
 
   return (
@@ -93,10 +117,10 @@ export function Carousel({
       </div>
       <div {...mergeProps(s.controls)}>
         <AriaButton {...mergeProps(s.control)} aria-label={previousLabel} onPress={() => nudge(-1)}>
-          <Icon name="chevronLeft" size="sm" />
+          <Icon name="chevronLeft" size="sm" data-mirror={isRtl || undefined} />
         </AriaButton>
         <AriaButton {...mergeProps(s.control)} aria-label={nextLabel} onPress={() => nudge(1)}>
-          <Icon name="chevronRight" size="sm" />
+          <Icon name="chevronRight" size="sm" data-mirror={isRtl || undefined} />
         </AriaButton>
       </div>
     </section>

@@ -6,7 +6,8 @@ import { border } from '../internal/border';
 
 /**
  * Scroll-snap carousel. CSS does the snapping; the React wrapper only adds
- * prev/next buttons that nudge `scrollLeft`. Keyboard users can scroll the
+ * prev/next buttons that scroll the neighbouring slide to the inline start, in
+ * either writing direction. Keyboard users can scroll the
  * viewport natively (the wrapper makes it focusable). Assign
  * `carousel.vars.itemWidth` to change the snap column size.
  *
