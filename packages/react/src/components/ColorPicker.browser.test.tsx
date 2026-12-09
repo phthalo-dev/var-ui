@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
 import { expectAccessible } from '../test/a11y';
@@ -75,7 +76,7 @@ describe('ColorPicker pointer', () => {
     expect(c.v).toBeCloseTo(before.v, -1);
   });
 
-  test.fails('the hue survives a trip through black (#407)', async () => {
+  test('the hue survives a trip through black', async () => {
     const { last } = setup({ defaultValue: '#228be6' });
     const before = hueNow();
     expect(before).toBeGreaterThan(200);
@@ -84,6 +85,46 @@ describe('ColorPicker pointer', () => {
     await drag(at(area().element(), 0.5, 0.5));
     expect(hueNow()).toBe(before);
     expect(last().h).toBeCloseTo(before, -1);
+  });
+
+  test('the hue survives a trip through grey', async () => {
+    const { last } = setup({ defaultValue: '#228be6' });
+    const before = hueNow();
+    await drag(at(area().element(), 0.5, 0.5), at(area().element(), -0.5, 0.5));
+    expect(last().s).toBe(0);
+    await drag(at(area().element(), 0.5, 0.5));
+    expect(hueNow()).toBe(before);
+    expect(last().h).toBeCloseTo(before, -1);
+  });
+
+  test('a controlled picker keeps the hue through black', async () => {
+    function Controlled() {
+      const [value, setValue] = useState('#228be6');
+      return <Picker value={value} onValueChange={setValue} />;
+    }
+    renderUI(<Controlled />);
+    const before = hueNow();
+    await drag(at(area().element(), 0.5, 0.9), at(area().element(), 0.5, 1.5));
+    await drag(at(area().element(), 0.5, 0.5));
+    expect(hueNow()).toBe(before);
+  });
+
+  test('a new value from outside the picker sets the hue again', async () => {
+    function Controlled() {
+      const [value, setValue] = useState('#228be6');
+      return (
+        <>
+          <Picker value={value} onValueChange={setValue} />
+          <button type="button" onClick={() => setValue('#00ff00')}>
+            Green
+          </button>
+        </>
+      );
+    }
+    renderUI(<Controlled />);
+    await drag(at(area().element(), 0.5, 0.9), at(area().element(), 0.5, 1.5));
+    await userEvent.click(page.getByRole('button', { name: 'Green' }));
+    expect(hueNow()).toBe(120);
   });
 
   test('dragging the alpha slider sets the opacity in the 8-digit hex', async () => {
