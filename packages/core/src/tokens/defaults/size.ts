@@ -13,4 +13,5 @@ export const size = {
   },
   media: { sm: '3rem', md: '4rem', lg: '6rem' },
   nav: { bar: '3.5rem' },
+  target: { min: '1.5rem' },
 } satisfies DesignTokens['size'];

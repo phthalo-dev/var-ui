@@ -150,6 +150,8 @@ export const fileInput = typestyles.recipe({
           alignItems: 'center',
           justifyContent: 'center',
           padding: t.space.xxs.var,
+          minInlineSize: t.size.target.min.var,
+          minBlockSize: t.size.target.min.var,
           cursor: 'pointer',
           '&:hover': {
             backgroundColor: t.color.background.subtle.var,

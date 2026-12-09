@@ -48,4 +48,8 @@ export const sizeTokenSchema = {
   nav: {
     bar: atProperty.length,
   },
+  /** Pointer targets: `min` is the smallest hit area an interactive element may have (WCAG 2.5.8). */
+  target: {
+    min: atProperty.length,
+  },
 } as const satisfies TokenSchema;

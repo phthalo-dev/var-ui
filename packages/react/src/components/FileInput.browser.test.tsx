@@ -30,7 +30,8 @@ function Resume({
   );
 }
 
-const dropzone = () => page.getByRole('button', { name: 'Resume' });
+/** Named by the label, then its visible text ("Choose file", or the chosen file's name). */
+const dropzone = () => page.getByRole('button', { name: /^Resume / });
 const clear = () => page.getByRole('button', { name: 'Clear Resume' });
 const form = () => page.getByRole('form', { name: 'Application' });
 const input = () =>
@@ -144,7 +145,7 @@ describe('FileInput picker', () => {
     await expect.element(clear()).not.toBeInTheDocument();
     expect(submitted()).toEqual([]);
     // A single-file chooser from another field: had the clear opened a (multiple) chooser, it came first.
-    await userEvent.click(page.getByRole('button', { name: 'Photo' }));
+    await userEvent.click(page.getByRole('button', { name: 'Photo Choose file' }));
     await vi.waitFor(() => expect(opened[opened.length - 1]?.mode).toBe('selectSingle'));
     expect(opened).toHaveLength(1);
   });
@@ -161,13 +162,25 @@ describe('FileInput picker', () => {
     await expect.element(page.getByRole('button', { name: 'after' })).toHaveFocus();
     await expect.element(dropzone()).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(dropzone(), { force: true });
-    await userEvent.click(page.getByRole('button', { name: 'Photo' }));
+    await userEvent.click(page.getByRole('button', { name: 'Photo Choose files' }));
     await vi.waitFor(() => expect(opened[opened.length - 1]?.mode).toBe('selectMultiple'));
     expect(opened).toHaveLength(1);
   });
 });
 
-test.fails('FileInput is accessible with a file and an error (#386)', async () => {
+test('the dropzone is named by its label and its visible text (Label in Name)', async () => {
+  renderUI(<Resume />);
+  await expect.element(dropzone()).toHaveAccessibleName('Resume Choose file');
+  await dropFiles(dropzone().element(), ['resume.txt']);
+  await expect.element(dropzone()).toHaveAccessibleName('Resume resume.txt');
+});
+
+test('FileInput is accessible empty', async () => {
+  renderUI(<Resume />);
+  await expectAccessible(form());
+});
+
+test('FileInput is accessible with a file and an error', async () => {
   renderUI(<Resume multiple maxFiles={1} description="PDF or text" />);
   await dropFiles(dropzone().element(), ['resume.txt', 'cover-letter.txt']);
   await expect.element(page.getByRole('alert')).toBeVisible();
