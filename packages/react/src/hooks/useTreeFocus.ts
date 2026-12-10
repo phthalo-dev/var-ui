@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { arrowDelta, isRtl } from '../internal/useRovingFocus';
 
 export type TreeFocusItem = {
   id: string;
@@ -34,7 +35,8 @@ function levelOf(element: HTMLElement): number {
  * Hand-rolled APG tree keyboard behavior: ArrowUp/Down move among visible,
  * enabled rows; ArrowRight expands (or moves to the first child if already
  * expanded); ArrowLeft collapses (or moves to the parent row, found by
- * scanning backwards for the nearest lower `aria-level`); Home/End jump to
+ * scanning backwards for the nearest lower `aria-level`), with Left and Right
+ * swapped in a right-to-left tree; Home/End jump to
  * the first/last row; Enter/Space call `onSelect` when provided. Disabled
  * rows are filtered out entirely — never a focus target.
  *
@@ -59,7 +61,11 @@ export function useTreeFocus(options: UseTreeFocusOptions): UseTreeFocusResult {
         items[index]?.element.focus();
       };
 
-      switch (event.key) {
+      // Inline arrows follow the reading direction: forward (1) opens, back (-1) closes.
+      const inline = arrowDelta(event.key, 'horizontal', isRtl(event.currentTarget as HTMLElement));
+      const key = inline === 1 ? 'forward' : inline === -1 ? 'back' : event.key;
+
+      switch (key) {
         case 'ArrowDown': {
           event.preventDefault();
           focusAt(currentIndex === -1 ? 0 : Math.min(currentIndex + 1, items.length - 1));
@@ -80,7 +86,7 @@ export function useTreeFocus(options: UseTreeFocusOptions): UseTreeFocusResult {
           focusAt(items.length - 1);
           return;
         }
-        case 'ArrowRight': {
+        case 'forward': {
           if (current == null || !current.hasChildren) return;
           event.preventDefault();
           if (!current.isExpanded) {
@@ -90,7 +96,7 @@ export function useTreeFocus(options: UseTreeFocusOptions): UseTreeFocusResult {
           }
           return;
         }
-        case 'ArrowLeft': {
+        case 'back': {
           if (current == null) return;
           event.preventDefault();
           if (current.hasChildren && current.isExpanded) {

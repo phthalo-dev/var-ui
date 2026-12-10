@@ -21,6 +21,23 @@ export function composeHandlers(
 
 const isHandlerName = (name: string) => /^on[A-Z]/.test(name);
 
+/** React's synthetic event, or react-aria's wrapper of it (whose `defaultPrevented` is a stale copy). */
+type ReactAriaKeyboardEvent = { isDefaultPrevented(): boolean; continuePropagation?: () => void };
+
+/**
+ * react-aria components stop every key event at the element unless a handler calls
+ * `continuePropagation()`. Our handlers are written like DOM listeners: a key they take is
+ * `preventDefault()`ed, and any other key goes on to ancestors (a roving-focus container, say), as
+ * it does from react-aria's own triggers.
+ */
+function propagatingKeyHandler(handler: unknown): unknown {
+  if (typeof handler !== 'function') return handler;
+  return (event: ReactAriaKeyboardEvent) => {
+    handler(event);
+    if (!event.isDefaultPrevented()) event.continuePropagation?.();
+  };
+}
+
 /**
  * Clones `child` with `props` merged on: `className`s concatenate, refs merge, and every `on*`
  * handler present on both runs the child's first.
@@ -63,7 +80,8 @@ export function mergeOverlayChild(child: ReactElement, props: OverlayChildProps)
 export type OverlayChildMode = 'press' | 'none';
 
 /**
- * `mergeOverlayChild` plus the react-aria registration wrapper for host elements.
+ * `mergeOverlayChild` plus the react-aria registration wrapper for host elements. On a react-aria
+ * component child, key handlers let the keys they do not take propagate (`propagatingKeyHandler`).
  *
  * `onActivate` runs when the child is activated: `onClick` for host elements (react-aria's
  * `Pressable` takes its handlers from its own props, not the child's) and `onPress` for
@@ -78,6 +96,12 @@ export function wireOverlayChild(
   const isHost = typeof child.type === 'string';
   const merged = mergeOverlayChild(child, {
     ...props,
+    ...(isHost
+      ? null
+      : {
+          onKeyDown: propagatingKeyHandler(props.onKeyDown),
+          onKeyUp: propagatingKeyHandler(props.onKeyUp),
+        }),
     ...(onActivate
       ? isHost
         ? { onClick: (e: { nativeEvent?: Event }) => onActivate(e.nativeEvent ?? null) }
