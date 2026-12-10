@@ -79,12 +79,21 @@ describe('RadioGroup keyboard', () => {
     await expect.element(radio('Standard')).toBeChecked();
   });
 
-  test.fails('a horizontal group lays its options out in a row (#391)', () => {
+  test('a horizontal group lays its options out in a row, its label above them', () => {
     renderUI(<Shipping orientation="horizontal" />);
     const standard = page.getByText('Standard').element().getBoundingClientRect();
     const express = page.getByText('Express').element().getBoundingClientRect();
     expect(express.left).toBeGreaterThanOrEqual(standard.right);
     expect(express.top).toBeLessThan(standard.bottom);
+    const label = page.getByText('Shipping', { exact: true }).element().getBoundingClientRect();
+    expect(label.bottom).toBeLessThanOrEqual(standard.top);
+  });
+
+  test('a vertical group (the default) stacks its options', () => {
+    renderUI(<Shipping />);
+    const standard = page.getByText('Standard').element().getBoundingClientRect();
+    const express = page.getByText('Express').element().getBoundingClientRect();
+    expect(express.top).toBeGreaterThanOrEqual(standard.bottom);
   });
 
   test('a disabled group is skipped by Tab', async () => {

@@ -11,7 +11,7 @@ import {
   RadioGroup as AriaRadioGroup,
   type RadioGroupProps as RACRadioGroupProps,
 } from 'react-aria-components';
-import { radio } from '@var-ui/core/components/radio';
+import { radio, type RadioOrientation } from '@var-ui/core/components/radio';
 import { field } from '@var-ui/core/components/field';
 import { mergeProps } from 'typestyles';
 import type { ControlSize } from '@var-ui/core';
@@ -63,8 +63,11 @@ export type RadioGroupProps = Omit<
   validate?: RACRadioGroupProps['validate'];
   /** Whether to use native or ARIA validation. */
   validationBehavior?: 'native' | 'aria';
-  /** Layout direction of the options. */
-  orientation?: 'horizontal' | 'vertical';
+  /**
+   * Layout of the options: a column, or a row that wraps. Arrow keys follow it.
+   * @default 'vertical'
+   */
+  orientation?: RadioOrientation;
   /** Control density for every option. Falls back to the surrounding control size, then `md`. */
   size?: ControlSize;
   /** Classes for the group root. */
@@ -90,10 +93,11 @@ export function RadioGroup({
   readOnly,
   required,
   invalid,
+  orientation = 'vertical',
   ref,
   ...props
 }: RadioGroupProps): JSX.Element {
-  const r = radio({ size: useResolvedControlSize(size) });
+  const r = radio({ size: useResolvedControlSize(size), orientation });
   const f = field();
   const racProps = toRacProps({
     value,
@@ -107,6 +111,7 @@ export function RadioGroup({
     <AriaRadioGroup
       {...(props as RACRadioGroupProps)}
       {...racProps}
+      orientation={orientation}
       isInvalid={racInvalid(invalid, errorMessage)}
       {...mergeProps(r.group, className)}
       render={racRenderWithExtras('div', onChange ? { onChangeCapture: onChange } : {}) as never}
@@ -118,21 +123,23 @@ export function RadioGroup({
         description={description}
         errorMessage={errorMessage}
       >
-        {options.map((option) => (
-          <AriaRadio
-            key={option.value}
-            value={option.value}
-            isDisabled={option.disabled}
-            {...mergeProps(r.item)}
-          >
-            {({ isSelected }) => (
-              <>
-                <span {...mergeProps(r.control)} data-selected={isSelected || undefined} />
-                <span {...mergeProps(r.label)}>{option.label}</span>
-              </>
-            )}
-          </AriaRadio>
-        ))}
+        <div {...mergeProps(r.options)}>
+          {options.map((option) => (
+            <AriaRadio
+              key={option.value}
+              value={option.value}
+              isDisabled={option.disabled}
+              {...mergeProps(r.item)}
+            >
+              {({ isSelected }) => (
+                <>
+                  <span {...mergeProps(r.control)} data-selected={isSelected || undefined} />
+                  <span {...mergeProps(r.label)}>{option.label}</span>
+                </>
+              )}
+            </AriaRadio>
+          ))}
+        </div>
       </RacFieldFrame>
     </AriaRadioGroup>
   );
