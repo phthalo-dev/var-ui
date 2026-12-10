@@ -85,7 +85,7 @@ function Frame({ children }: { children: ReactNode }) {
 }
 
 describe.each(DIRECTIONS)('indicators follow the selected item (%s)', (direction) => {
-  test.fails('Tabs: the underline spans the selected tab on first paint (#416)', async () => {
+  test('Tabs: the underline spans the selected tab on first paint', async () => {
     renderUI(
       <Frame>
         <Tabs defaultValue="two" tabs={TABS} />
