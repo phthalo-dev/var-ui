@@ -84,7 +84,7 @@ describe('Breadcrumbs', () => {
       expect(crumbs()).toEqual(['Home', 'Projects', '…', 'Settings', 'Billing']);
     });
 
-    test.fails('expanding from the keyboard keeps focus in the trail (#400)', async () => {
+    test('expanding from the keyboard moves focus to the first revealed crumb', async () => {
       renderUI(<Breadcrumbs items={TRAIL} maxItems={3} />);
       await userEvent.tab();
       await userEvent.tab();
@@ -92,9 +92,10 @@ describe('Breadcrumbs', () => {
         .element(page.getByRole('button', { name: 'Show all breadcrumbs' }))
         .toHaveFocus();
       await userEvent.keyboard('{Enter}');
-      await expect.element(page.getByRole('link', { name: 'Projects' })).toBeVisible();
-      // The button is gone; focus must not fall back to <body>.
-      expect(trail().element().contains(document.activeElement)).toBe(true);
+      // The button is gone; focus lands on what it revealed, not on <body>.
+      await expect.element(page.getByRole('link', { name: 'Projects' })).toHaveFocus();
+      await userEvent.tab();
+      await expect.element(page.getByRole('link', { name: 'Acme' })).toHaveFocus();
     });
   });
 });
