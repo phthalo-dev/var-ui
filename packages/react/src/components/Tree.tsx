@@ -512,19 +512,16 @@ export function Tree({
   });
 
   // Keeps the roving tabindex pointed at a real, enabled row after expand/collapse
-  // or data changes make the previous target disappear (or on first mount).
+  // or data changes make the previous target disappear (or on first mount). The tree is entered
+  // at its first visible selected row (APG), otherwise at its first row.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const rows = Array.from(root.querySelectorAll<HTMLElement>('[role="treeitem"]'));
-    const stillValid =
-      focusedId != null &&
-      rows.some(
-        (row) => row.getAttribute(DATA_ID_ATTR) === focusedId && !row.hasAttribute('data-disabled'),
-      );
-    if (stillValid) return;
-    const first = rows.find((row) => !row.hasAttribute('data-disabled'));
-    const nextId = first?.getAttribute(DATA_ID_ATTR);
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+      .filter((row) => !row.hasAttribute('data-disabled'))
+      .map((row) => row.getAttribute(DATA_ID_ATTR));
+    if (focusedId != null && rows.includes(focusedId)) return;
+    const nextId = rows.find((id) => id != null && selectedSet.has(id)) ?? rows[0];
     if (nextId != null && nextId !== focusedId) setFocusedId(nextId);
   });
 
