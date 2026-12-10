@@ -7,10 +7,11 @@ import type {
   ReactNode,
   Ref,
 } from 'react';
-import { useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { iconNameList } from '@var-ui/core/icons/iconNames';
 import { observeTopNavIndicator } from '@var-ui/core/components/indicators/top-nav';
 import { topNav } from '@var-ui/core/components/topNav';
+import { recipeVars, styleVars } from '@var-ui/core/components/styleVars';
 import type { IconName } from '@var-ui/core';
 import { Icon } from '../icons';
 import { HoverCard } from './HoverCard';
@@ -59,6 +60,8 @@ export type TopNavProps = ComponentPropsWithRef<'nav'> & {
   label?: string;
 };
 
+const topNavVars = recipeVars(topNav);
+
 /**
  * Top navigation bar chrome: heading, start/center/end zones, and optional
  * mega menu. Renders a flex bar, or a 3-column grid when `centerContent` is set.
@@ -78,11 +81,14 @@ export function TopNav({
   centerContent,
   endContent,
   className,
+  style,
   label = 'Top navigation',
   ref,
   ...rest
 }: TopNavProps): JSX.Element {
   const s = topNav();
+  // Each bar is its own anchor, so a mega panel lines up with the bar it opened from.
+  const anchor = `--var-ui-top-nav-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const start = startContent ?? children;
   const hasCenter = centerContent != null;
   const startRef = useRef<HTMLDivElement>(null);
@@ -100,6 +106,7 @@ export function TopNav({
       aria-label={label}
       {...rest}
       ref={ref}
+      style={{ ...style, ...styleVars([[topNavVars.anchor, anchor]]) }}
       data-var-ui-top-nav
       data-layout={hasCenter ? 'grid' : undefined}
       {...mergeProps(s.root, className)}

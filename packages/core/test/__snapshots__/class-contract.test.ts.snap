@@ -2278,6 +2278,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "start": "var-ui-top-nav__start",
     },
     "vars": [
+      "--var-ui-top-nav-anchor",
       "--var-ui-top-nav-background",
       "--var-ui-top-nav-border",
       "--var-ui-top-nav-featuredcardbackground",

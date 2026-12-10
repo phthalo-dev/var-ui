@@ -272,18 +272,22 @@ describe('TopNav.MegaMenu', () => {
     await expect.element(link('Blog')).not.toBeInTheDocument();
   });
 
-  test.fails('the panel spans the bar, directly below it (#397)', async () => {
-    await page.viewport(1024, 768);
+  /** The open mega panel: the nearest box holding both an item and the featured card. */
+  function megaPanel(): HTMLElement {
+    const card = page.getByText('Scale with confidence').element();
+    let panel = link('Large teams').element() as HTMLElement;
+    while (!panel.contains(card)) panel = panel.parentElement!;
+    return panel;
+  }
+
+  test.each([1024, 400])('the panel spans the bar, directly below it (%ipx)', async (width) => {
+    await page.viewport(width, 768);
     renderUI(<Bar megaOpenDelay={CLICK_ONLY} />);
     await userEvent.click(trigger('Solutions'));
     await expect.element(link('Large teams')).toBeVisible();
     await raf();
     const bar = page.getByRole('navigation', { name: 'Main' }).element().getBoundingClientRect();
-    // The panel: the nearest box holding both an item and the featured card.
-    const card = page.getByText('Scale with confidence').element();
-    let panel = link('Large teams').element() as HTMLElement;
-    while (!panel.contains(card)) panel = panel.parentElement!;
-    const r = panel.getBoundingClientRect();
+    const r = megaPanel().getBoundingClientRect();
     expect(Math.abs(r.left - bar.left)).toBeLessThanOrEqual(1);
     expect(Math.abs(r.right - bar.right)).toBeLessThanOrEqual(1);
     expect(Math.abs(r.top - bar.bottom)).toBeLessThanOrEqual(1);
