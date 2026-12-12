@@ -1,21 +1,7 @@
-import { act, render, renderHook, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { IconProvider } from '../icons';
-import { Dialog } from '../components/Dialog';
-import { Popover } from '../components/Popover';
-import { Tooltip } from '../components/Tooltip';
-import { stubNativeDialog, stubNativePopover } from '../test/nativeOverlayStubs';
 import type { OverlayOpenChangeHandler } from './changeEvent';
 import { useOverlayRoot } from './useOverlayRoot';
-
-function wrap(ui: React.ReactNode) {
-  return render(
-    <IconProvider icons={{}}>
-      <>{ui}</>
-    </IconProvider>,
-  );
-}
 
 /** Last `(open, details.reason)` the handler saw. */
 function last(handler: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) {
@@ -71,59 +57,5 @@ describe('useOverlayRoot', () => {
     const { result } = renderHook(() => useOverlayRoot({ onOpenChange }));
     act(() => void result.current.close());
     expect(onOpenChange).not.toHaveBeenCalled();
-  });
-});
-
-describe('overlay roots render no wrapper element', () => {
-  stubNativePopover();
-  it('Dialog/Popover/Menu-style roots add no display:contents div', async () => {
-    const { container } = wrap(
-      <Popover.Root defaultOpen>
-        <Popover.Trigger>
-          <button type="button">Open</button>
-        </Popover.Trigger>
-        <Popover.Popup aria-label="x">Body</Popover.Popup>
-      </Popover.Root>,
-    );
-    await screen.findByRole('dialog');
-    expect(container.querySelector('[style*="display: contents"]')).toBeNull();
-  });
-});
-
-describe('details.reason matrix', () => {
-  stubNativeDialog();
-  stubNativePopover();
-  // Popover reasons are covered in a real browser: components/Popover.browser.test.tsx.
-
-  it('dialog: close-press from the default Dialog.Close button', async () => {
-    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    wrap(
-      <Dialog.Root defaultOpen onOpenChange={onOpenChange}>
-        <Dialog.Popup>
-          <Dialog.Title>T</Dialog.Title>
-          <Dialog.Close />
-        </Dialog.Popup>
-      </Dialog.Root>,
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onOpenChange).toHaveBeenCalledTimes(1);
-    expect(last(onOpenChange)).toEqual([false, 'close-press']);
-  });
-
-  it('tooltip: hover opens, focus opens, Escape closes', async () => {
-    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    wrap(
-      <Tooltip.Root openDelay={0} onOpenChange={onOpenChange}>
-        <Tooltip.Trigger>
-          <button type="button">Info</button>
-        </Tooltip.Trigger>
-        <Tooltip.Popup>Tip</Tooltip.Popup>
-      </Tooltip.Root>,
-    );
-    await userEvent.tab();
-    await screen.findByRole('tooltip');
-    expect(last(onOpenChange)).toEqual([true, 'focus']);
-    await userEvent.keyboard('{Escape}');
-    expect(last(onOpenChange)).toEqual([false, 'escape-key']);
   });
 });

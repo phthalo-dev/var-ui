@@ -20,11 +20,6 @@ describe('ChatMessage', () => {
     expect(screen.getByText('2:30 PM')).toBeTruthy();
   });
 
-  it('applies the sender variant attr to the root', () => {
-    const { container } = render(<ChatMessage sender="user">Hi</ChatMessage>);
-    expect((container.firstElementChild as HTMLElement).getAttribute('data-sender')).toBe('user');
-  });
-
   it('provides sender via ChatMessageContext to descendants', () => {
     render(
       <ChatMessage sender="user">

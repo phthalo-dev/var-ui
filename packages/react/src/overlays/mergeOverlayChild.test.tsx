@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { createRef, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { OverlayCloseContext, useOverlayClose } from './OverlayCloseContext';
-import { mergeOverlayChild } from './mergeOverlayChild';
+import { Button } from 'react-aria-components';
+import { mergeOverlayChild, wireOverlayChild } from './mergeOverlayChild';
 
 describe('mergeOverlayChild', () => {
   it('forwards onClick onto a single child', async () => {
@@ -97,7 +98,7 @@ describe('mergeOverlayChild', () => {
 
     render(merged);
 
-    expect(screen.getByRole('button').className.split(' ')).toEqual(['child', 'parent']);
+    expect(screen.getByRole('button')).toHaveClass('child', 'parent');
     expect(childRef.current).toBe(screen.getByRole('button'));
     expect(parentRef.current).toBe(screen.getByRole('button'));
   });
@@ -121,6 +122,24 @@ describe('mergeOverlayChild', () => {
 
   it('throws when the child is not a valid element', () => {
     expect(() => mergeOverlayChild('not an element' as never, {})).toThrow();
+  });
+});
+
+describe('wireOverlayChild', () => {
+  it('on a react-aria child, a key the overlay handler leaves alone reaches ancestors', async () => {
+    const ancestor = vi.fn((event: { key: string }) => event.key);
+    const handled = (event: { key: string; preventDefault: () => void }) => {
+      if (event.key === 'ArrowDown') event.preventDefault();
+    };
+    render(
+      <div onKeyDown={(event) => ancestor(event)}>
+        {wireOverlayChild(<Button>Go</Button>, { onKeyDown: handled }, 'none')}
+      </div>,
+    );
+    screen.getByRole('button', { name: 'Go' }).focus();
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+    // A key the handler took (`preventDefault`) stops there, as react-aria's own triggers do.
+    expect(ancestor.mock.results.map((r) => r.value)).toEqual(['ArrowRight']);
   });
 });
 

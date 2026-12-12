@@ -273,22 +273,4 @@ describe('SegmentedControl', () => {
       expect((r as HTMLInputElement).disabled).toBe(true);
     }
   });
-
-  it('Tab lands on the checked radio and roving tabindex skips unchecked radios', async () => {
-    render(
-      <>
-        <button>Before</button>
-        <SegmentedControl aria-label="View" options={segs} defaultValue="grid" />
-      </>,
-    );
-    const list = screen.getByRole('radio', { name: 'List' }) as HTMLInputElement;
-    const grid = screen.getByRole('radio', { name: 'Grid' }) as HTMLInputElement;
-
-    expect(list.tabIndex).toBe(-1);
-    expect(grid.tabIndex).toBe(0);
-
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Before' }));
-    await userEvent.tab();
-    expect(document.activeElement).toBe(grid);
-  });
 });

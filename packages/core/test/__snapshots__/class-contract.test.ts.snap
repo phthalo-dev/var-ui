@@ -416,7 +416,10 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "vars": [
       "--var-ui-chip-backgroundcolor",
       "--var-ui-chip-bordercolor",
+      "--var-ui-chip-hoverbackground",
       "--var-ui-chip-removehoverbackground",
+      "--var-ui-chip-selectedborder",
+      "--var-ui-chip-selectedring",
       "--var-ui-chip-semantic",
       "--var-ui-chip-solidbg",
       "--var-ui-chip-solidfg",
@@ -756,6 +759,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "slots": {
       "details": "var-ui-description-list__details",
       "item": "var-ui-description-list__item",
+      "list": "var-ui-description-list__list",
       "root": "var-ui-description-list",
       "term": "var-ui-description-list__term",
       "title": "var-ui-description-list__title",
@@ -1335,6 +1339,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     },
     "vars": [
       "--var-ui-pagination-dotcolor",
+      "--var-ui-pagination-dotsize",
       "--var-ui-pagination-textcolor",
     ],
   },
@@ -1471,7 +1476,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
   },
   "radio": {
     "axes": [
+      "data-orientation",
       "data-size",
+      "orientation",
       "size",
     ],
     "slots": {
@@ -1480,6 +1487,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "groupLabel": "var-ui-radio__groupLabel",
       "item": "var-ui-radio__item",
       "label": "var-ui-radio__label",
+      "options": "var-ui-radio__options",
     },
     "vars": [
       "--var-ui-radio-controlborder",
@@ -2282,6 +2290,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "start": "var-ui-top-nav__start",
     },
     "vars": [
+      "--var-ui-top-nav-anchor",
       "--var-ui-top-nav-background",
       "--var-ui-top-nav-border",
       "--var-ui-top-nav-featuredcardbackground",
@@ -2300,6 +2309,8 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "--var-ui-top-nav-megapanelbackground",
       "--var-ui-top-nav-megapanelborder",
       "--var-ui-top-nav-menutriggercolor",
+      "--var-ui-top-nav-scrollfadeend",
+      "--var-ui-top-nav-scrollfadestart",
     ],
   },
   "tree": {

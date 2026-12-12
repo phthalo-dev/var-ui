@@ -1,30 +1,11 @@
-import { render } from '@testing-library/react';
 import { useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
-import { raf } from '../test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
+import { describe, expect, test, vi } from 'vite-plus/test';
+import { renderUI } from '../test/render';
 import { SideNav } from './SideNav';
 
-const Wrap = ({ children }: { children: React.ReactNode }) => (
-  <DesignSystemProvider>
-    <IconProvider icons={{}}>{children}</IconProvider>
-  </DesignSystemProvider>
-);
-const details = (title: string) =>
-  [...document.querySelectorAll('details')].find((d) =>
-    d.querySelector('summary')?.textContent?.includes(title),
-  )!;
-const summary = (title: string) => details(title).querySelector('summary')!;
-const toggled = async () => {
-  await raf();
-  await raf();
-};
-
-afterEach(() => localStorage.clear());
+/** A section's items are visible only while it is open. */
+const item = (name: string) => page.getByRole('link', { name, includeHidden: true });
 
 describe('SideNav.Section open state (#200)', () => {
   test('controlled: onOpenChange reports the toggle, and the prop decides', async () => {
@@ -47,52 +28,41 @@ describe('SideNav.Section open state (#200)', () => {
         </SideNav>
       );
     }
-    const { rerender } = render(
-      <Wrap>
-        <Controlled accept />
-      </Wrap>,
-    );
-    await userEvent.click(summary('Guides'));
-    await toggled();
+    const { rerender } = renderUI(<Controlled accept />, { strict: false });
+    await expect.element(item('Intro')).toBeVisible();
+    await userEvent.click(page.getByText('Guides'));
+    await expect.element(item('Intro')).not.toBeVisible();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
-    expect(details('Guides').open).toBe(false);
 
-    rerender(
-      <Wrap>
-        <Controlled accept={false} />
-      </Wrap>,
-    );
-    await userEvent.click(summary('Guides'));
-    await toggled();
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    rerender(<Controlled accept={false} />);
+    await userEvent.click(page.getByText('Guides'));
+    await vi.waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(true));
     // The parent ignored the change, so the section stays closed.
-    expect(details('Guides').open).toBe(false);
+    await expect.element(item('Intro')).not.toBeVisible();
   });
 
   test('persistKey remembers sections across mounts; the current page section stays open', async () => {
     const nav = () => (
-      <Wrap>
-        <SideNav persistKey="test-nav">
-          <SideNav.Section title="Guides" collapsible>
-            <SideNav.Item label="Intro" href="#intro" />
-          </SideNav.Section>
-          <SideNav.Section title="API" collapsible>
-            <SideNav.Item label="Button" href="#button" selected />
-          </SideNav.Section>
-        </SideNav>
-      </Wrap>
+      <SideNav persistKey="test-nav">
+        <SideNav.Section title="Guides" collapsible>
+          <SideNav.Item label="Intro" href="#intro" />
+        </SideNav.Section>
+        <SideNav.Section title="API" collapsible>
+          <SideNav.Item label="Button" href="#button" selected />
+        </SideNav.Section>
+      </SideNav>
     );
-    const first = render(nav());
-    await userEvent.click(summary('Guides'));
-    await userEvent.click(summary('API'));
-    await toggled();
-    expect(JSON.parse(localStorage.getItem('test-nav')!)).toEqual({ Guides: false, API: false });
+    const first = renderUI(nav(), { strict: false });
+    await userEvent.click(page.getByText('Guides'));
+    await userEvent.click(page.getByText('API'));
+    await expect.element(item('Intro')).not.toBeVisible();
+    await expect.element(item('Button')).not.toBeVisible();
     first.unmount();
 
-    render(nav());
-    await toggled();
-    expect(details('Guides').open).toBe(false);
-    // Holds `aria-current="page"`: opened whatever was stored.
-    expect(details('API').open).toBe(true);
+    renderUI(nav(), { strict: false });
+    await expect.element(item('Button')).toBeVisible();
+    // Guides stays closed as stored; API holds `aria-current="page"`, so it opens whatever was
+    // stored.
+    await expect.element(item('Intro')).not.toBeVisible();
   });
 });

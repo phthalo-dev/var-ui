@@ -73,7 +73,7 @@ export type TabsSize = VariantOptions<typeof tabsSize>;
  * Tab panels for in-page content switching. Pair with the React `Tabs` compound
  * or Astro `Tabs` binding. Active tabs use `data-selected` and
  * `aria-selected="true"`; the sliding indicator is the list `::after` pseudo,
- * positioned via `positionTabsIndicator`.
+ * kept under the selected tab by `observeTabsIndicator`.
  */
 export const tabs = typestyles.recipe({
   name: 'tabs',
@@ -129,7 +129,9 @@ export const tabs = typestyles.recipe({
             content: '""',
             position: 'absolute',
             bottom: 0,
-            insetInlineStart: 0,
+            // Physical `left`, like the `offsetLeft` the indicator script measures `x` from, so the
+            // translation starts from the same edge in either writing direction.
+            left: 0,
             width: vars.indicatorWidth.var,
             height: vars.railWidth.var,
             borderRadius: `${vars.railRadius.var} ${vars.railRadius.var} 0 0`,
@@ -138,8 +140,11 @@ export const tabs = typestyles.recipe({
             opacity: vars.indicatorOpacity.var,
             zIndex: t.zIndex.raised.var,
             transform: `translateX(${vars.indicatorX.var})`,
-            transition: `${transitionOf('transform')}, ${transitionOf('width')}`,
             ...atForcedColors(forced.fill),
+          },
+          // Slide only once placed (`observeTabsIndicator`), never on first paint.
+          '&[data-indicator-ready]::after': {
+            transition: `${transitionOf('transform')}, ${transitionOf('width')}`,
           },
         },
         tab: {

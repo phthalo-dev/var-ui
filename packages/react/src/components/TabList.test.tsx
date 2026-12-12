@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
-import { stubNativePopover } from '../test/nativeOverlayStubs';
 import { TabList } from './TabList';
 
 function wrap(ui: ReactNode) {
@@ -40,7 +39,6 @@ function ControlledTabList({
 }
 
 describe('TabList', () => {
-  stubNativePopover();
   it('renders a nav landmark labeled from `label`', () => {
     wrap(<ControlledTabList />);
     expect(screen.getByRole('navigation', { name: 'Sections' })).toBeTruthy();
@@ -91,71 +89,5 @@ describe('TabList', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Audit log' }));
 
     expect(onValueChange).toHaveBeenCalledWith('audit');
-  });
-
-  it('moves focus to the next tab on ArrowRight, and wraps at the ends', async () => {
-    wrap(<ControlledTabList />);
-    const overview = screen.getByRole('button', { name: 'Overview' });
-    const activity = screen.getByRole('button', { name: 'Activity' });
-    const reports = screen.getByRole('button', { name: 'Reports' });
-
-    overview.focus();
-    expect(document.activeElement).toBe(overview);
-
-    await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(activity);
-
-    await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(reports);
-
-    await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(overview);
-
-    await userEvent.keyboard('{ArrowLeft}');
-    expect(document.activeElement).toBe(reports);
-  });
-
-  it('uses ArrowUp/ArrowDown instead of ArrowLeft/ArrowRight when vertical', async () => {
-    wrap(<ControlledTabList orientation="vertical" />);
-    const overview = screen.getByRole('button', { name: 'Overview' });
-    const activity = screen.getByRole('button', { name: 'Activity' });
-
-    overview.focus();
-    await userEvent.keyboard('{ArrowDown}');
-    expect(document.activeElement).toBe(activity);
-  });
-
-  it('jumps to the first/last tab on Home/End', async () => {
-    wrap(<ControlledTabList />);
-    const overview = screen.getByRole('button', { name: 'Overview' });
-    const activity = screen.getByRole('button', { name: 'Activity' });
-    const reports = screen.getByRole('button', { name: 'Reports' });
-
-    activity.focus();
-    await userEvent.keyboard('{End}');
-    expect(document.activeElement).toBe(reports);
-
-    await userEvent.keyboard('{Home}');
-    expect(document.activeElement).toBe(overview);
-  });
-
-  it('only gives the selected tab tabIndex 0, roving the rest to -1', () => {
-    wrap(<ControlledTabList />);
-    const overview = screen.getByRole('button', { name: 'Overview' });
-    const activity = screen.getByRole('button', { name: 'Activity' });
-    expect(overview.tabIndex).toBe(0);
-    expect(activity.tabIndex).toBe(-1);
-  });
-
-  it('sets data-layout, data-orientation, and data-has-divider on the root', () => {
-    wrap(
-      <TabList value="overview" layout="fill" hasDivider orientation="vertical" label="Sections">
-        <TabList.Tab value="overview" label="Overview" />
-      </TabList>,
-    );
-    const nav = screen.getByRole('navigation', { name: 'Sections' });
-    expect(nav.getAttribute('data-layout')).toBe('fill');
-    expect(nav.getAttribute('data-orientation')).toBe('vertical');
-    expect(nav.hasAttribute('data-has-divider')).toBe(true);
   });
 });

@@ -41,8 +41,6 @@ type Case = {
   noId?: boolean;
   /** `className` is applied to an inner element by design. */
   innerClass?: boolean;
-  /** No recipe class exists for this element. */
-  noRecipe?: boolean;
 };
 
 const cases: Case[] = [
@@ -112,7 +110,6 @@ const cases: Case[] = [
   {
     name: 'CollapsibleGroup',
     tag: 'DIV',
-    noRecipe: true,
     ui: (ref) => <CollapsibleGroup {...p(ref)}>c</CollapsibleGroup>,
   },
   {
@@ -146,7 +143,6 @@ const cases: Case[] = [
       </List>
     ),
   },
-  { name: 'DescriptionList', tag: 'DL', ui: (ref) => <DescriptionList {...p(ref)} /> },
   {
     name: 'DescriptionList.Item',
     tag: 'DIV',
@@ -257,9 +253,7 @@ describe('display/data/nav passthrough', () => {
     if (c.innerClass) {
       expect(el.querySelector('.custom')).toBeTruthy();
     } else {
-      expect(el.classList.contains('custom')).toBe(true);
-      // recipe class is still present next to the user class
-      if (!c.noRecipe) expect(el.classList.length).toBeGreaterThan(1);
+      expect(el).toHaveClass('custom');
     }
     expect(ref.current).toBe(el);
   });
@@ -325,34 +319,6 @@ describe('handler + aria passthrough', () => {
     expect(screen.getByRole('heading', { name: 'e' }).tagName).toBe('H2');
   });
 
-  it('Tabs applies className to the root', () => {
-    const { container } = render(
-      <Tabs
-        className="custom"
-        data-testid="tabs"
-        tabs={[{ value: 'a', label: 'A', content: 'x' }]}
-      />,
-    );
-    const root = screen.getByTestId('tabs');
-    expect(root.classList.contains('custom')).toBe(true);
-    expect(container.querySelector('[role="tablist"]')).toBeTruthy();
-  });
-
-  it('Table sort button uses the recipe, not an inline style', () => {
-    render(
-      <Table>
-        <Table.Header>
-          <Table.Row>
-            <Table.Column allowsSorting>Name</Table.Column>
-          </Table.Row>
-        </Table.Header>
-      </Table>,
-    );
-    const button = screen.getByRole('button', { name: /Name/ });
-    expect(button.getAttribute('style')).toBeNull();
-    expect(button.className).not.toBe('');
-  });
-
   it('Table sends ref and native attrs to <table>; className and style to the root', () => {
     const ref = createRef<HTMLTableElement>();
     render(
@@ -371,9 +337,42 @@ describe('handler + aria passthrough', () => {
     expect(table.getAttribute('aria-label')).toBe('Users');
     expect(ref.current).toBe(table);
     const root = table.parentElement as HTMLElement;
-    expect(root.className).toContain('custom');
+    expect(root).toHaveClass('custom');
     expect(root.style.maxHeight).toBe('20rem');
-    expect(table.className).not.toContain('custom');
+    expect(table).not.toHaveClass('custom');
+  });
+
+  it('DescriptionList sends ref and native attrs to <dl>; className and style to the root', () => {
+    const ref = createRef<HTMLDListElement>();
+    render(
+      <DescriptionList
+        data-testid="d"
+        className="custom"
+        style={{ maxWidth: '20rem' }}
+        aria-label="Account"
+        ref={ref}
+      />,
+    );
+    const list = screen.getByTestId('d');
+    expect(list.tagName).toBe('DL');
+    expect(list.getAttribute('aria-label')).toBe('Account');
+    expect(ref.current).toBe(list);
+    const root = list.parentElement as HTMLElement;
+    expect(root).toHaveClass('custom');
+    expect(root.style.maxWidth).toBe('20rem');
+    expect(list).not.toHaveClass('custom');
+  });
+
+  it('Tabs applies className to the root', () => {
+    const { container } = render(
+      <Tabs
+        className="custom"
+        data-testid="tabs"
+        tabs={[{ value: 'a', label: 'A', content: 'x' }]}
+      />,
+    );
+    expect(screen.getByTestId('tabs')).toHaveClass('custom');
+    expect(container.querySelector('[role="tablist"]')).toBeTruthy();
   });
 
   it('Carousel previous/next labels are overridable', () => {
@@ -447,14 +446,13 @@ describe('handler + aria passthrough', () => {
     expect(onClick).toHaveBeenCalled();
   });
 
-  it('Toc no longer declares hideBelowXl', () => {
+  it('Toc forwards a user style', () => {
     render(
-      <Toc style={{ color: 'red' }} stickyTop="10px" data-testid="toc">
+      <Toc style={{ color: 'red' }} data-testid="toc">
         <Toc.Item label="a" href="#a" />
       </Toc>,
     );
     const nav = screen.getByTestId('toc');
     expect(nav.style.color).toBe('red');
-    expect(nav.getAttribute('style')).toContain('10px');
   });
 });

@@ -28,9 +28,6 @@ const buttonLayout = variant.enum(['default', 'icon'], { default: 'default' });
  */
 const buttonSize = sizeAxis;
 
-/** WCAG 2.2 target size (2.5.8): the minimum pointer target, in CSS px. */
-const MIN_TARGET_SIZE = '24px';
-
 /**
  * `xs` metrics: one step below `sm` on every axis. The visible box is 20px, so an invisible
  * `::after` grows the pointer target to 24px without changing layout. Keep a few px between
@@ -49,8 +46,8 @@ const buttonXsSize = {
   '&::after': {
     content: '""',
     position: 'absolute' as const,
-    insetBlock: `min(0px, calc((100% - ${MIN_TARGET_SIZE}) / 2))`,
-    insetInline: `min(0px, calc((100% - ${MIN_TARGET_SIZE}) / 2))`,
+    insetBlock: `min(0px, calc((100% - ${t.size.target.min.var}) / 2))`,
+    insetInline: `min(0px, calc((100% - ${t.size.target.min.var}) / 2))`,
   },
 };
 

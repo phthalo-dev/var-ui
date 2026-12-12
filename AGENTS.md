@@ -40,6 +40,35 @@ Files named `*.browser.test.ts(x)` in `packages/react` run in headless Chromium 
 
 One-time setup per machine: `pnpm exec playwright install chromium` (the test run fails with that hint if the browser is missing). CI installs and caches it in the Verify job.
 
+### Writing a browser test
+
+`Dialog.browser.test.tsx`'s first `describe` is the worked example.
+
+```tsx
+import { page, userEvent } from 'vite-plus/test/browser';
+import { expect, test } from 'vite-plus/test';
+import { renderUI } from '../test/render';
+
+test('Close closes the dialog and returns focus to the trigger', async () => {
+  renderUI(<SettingsDialog />);
+  const trigger = page.getByRole('button', { name: 'Open settings' });
+  await userEvent.click(trigger);
+  await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  await userEvent.click(page.getByRole('button', { name: 'Done' }));
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+  await expect.element(trigger).toHaveFocus();
+});
+```
+
+- Render with `renderUI(ui, { strict, direction, colorMode, icons })` from `src/test/render.tsx`. It adds `StrictMode`, `DesignSystemProvider applyToDocument` and `IconProvider`, and `rerender` keeps them.
+- Query by role, label or text with `page.getBy*`. Use `data-testid` only for an element with no accessible identity, such as the anchor box in a geometry test.
+- Assert with `expect.element`, which retries until the assertion passes.
+- Assert what a user or assistive technology observes: role, name and `aria-*` state, focus, visibility, geometry relative to the anchor or `viewport()`, hit-testing, contrast (`contrast()`), callback arguments and form values.
+- The documented hooks `data-open`, `data-closed` and `data-placement` are public API, so you can assert them.
+- Never assert class names, CSS text, token values, or a computed style string that is not itself the visible outcome.
+- Wait on a condition (`expect.element`, `vi.waitFor`, `animating()`, `closed()`). Never sleep. For a delay (hover intent, auto-dismiss), call `fakeClock()` from `src/test/browser.ts` and step it with the `advance(ms)` it returns: to just before the delay to show nothing happened yet, and just past it to show it did.
+- Leave resets to `setup.browser.ts`. After every test it closes open popovers and dialogs, unmounts, and restores the `<html>` and `<body>` attributes, `localStorage`, real timers, the viewport and media emulated with `emulateMedia({ reducedMotion, forcedColors, colorScheme })`. It also loads `@var-ui/core/styles` and puts the default theme class on `<html>`, so a test file does not import or apply the theme.
+
 ## Running CI locally in Docker
 
 `scripts/ci-docker.sh` runs the Verify job in an Ubuntu 24.04 container built from `docker/ci/Dockerfile` (Node from `.nvmrc`, pnpm from `packageManager`, Playwright Chromium with OS deps at the lockfile version). It rsyncs the working tree into a named volume, keeps `node_modules`, `dist` and the pnpm store in named volumes (the host's macOS `node_modules` are never used or written), runs `pnpm install --frozen-lockfile`, then `vp run ci` with `CI=true`. Use it to reproduce Linux-only failures, such as the 15px classic scrollbars and `scrollbar-gutter` that macOS overlay scrollbars hide, which break absolute-pixel geometry assertions in browser tests.

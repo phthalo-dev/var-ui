@@ -24,8 +24,7 @@ describe('Fieldset', () => {
     );
     const el = screen.getByTestId('fs') as HTMLFieldSetElement;
     expect(ref.current).toBe(el);
-    expect(el.className).toContain('custom');
-    expect(el.className).toContain('var-ui-fieldset');
+    expect(el).toHaveClass('custom');
     expect(el.getAttribute('form')).toBe('f1');
     expect(el.getAttribute('name')).toBe('prefs');
   });
@@ -106,15 +105,12 @@ describe('Fieldset', () => {
     expect(group.getAttribute('aria-describedby')?.split(' ')).toHaveLength(1);
   });
 
-  it('applies layout axes and hidden legend as recipe hooks', () => {
+  it('a hidden legend still names the group', () => {
     render(
-      <Fieldset legend="L" legendHidden orientation="horizontal" gap="lg" data-testid="fs">
+      <Fieldset legend="L" legendHidden data-testid="fs">
         <span />
       </Fieldset>,
     );
-    const el = screen.getByTestId('fs');
-    expect(el.getAttribute('data-orientation')).toBe('horizontal');
-    expect(el.getAttribute('data-gap')).toBe('lg');
-    expect(screen.getByRole('group', { name: 'L' })).toBe(el);
+    expect(screen.getByRole('group', { name: 'L' })).toBe(screen.getByTestId('fs'));
   });
 });

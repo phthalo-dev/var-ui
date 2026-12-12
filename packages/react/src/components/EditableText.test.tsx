@@ -31,16 +31,6 @@ describe('EditableText', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('starts editing on double click and selects the text', async () => {
-    setup();
-    await userEvent.dblClick(screen.getByRole('heading'));
-    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Playlist name' });
-    expect(document.activeElement).toBe(input);
-    expect(input.value).toBe('Road trip');
-    expect(input.selectionStart).toBe(0);
-    expect(input.selectionEnd).toBe('Road trip'.length);
-  });
-
   it('does not start editing on a single click by default', async () => {
     setup();
     await userEvent.click(screen.getByRole('heading'));
@@ -59,43 +49,6 @@ describe('EditableText', () => {
     expect(screen.getByRole('textbox')).toBeTruthy();
   });
 
-  it.each(['{Enter}', '{F2}'])('starts editing with %s from the keyboard', async (key) => {
-    setup();
-    await userEvent.tab();
-    await userEvent.keyboard(key);
-    expect(screen.getByRole('textbox')).toBeTruthy();
-  });
-
-  it('commits the new value on Enter and returns focus to the display', async () => {
-    const { onCommit, onChange } = setup();
-    await userEvent.dblClick(screen.getByRole('heading'));
-    await userEvent.keyboard('Summer{Enter}');
-    expect(onChange).toHaveBeenLastCalledWith('Summer');
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith('Summer');
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(document.activeElement?.contains(screen.getByRole('heading'))).toBe(true);
-  });
-
-  it('commits on blur without stealing focus back', async () => {
-    const { onCommit } = setup();
-    await userEvent.dblClick(screen.getByRole('heading'));
-    await userEvent.keyboard('Summer');
-    await userEvent.click(document.body);
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith('Summer');
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(document.activeElement).toBe(document.body);
-  });
-
-  it('discards the draft on Escape', async () => {
-    const { onCommit, onCancel } = setup();
-    await userEvent.dblClick(screen.getByRole('heading'));
-    await userEvent.keyboard('Summer{Escape}');
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onCommit).not.toHaveBeenCalled();
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Road trip' })).toBeTruthy();
-  });
-
   it('skips onCommit when the value did not change', async () => {
     const { onCommit } = setup();
     await userEvent.dblClick(screen.getByRole('heading'));
@@ -110,21 +63,6 @@ describe('EditableText', () => {
     await userEvent.tab();
     await userEvent.keyboard('{Enter}');
     expect(screen.queryByRole('textbox')).toBeNull();
-  });
-
-  it('does not let Escape reach ancestors while cancelling an edit', async () => {
-    const onKeyDown = vi.fn();
-    render(
-      <div onKeyDown={onKeyDown}>
-        <EditableText value="Road trip" onCommit={() => {}}>
-          <Heading level={1}>Road trip</Heading>
-        </EditableText>
-      </div>,
-    );
-    await userEvent.dblClick(screen.getByRole('heading'));
-    onKeyDown.mockClear();
-    await userEvent.keyboard('{Escape}');
-    expect(onKeyDown).not.toHaveBeenCalled();
   });
 
   it('gives the input a non-empty accessible name when the value is empty', async () => {

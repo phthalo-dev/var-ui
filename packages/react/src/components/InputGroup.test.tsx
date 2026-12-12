@@ -66,28 +66,6 @@ describe('InputGroup', () => {
     expect(group.hasAttribute('data-disabled')).toBe(false);
   });
 
-  it('passes its size down to the group, input, and addon parts', () => {
-    render(
-      <InputGroup label="Price" size="lg">
-        <InputGroupText>$</InputGroupText>
-        <InputGroupInput aria-label="Price" />
-      </InputGroup>,
-    );
-    expect(screen.getByRole('group').getAttribute('data-size')).toBe('lg');
-    expect(screen.getByRole('textbox', { name: 'Price' }).getAttribute('data-size')).toBe('lg');
-    expect(screen.getByText('$').getAttribute('data-size')).toBe('lg');
-  });
-
-  it('uses the recipe default size when none is given', () => {
-    render(
-      <InputGroup label="Price">
-        <InputGroupText>$</InputGroupText>
-        <InputGroupInput aria-label="Price" />
-      </InputGroup>,
-    );
-    expect(screen.getByRole('group').getAttribute('data-size')).toBe('md');
-  });
-
   it('sets aria-disabled and data-disabled when disabled is true', () => {
     render(
       <InputGroup label="Price" disabled>
@@ -110,7 +88,7 @@ describe('InputGroupText', () => {
 
   it('merges an additional className', () => {
     render(<InputGroupText className="custom">%</InputGroupText>);
-    expect(screen.getByText('%').className).toContain('custom');
+    expect(screen.getByText('%')).toHaveClass('custom');
   });
 });
 
@@ -123,7 +101,6 @@ describe('InputGroupInput', () => {
 
   it('merges an additional className', () => {
     render(<InputGroupInput aria-label="Amount" className="custom" />);
-    const input = screen.getByRole('textbox', { name: 'Amount' });
-    expect(input.className).toContain('custom');
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveClass('custom');
   });
 });

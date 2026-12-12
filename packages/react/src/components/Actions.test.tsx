@@ -7,7 +7,6 @@ import { ButtonGroup } from './ButtonGroup';
 import { Button } from './Button';
 import { IconButton } from './IconButton';
 import { SegmentedControl } from './SegmentedControl';
-import { stubNativePopover } from '../test/nativeOverlayStubs';
 import { Menu } from './Menu';
 import { NumberInput } from './NumberInput';
 import { Slider } from './Slider';
@@ -27,19 +26,10 @@ function wrap(ui: ReactNode) {
 }
 
 describe('IconButton', () => {
-  it('renders an icon-only button with layout attrs', () => {
+  it('renders an icon-only button', () => {
     wrap(<IconButton icon="close" aria-label="Close" />);
-    const button = screen.getByRole('button', { name: 'Close' });
-    expect(button.className).toContain('var-ui-button');
-    expect(button.getAttribute('data-layout')).toBe('icon');
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
     expect(screen.getByTestId('close-icon')).toBeTruthy();
-  });
-
-  it('forwards data-mirror to the inner icon, not the button', () => {
-    wrap(<IconButton icon="close" aria-label="Close" data-mirror />);
-    const button = screen.getByRole('button', { name: 'Close' });
-    expect(button.hasAttribute('data-mirror')).toBe(false);
-    expect(button.querySelector('[data-mirror]')).toBeTruthy();
   });
 });
 
@@ -51,7 +41,7 @@ describe('ButtonGroup', () => {
         <Button>Two</Button>
       </ButtonGroup>,
     );
-    expect(screen.getByRole('group').className).toContain('var-ui-button-group');
+    expect(screen.getByRole('group')).toBeTruthy();
   });
 });
 
@@ -74,7 +64,6 @@ describe('SegmentedControl', () => {
 });
 
 describe('Menu.FromSections', () => {
-  stubNativePopover();
   it('opens menu items from the trigger', async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();

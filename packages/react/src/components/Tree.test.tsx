@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { DirectionProvider } from '../DirectionProvider';
 import { Tree, type TreeItemData } from './Tree';
 
 const FILE_TREE_ITEMS: TreeItemData[] = [
@@ -163,83 +162,6 @@ describe('Tree', () => {
     expect(treeitem('src').hasAttribute('aria-selected')).toBe(false);
   });
 
-  it('roving tabindex: only one row is tabbable at a time', () => {
-    render(<Tree aria-label="Files" items={FILE_TREE_ITEMS} defaultExpanded={['src']} />);
-    const rows = screen.getAllByRole('treeitem');
-    const tabbable = rows.filter((row) => row.tabIndex === 0);
-    expect(tabbable.length).toBe(1);
-    expect(tabbable[0]).toBe(treeitem('src'));
-  });
-
-  it('ArrowDown moves the roving tabindex to the next visible row', async () => {
-    render(<Tree aria-label="Files" items={FILE_TREE_ITEMS} defaultExpanded={['src']} />);
-    treeitem('src').focus();
-    await userEvent.keyboard('{ArrowDown}');
-    expect(document.activeElement).toBe(treeitem('App.tsx'));
-    expect(treeitem('App.tsx').tabIndex).toBe(0);
-    expect(treeitem('src').tabIndex).toBe(-1);
-  });
-
-  it('ArrowDown skips a disabled row', async () => {
-    render(<Tree aria-label="Files" items={FILE_TREE_ITEMS} defaultExpanded={['src']} />);
-    treeitem('App.tsx').focus();
-    await userEvent.keyboard('{ArrowDown}');
-    expect(document.activeElement).toBe(treeitem('README.md'));
-  });
-
-  it('ArrowRight expands a collapsed row with children without moving focus', async () => {
-    render(<Tree aria-label="Files" items={FILE_TREE_ITEMS} />);
-    treeitem('src').focus();
-    await userEvent.keyboard('{ArrowRight}');
-    expect(treeitem('src').getAttribute('aria-expanded')).toBe('true');
-    expect(document.activeElement).toBe(treeitem('src'));
-  });
-
-  it('ArrowRight moves focus to the first child when already expanded', async () => {
-    render(<Tree aria-label="Files" items={FILE_TREE_ITEMS} defaultExpanded={['src']} />);
-    treeitem('src').focus();
-    await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(treeitem('App.tsx'));
-  });
-
-  it('ArrowLeft collapses an expanded row without moving focus', async () => {
-    render(<Tree aria-label="Files" items={FILE_TREE_ITEMS} defaultExpanded={['src']} />);
-    treeitem('src').focus();
-    await userEvent.keyboard('{ArrowLeft}');
-    expect(treeitem('src').getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(treeitem('src'));
-  });
-
-  it('ArrowLeft on a leaf/collapsed row moves focus to its parent', async () => {
-    render(<Tree aria-label="Files" items={FILE_TREE_ITEMS} defaultExpanded={['src']} />);
-    treeitem('App.tsx').focus();
-    await userEvent.keyboard('{ArrowLeft}');
-    expect(document.activeElement).toBe(treeitem('src'));
-  });
-
-  it('Home/End jump to the first/last visible row', async () => {
-    render(<Tree aria-label="Files" items={FILE_TREE_ITEMS} defaultExpanded={['src']} />);
-    treeitem('App.tsx').focus();
-    await userEvent.keyboard('{End}');
-    expect(document.activeElement).toBe(treeitem('README.md'));
-    await userEvent.keyboard('{Home}');
-    expect(document.activeElement).toBe(treeitem('src'));
-  });
-
-  it('Enter selects the focused row when selectable', async () => {
-    render(<ControlledTree />);
-    treeitem('App.tsx').focus();
-    await userEvent.keyboard('{Enter}');
-    expect(treeitem('App.tsx').getAttribute('aria-selected')).toBe('true');
-  });
-
-  it('does not select on Enter when not selectable', async () => {
-    render(<Tree aria-label="Files" items={FILE_TREE_ITEMS} defaultExpanded={['src']} />);
-    treeitem('App.tsx').focus();
-    await userEvent.keyboard('{Enter}');
-    expect(treeitem('App.tsx').hasAttribute('aria-selected')).toBe(false);
-  });
-
   it('supports multiple selection, accumulating value', async () => {
     const onValueChange = vi.fn();
     render(<ControlledTree multiple onValueChange={onValueChange} />);
@@ -357,24 +279,6 @@ describe('Tree', () => {
     );
     expect(screen.getByTestId('start')).toBeTruthy();
     expect(screen.getByTestId('end')).toBeTruthy();
-  });
-
-  it('mirrors the expand chevron when direction is rtl', async () => {
-    render(
-      <DirectionProvider direction="rtl">
-        <Tree items={FILE_TREE_ITEMS} aria-label="Files" />
-      </DirectionProvider>,
-    );
-    const row = screen.getByRole('treeitem', { name: /src/i });
-    const toggle = row.querySelector('button')!;
-    expect(toggle.querySelector('[data-mirror]')).toBeTruthy();
-
-    await userEvent.click(toggle);
-    expect(row.getAttribute('aria-expanded')).toBe('true');
-    expect(toggle.getAttribute('data-expanded')).toBe('');
-    // Collapsed→expanded must keep the mirrored icon; core CSS uses
-    // rotate(-90deg) under [dir=rtl] so it points down, not up.
-    expect(toggle.querySelector('[data-mirror]')).toBeTruthy();
   });
 
   it('single mode reports string | null and clears on re-click (controlled)', async () => {

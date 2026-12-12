@@ -187,7 +187,8 @@ function MenuRoot({
           [
             AriaMenuContext,
             {
-              'aria-labelledby': triggerId,
+              // No `aria-labelledby` here: `MenuPopup` names the menu, by the trigger unless the
+              // author labels it (context props cannot be cleared by a local `undefined`).
               autoFocus: state.focusStrategy ?? true,
               onClose: state.close,
               ref: scrollRef,
@@ -283,7 +284,7 @@ function MenuTrigger({ onKeyDown, ...props }: MenuTriggerProps): JSX.Element {
       onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
         onKeyDown?.(event as never);
         const strategy = OPEN_KEYS[event.key];
-        if (!strategy || event.defaultPrevented || root.open) return;
+        if (!strategy || event.isDefaultPrevented() || root.open) return;
         event.preventDefault();
         openWith(strategy);
       }}
@@ -327,7 +328,7 @@ function MenuPopup({
   ref,
   ...rest
 }: MenuPopupProps): JSX.Element | null {
-  const { root, selection } = useMenuContext();
+  const { root, selection, triggerId } = useMenuContext();
   const m = menu();
   const setRef = useMergedRef<HTMLDivElement>(root.setPopupEl, ref);
   // Mount the popover shell on first open, not with the trigger: a list of 60 rows with a menu
@@ -368,7 +369,8 @@ function MenuPopup({
       <AriaMenu
         {...mergeProps(m.menu)}
         aria-label={ariaLabel}
-        aria-labelledby={ariaLabelledBy}
+        // The author's label wins; otherwise the trigger names the menu.
+        aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : triggerId)}
         {...selectionProps}
       >
         <MenuCheckContext.Provider value={selection !== null}>{children}</MenuCheckContext.Provider>

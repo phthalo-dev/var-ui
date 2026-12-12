@@ -46,10 +46,14 @@ export type TopNavMegaMenuProps = Omit<ComponentPropsWithRef<'button'>, 'childre
 };
 
 /**
- * Full-width panel below the bar, positioned relative to the nearest
- * positioned ancestor (the `TopNav` root) rather than the trigger, so it
- * spans the whole bar. Opens on hover (after `openDelay`) or keyboard focus,
- * closes after `closeDelay`, and dismisses on `Escape` or an outside click.
+ * Full-width panel below the bar: anchored to the `TopNav` root (CSS anchor positioning), so it
+ * spans the whole bar whatever zone the trigger sits in.
+ *
+ * Hover or focus on the trigger opens it after `openDelay`. The pointer or focus leaving the
+ * trigger and panel closes it after `closeDelay`; focus moving between them, or to no element (a
+ * press on panel text), does not leave. A press on the trigger opens it, or pins a panel that
+ * hover or focus opened, and a press on a pinned panel closes it. `Escape` closes it and returns
+ * focus to the trigger; an outside press closes it.
  */
 export function TopNavMegaMenu({
   label,
@@ -73,7 +77,16 @@ export function TopNavMegaMenu({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const setTrigger = useMergedRef<HTMLElement>(root.setTriggerEl, ref as Ref<HTMLElement>);
-  const { scheduleOpen, scheduleClose, cancel } = useHoverIntent(root, { openDelay, closeDelay });
+  // Escape is handled below, so focus can return to the trigger after the close.
+  const { scheduleOpen, scheduleClose, cancel } = useHoverIntent(root, {
+    openDelay,
+    closeDelay,
+    escape: false,
+  });
+  const pinned = useRef(false);
+  useEffect(() => {
+    if (!isOpen) pinned.current = false;
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -88,25 +101,46 @@ export function TopNavMegaMenu({
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === 'Escape' && isOpen) {
-        event.stopPropagation();
-        cancel();
-        close({ reason: 'escape-key', event: event.nativeEvent });
-        root.triggerRef.current?.focus();
-      }
+      if (event.key !== 'Escape' || !isOpen) return;
+      event.stopPropagation();
+      cancel();
+      if (!close({ reason: 'escape-key', event: event.nativeEvent })) return;
+      event.preventDefault();
+      root.triggerRef.current?.focus();
+      // Focus returning to the trigger schedules an open; the panel stays closed.
+      cancel();
     },
     [isOpen, cancel, close, root.triggerRef],
   );
+
+  const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
+    if (event.target === root.triggerRef.current) {
+      scheduleOpen({ event: event.nativeEvent, reason: 'focus' });
+    } else {
+      cancel();
+    }
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget;
+    if (next === null || containerRef.current?.contains(next)) return;
+    scheduleClose({ event: event.nativeEvent, reason: 'focus' });
+  };
 
   const hasPanelContent =
     (items != null && items.length > 0) || children != null || featured != null;
 
   return (
     // The wrapper is `display: contents` (`megaRoot`), so the trigger stays a direct flex
-    // item of the bar zone it's rendered in, while the panel (position: absolute,
-    // positioned off the `nav` root) is unaffected either way. Props and `ref` go to
-    // the trigger button.
-    <div ref={containerRef} onKeyDown={handleKeyDown} {...mergeProps(s.megaRoot)}>
+    // item of the bar zone it's rendered in, while the panel (anchored to the `nav` root) is
+    // unaffected either way. Props and `ref` go to the trigger button.
+    <div
+      ref={containerRef}
+      onKeyDown={handleKeyDown}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      {...mergeProps(s.megaRoot)}
+    >
       <RacLinkOrButton
         {...rest}
         ref={setTrigger}
@@ -117,19 +151,19 @@ export function TopNavMegaMenu({
           (onClick as ((event: MouseEvent<HTMLElement>) => void) | undefined)?.(event);
           if (event.defaultPrevented) return;
           cancel();
-          setOpen(!isOpen, { reason: 'trigger-press', event: event.nativeEvent });
+          if (isOpen && !pinned.current) {
+            pinned.current = true;
+            return;
+          }
+          if (setOpen(!isOpen, { reason: 'trigger-press', event: event.nativeEvent })) {
+            pinned.current = !isOpen;
+          }
         }}
         onMouseEnter={(event: MouseEvent<HTMLElement>) =>
           scheduleOpen({ event: event.nativeEvent, reason: 'hover' })
         }
         onMouseLeave={(event: MouseEvent<HTMLElement>) =>
           scheduleClose({ event: event.nativeEvent, reason: 'hover' })
-        }
-        onFocus={(event: FocusEvent<HTMLElement>) =>
-          scheduleOpen({ event: event.nativeEvent, reason: 'focus' })
-        }
-        onBlur={(event: FocusEvent<HTMLElement>) =>
-          scheduleClose({ event: event.nativeEvent, reason: 'focus' })
         }
       >
         <span>{label}</span>

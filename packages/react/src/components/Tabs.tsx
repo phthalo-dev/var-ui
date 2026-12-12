@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef, JSX, ReactNode } from 'react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import {
   Tab,
   TabList,
@@ -12,7 +12,7 @@ import {
   type TabsAppearance,
   type TabsSize,
 } from '@var-ui/core/components/tabs';
-import { positionTabsIndicator } from '@var-ui/core/components/indicators/tabs';
+import { observeTabsIndicator } from '@var-ui/core/components/indicators/tabs';
 import { mergeProps } from 'typestyles';
 import { keyToValue, toRacProps } from '../internal/racProps';
 
@@ -68,18 +68,13 @@ export function Tabs({
 }: TabsProps): JSX.Element {
   const t = tabsStyles({ appearance, size });
   const listRef = useRef<HTMLDivElement>(null);
-  const isControlled = value !== undefined;
-  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue ?? tabs[0]?.value);
-  const activeValue = isControlled ? value : uncontrolledValue;
   const disabledKeys = tabs.filter((tab) => tab.disabled).map((tab) => tab.value);
 
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
-
-    const activeTab = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    positionTabsIndicator(list, activeTab);
-  }, [activeValue, tabs]);
+    return observeTabsIndicator(list);
+  }, [tabs]);
 
   return (
     <AriaTabs
@@ -89,11 +84,7 @@ export function Tabs({
       disabledKeys={disabledKeys.length ? disabledKeys : undefined}
       selectedKey={value}
       defaultSelectedKey={defaultValue}
-      onSelectionChange={(key) => {
-        const next = keyToValue(key);
-        if (!isControlled) setUncontrolledValue(next);
-        onValueChange?.(next);
-      }}
+      onSelectionChange={(key) => onValueChange?.(keyToValue(key))}
       {...mergeProps(t.root, className)}
     >
       <TabList ref={listRef} {...mergeProps(t.list)}>

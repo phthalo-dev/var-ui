@@ -10,6 +10,6 @@ const options = [
 describe('RadioGroup', () => {
   it('applies className to the root element', () => {
     render(<RadioGroup label="Pick" options={options} className="custom" />);
-    expect(screen.getByRole('radiogroup', { name: 'Pick' }).className).toContain('custom');
+    expect(screen.getByRole('radiogroup', { name: 'Pick' })).toHaveClass('custom');
   });
 });

@@ -1,3 +1,6 @@
+// The theme class on the wrapper or <html> is the public customTheme / applyToDocument contract
+// (docs/content/theming/themes.mdx), so these tests read class names on purpose.
+/* oxlint-disable no-restricted-properties */
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { act, render, renderHook } from '@testing-library/react';
 import { DesignSystemProvider } from './DesignSystemProvider';
@@ -201,7 +204,7 @@ describe('useColorMode applyToDocument html sync', () => {
   function cleanupDocumentTheme() {
     document.documentElement.removeAttribute('data-color-mode');
     document.documentElement.style.colorScheme = '';
-    document.documentElement.className = '';
+    document.documentElement.removeAttribute('class');
   }
 
   it('sets the theme class and data-color-mode on document.documentElement', () => {
@@ -290,7 +293,7 @@ describe('getColorModeInitScript', () => {
   function cleanup() {
     document.documentElement.removeAttribute('data-color-mode');
     document.documentElement.style.colorScheme = '';
-    document.documentElement.className = '';
+    document.documentElement.removeAttribute('class');
     localStorage.clear();
     vi.unstubAllGlobals();
   }

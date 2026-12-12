@@ -1,8 +1,7 @@
-import { afterEach, beforeAll, expect, test } from 'vite-plus/test';
+import { beforeAll, expect, test } from 'vite-plus/test';
 import { dialog } from '@var-ui/core/components/dialog';
 import { drawer } from '@var-ui/core/components/drawer';
-import '../../../core/src/theme/base-styles';
-import { animating, edgeInfo, finishAll, freezeAt, holdMotion, raf, viewport } from './browser';
+import { animating, edgeInfo, finishAll, freezeAt, holdMotion, viewport } from './browser';
 
 // The core recipes style a native <dialog> directly: enter/exit is pure CSS (@starting-style plus
 // discrete `display`/`overlay` transitions) and the ::backdrop fades through an inherited
@@ -16,10 +15,6 @@ beforeAll(() => {
     --var-ui-color-background-surface: white;
   }`;
   document.head.append(tokens);
-});
-
-afterEach(() => {
-  document.body.innerHTML = '';
 });
 
 const backdropAlpha = (el: Element) => {

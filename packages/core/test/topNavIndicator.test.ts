@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { getRegisteredCss } from 'typestyles';
-import { topNav } from '../src/components/topNav';
 import {
   observeTopNavIndicator,
   topNavIndicatorCssVars,
@@ -26,12 +24,6 @@ describe('observeTopNavIndicator', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     document.body.innerHTML = '';
-  });
-
-  it('uses CSS var names that match the topNav recipe', () => {
-    topNav();
-    const css = getRegisteredCss();
-    for (const name of Object.values(topNavIndicatorCssVars)) expect(css).toContain(name);
   });
 
   it('follows data-selected as it moves (any script toggling it), then marks itself ready', async () => {

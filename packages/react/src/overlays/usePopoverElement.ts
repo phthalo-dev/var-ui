@@ -84,7 +84,8 @@ export function isPopoverShowing(el: Element): boolean {
  *   `flushSync(root.setOpen)`, so the native hide that follows is a no-op, not a second report.
  * - `hint`: dismissal belongs to `useHoverIntent` (including its Escape).
  *
- * Focus is native: opening does not move focus; `autofocus` descendants get it; hiding returns it.
+ * Focus: opening does not move focus; `autofocus` descendants get it. Escape returns it to the
+ * trigger (`useOverlayRoot`), in every mode.
  */
 export function usePopoverElement(
   root: OverlayRoot,

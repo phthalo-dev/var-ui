@@ -16,6 +16,7 @@ import type { ControlSize, IconName } from '@var-ui/core';
 import { Icon } from '../icons';
 import { Menu } from './Menu';
 import { mergeProps } from 'typestyles';
+import { arrowDelta, isRtl } from '../internal/useRovingFocus';
 
 /** Registry name or a caller-supplied node — excludes bare `string` so it isn't redundant with `IconName`. */
 export type TabListIcon = IconName | Exclude<ReactNode, string>;
@@ -299,14 +300,13 @@ export function TabList({
       if (items.length === 0) return;
 
       const currentIndex = items.indexOf(document.activeElement as HTMLElement);
-      const isHorizontal = orientation === 'horizontal';
-      const nextKey = isHorizontal ? 'ArrowRight' : 'ArrowDown';
-      const previousKey = isHorizontal ? 'ArrowLeft' : 'ArrowUp';
+      // Horizontal arrows follow the reading direction (Left is "next" in RTL).
+      const delta = arrowDelta(event.key, orientation, isRtl(root));
 
       let nextIndex: number | undefined;
-      if (event.key === nextKey) {
+      if (delta === 1) {
         nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % items.length;
-      } else if (event.key === previousKey) {
+      } else if (delta === -1) {
         nextIndex =
           currentIndex === -1 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length;
       } else if (event.key === 'Home') {

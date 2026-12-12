@@ -1,15 +1,11 @@
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
+import { createRef, useState } from 'react';
+import { page, userEvent } from 'vite-plus/test/browser';
+import { describe, expect, test, vi } from 'vite-plus/test';
+import type { Direction } from '../direction';
 import type { OverlayOpenChangeHandler } from '../overlays';
 import {
   animating,
-  clickBackdrop as sharedClickBackdrop,
+  clickBackdrop,
   edgeInfo,
   finishAll,
   freezeAt,
@@ -18,59 +14,42 @@ import {
   settled,
   viewport,
 } from '../test/browser';
+import { renderUI } from '../test/render';
 import { Button } from './Button';
 import { Drawer, type DrawerPopupProps, type DrawerRootProps } from './Drawer';
 
-beforeAll(() => {
-  const slow = document.createElement('style');
-  slow.textContent = ':root, :root[class] { --var-ui-duration-slow: 150ms; }';
-  document.head.append(slow);
-});
-
-afterEach(() => {
-  document.documentElement.style.overflow = '';
-});
-
-const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const dlg = () => document.querySelector('dialog') as HTMLDialogElement;
+const drawer = () => page.getByRole('dialog', { name: 'Settings' });
+const trigger = () => page.getByRole('button', { name: 'Open settings', includeHidden: true });
+const done = () => page.getByRole('button', { name: 'Done' });
+const nameField = () => page.getByRole('textbox', { name: 'Name', includeHidden: true });
+/** The `<dialog>` element, open or closed (a closed one is hidden from the accessibility tree). */
+const dialogElement = () =>
+  page.getByRole('dialog', { includeHidden: true }).element() as HTMLDialogElement;
+const isModal = () => dialogElement().matches(':modal');
 const reasons = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
   h.mock.calls.map(([open, d]) => [open, d.reason]);
-const modal = () => dlg().matches(':modal');
 
-function TestDrawer(
-  props: Partial<DrawerRootProps> & {
-    popup?: Partial<DrawerPopupProps>;
-    direction?: 'ltr' | 'rtl';
-  },
-) {
-  const { popup, direction, ...root } = props;
+function SettingsDrawer({
+  popup,
+  ...root
+}: Partial<DrawerRootProps> & { popup?: Partial<DrawerPopupProps> }) {
   return (
-    <DesignSystemProvider applyToDocument direction={direction}>
-      <IconProvider icons={{}}>
-        <button data-testid="before">before</button>
-        <Drawer.Root {...root}>
-          <Drawer.Trigger>
-            <button type="button" data-testid="trigger">
-              Open
-            </button>
-          </Drawer.Trigger>
-          <Drawer.Popup data-testid="popup" {...popup}>
-            <Drawer.Header>
-              <Drawer.Title>Settings</Drawer.Title>
-            </Drawer.Header>
-            <Drawer.Body>
-              <input data-testid="input" aria-label="Name" />
-            </Drawer.Body>
-            <Drawer.Close>
-              <button type="button" data-testid="close">
-                Done
-              </button>
-            </Drawer.Close>
-          </Drawer.Popup>
-        </Drawer.Root>
-        <button data-testid="after">after</button>
-      </IconProvider>
-    </DesignSystemProvider>
+    <Drawer.Root {...root}>
+      <Drawer.Trigger>
+        <button type="button">Open settings</button>
+      </Drawer.Trigger>
+      <Drawer.Popup {...popup}>
+        <Drawer.Header>
+          <Drawer.Title>Settings</Drawer.Title>
+        </Drawer.Header>
+        <Drawer.Body>
+          <input aria-label="Name" />
+        </Drawer.Body>
+        <Drawer.Close>
+          <button type="button">Done</button>
+        </Drawer.Close>
+      </Drawer.Popup>
+    </Drawer.Root>
   );
 }
 
@@ -81,7 +60,7 @@ function Controlled({
 }: Partial<DrawerRootProps> & { keepOpen?: boolean }) {
   const [open, setOpen] = useState(true);
   return (
-    <TestDrawer
+    <SettingsDrawer
       {...rest}
       open={open}
       onOpenChange={(next, details) => {
@@ -92,271 +71,263 @@ function Controlled({
   );
 }
 
-/** A point on the backdrop: well left of an end drawer, above a start one. */
-const clickBackdrop = () => sharedClickBackdrop(dlg());
+/** Renders an open drawer and waits for its slide-in to finish, so its rect is the docked one. */
+async function docked(placement: DrawerPopupProps['placement'], direction?: Direction) {
+  renderUI(<SettingsDrawer defaultOpen popup={{ placement }} />, { direction });
+  await expect.element(drawer()).toBeVisible();
+  await settled(dialogElement());
+  return dialogElement();
+}
 
 describe('open and close sync', () => {
-  test('closed by default; the trigger opens a real modal', async () => {
-    render(<TestDrawer />);
-    expect(dlg().open).toBe(false);
-    expect(q('input')).toBeNull();
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(modal()).toBe(true);
-    expect(q('input')).toBeTruthy();
-    expect(q('trigger').getAttribute('aria-expanded')).toBe('true');
+  test('closed by default with nothing mounted; the trigger opens a modal', async () => {
+    renderUI(<SettingsDrawer />);
+    await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+    await expect.element(nameField()).not.toBeInTheDocument();
+    await userEvent.click(trigger());
+    await expect.element(drawer()).toBeVisible();
+    expect(isModal()).toBe(true);
+    await expect.element(nameField()).toBeVisible();
+    await expect.element(trigger()).toHaveAttribute('aria-expanded', 'true');
   });
 
-  test('defaultOpen, StrictMode: a single modal', async () => {
-    render(
-      <StrictMode>
-        <TestDrawer defaultOpen />
-      </StrictMode>,
-    );
-    await raf();
-    expect(document.querySelectorAll('dialog:modal')).toHaveLength(1);
+  test('defaultOpen in StrictMode shows a single drawer', async () => {
+    renderUI(<SettingsDrawer defaultOpen />);
+    await expect.element(drawer()).toBeVisible();
+    expect(page.getByRole('dialog').elements()).toHaveLength(1);
   });
 
   test('controlled open follows the prop both ways without reporting', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    const { rerender } = render(<TestDrawer open={false} onOpenChange={onOpenChange} />);
-    rerender(<TestDrawer open onOpenChange={onOpenChange} />);
-    await raf();
-    expect(modal()).toBe(true);
-    rerender(<TestDrawer open={false} onOpenChange={onOpenChange} />);
-    await raf();
-    expect(dlg().open).toBe(false);
+    const { rerender } = renderUI(<SettingsDrawer open={false} onOpenChange={onOpenChange} />);
+    rerender(<SettingsDrawer open onOpenChange={onOpenChange} />);
+    await expect.element(drawer()).toBeVisible();
+    expect(isModal()).toBe(true);
+    rerender(<SettingsDrawer open={false} onOpenChange={onOpenChange} />);
+    await expect.element(drawer()).not.toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  test('Close closes it; the dialog is labelled by the title', async () => {
-    render(<TestDrawer defaultOpen />);
-    await raf();
-    const labelledBy = dlg().getAttribute('aria-labelledby')!;
-    expect(document.getElementById(labelledBy)?.textContent).toBe('Settings');
-    await userEvent.click(q('close'));
-    await raf();
-    expect(dlg().open).toBe(false);
+  test('the drawer is named by its title; Close closes it', async () => {
+    renderUI(<SettingsDrawer defaultOpen />);
+    await expect.element(drawer()).toBeVisible();
+    await userEvent.click(done());
+    await expect.element(drawer()).not.toBeInTheDocument();
   });
 });
 
 describe('reasons, Escape, backdrop, veto', () => {
-  test('Escape: escape-key', async () => {
+  test('Escape closes and reports escape-key', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<TestDrawer defaultOpen onOpenChange={onOpenChange} />);
-    await raf();
+    renderUI(<SettingsDrawer defaultOpen onOpenChange={onOpenChange} />);
+    await expect.element(drawer()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await raf();
+    await expect.element(drawer()).not.toBeInTheDocument();
     expect(reasons(onOpenChange)).toEqual([[false, 'escape-key']]);
-    expect(dlg().open).toBe(false);
   });
 
   test('trigger press and Close report trigger-press and close-press', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<TestDrawer onOpenChange={onOpenChange} />);
-    await userEvent.click(q('trigger'));
-    await raf();
-    await userEvent.click(q('close'));
-    await raf();
+    renderUI(<SettingsDrawer onOpenChange={onOpenChange} />);
+    await userEvent.click(trigger());
+    await userEvent.click(done());
+    await expect.element(drawer()).not.toBeInTheDocument();
     expect(reasons(onOpenChange)).toEqual([
       [true, 'trigger-press'],
       [false, 'close-press'],
     ]);
   });
 
-  test('backdrop click: outside-press only when dismissable', async () => {
-    const a = vi.fn<OverlayOpenChangeHandler>();
-    const first = render(<TestDrawer defaultOpen onOpenChange={a} />);
-    await raf();
-    await clickBackdrop();
-    await raf();
-    expect(reasons(a)).toEqual([[false, 'outside-press']]);
-    expect(dlg().open).toBe(false);
-    first.unmount();
+  test('a backdrop click closes and reports outside-press', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    renderUI(<SettingsDrawer defaultOpen onOpenChange={onOpenChange} />);
+    await clickBackdrop(dialogElement());
+    await expect.element(drawer()).not.toBeInTheDocument();
+    expect(reasons(onOpenChange)).toEqual([[false, 'outside-press']]);
+  });
 
-    const b = vi.fn<OverlayOpenChangeHandler>();
-    render(<TestDrawer defaultOpen dismissable={false} onOpenChange={b} />);
+  test('dismissable={false}: a backdrop click does nothing', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    renderUI(<SettingsDrawer defaultOpen dismissable={false} onOpenChange={onOpenChange} />);
+    await clickBackdrop(dialogElement());
     await raf();
-    await clickBackdrop();
-    await raf();
-    expect(b).not.toHaveBeenCalled();
-    expect(modal()).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await expect.element(drawer()).toBeVisible();
+    expect(isModal()).toBe(true);
   });
 
   test('a press inside the drawer is not an outside press', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<TestDrawer defaultOpen onOpenChange={onOpenChange} />);
+    renderUI(<SettingsDrawer defaultOpen onOpenChange={onOpenChange} />);
+    await userEvent.click(nameField());
     await raf();
-    await userEvent.click(q('input'));
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  test('imperative: requestClose() from outside our code', async () => {
+  test('requestClose() from outside our code reports imperative', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<TestDrawer defaultOpen onOpenChange={onOpenChange} />);
-    await raf();
-    dlg().requestClose();
-    await raf();
-    expect(reasons(onOpenChange)).toEqual([[false, 'imperative']]);
+    renderUI(<SettingsDrawer defaultOpen onOpenChange={onOpenChange} />);
+    await expect.element(drawer()).toBeVisible();
+    dialogElement().requestClose();
+    await expect.poll(() => reasons(onOpenChange)).toEqual([[false, 'imperative']]);
   });
 
   test('details.cancel() vetoes Escape, backdrop and Close', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>((_o, d) => d.cancel());
-    render(<TestDrawer defaultOpen onOpenChange={onOpenChange} />);
-    await raf();
+    renderUI(<SettingsDrawer defaultOpen onOpenChange={onOpenChange} />);
+    await expect.element(drawer()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await clickBackdrop();
-    await userEvent.click(q('close'));
+    await clickBackdrop(dialogElement());
+    await userEvent.click(done());
+    await expect
+      .poll(() => reasons(onOpenChange))
+      .toEqual([
+        [false, 'escape-key'],
+        [false, 'outside-press'],
+        [false, 'close-press'],
+      ]);
     await raf();
-    expect(reasons(onOpenChange)).toEqual([
-      [false, 'escape-key'],
-      [false, 'outside-press'],
-      [false, 'close-press'],
-    ]);
-    expect(modal()).toBe(true);
+    await expect.element(drawer()).toBeVisible();
+    expect(isModal()).toBe(true);
   });
 
   test('controlled open that stays true: reported, stays modal', async () => {
     const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
-    render(<Controlled keepOpen onOpenChange={onOpenChange} />);
-    await raf();
+    renderUI(<Controlled keepOpen onOpenChange={onOpenChange} />);
+    await expect.element(drawer()).toBeVisible();
     await userEvent.keyboard('{Escape}');
+    await expect.poll(() => reasons(onOpenChange)).toEqual([[false, 'escape-key']]);
     await raf();
-    expect(reasons(onOpenChange)).toEqual([[false, 'escape-key']]);
-    expect(modal()).toBe(true);
+    await expect.element(drawer()).toBeVisible();
+    expect(isModal()).toBe(true);
   });
 });
 
 describe('focus, inertness, scroll lock', () => {
-  test('focus moves in on open and returns to the trigger on close', async () => {
-    render(<TestDrawer />);
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(dlg().contains(document.activeElement)).toBe(true);
+  test('focus moves in on open and Escape returns it to the trigger', async () => {
+    renderUI(<SettingsDrawer />);
+    await userEvent.click(trigger());
+    await expect.poll(() => drawer().element().contains(document.activeElement)).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await raf();
-    expect(document.activeElement).toBe(q('trigger'));
+    await expect.element(trigger()).toHaveFocus();
   });
 
   test('Tab is trapped inside the drawer', async () => {
-    render(<TestDrawer defaultOpen />);
-    await raf();
+    renderUI(
+      <>
+        <button type="button">Before</button>
+        <SettingsDrawer defaultOpen />
+        <button type="button">After</button>
+      </>,
+    );
+    await expect.poll(() => drawer().element().contains(document.activeElement)).toBe(true);
+    const outside = ['Before', 'After', 'Open settings'].map((name) =>
+      page.getByRole('button', { name, includeHidden: true }).element(),
+    );
     const seen = new Set<Element | null>();
     for (let i = 0; i < 8; i++) {
       await userEvent.tab();
       seen.add(document.activeElement);
     }
-    expect(seen.has(q('before'))).toBe(false);
-    expect(seen.has(q('after'))).toBe(false);
-    expect(seen.has(q('trigger'))).toBe(false);
+    for (const button of outside) expect(seen.has(button), button.textContent!).toBe(false);
   });
 
-  test('scroll lock: html overflow is hidden while open, restored after the exit', async () => {
-    render(<TestDrawer />);
-    expect(getComputedStyle(document.documentElement).overflow).not.toBe('hidden');
-    await userEvent.click(q('trigger'));
-    await raf();
-    expect(getComputedStyle(document.documentElement).overflow).toBe('hidden');
+  test('scroll lock: the page cannot scroll while open, and can again after the exit', async () => {
+    const overflow = () => getComputedStyle(document.documentElement).overflow;
+    renderUI(<SettingsDrawer />);
+    expect(overflow()).not.toBe('hidden');
+    await userEvent.click(trigger());
+    await expect.poll(overflow).toBe('hidden');
     await userEvent.keyboard('{Escape}');
-    await raf();
-    await settled(dlg());
-    expect(getComputedStyle(document.documentElement).overflow).not.toBe('hidden');
+    await expect.element(drawer()).not.toBeInTheDocument();
+    await expect.poll(overflow).not.toBe('hidden');
   });
 });
 
 describe('slide animation', () => {
-  test('the element stays rendered and children mounted until the exit ends', async () => {
+  test('the drawer stays visible and its children mounted until the exit ends', async () => {
     holdMotion();
-    render(<TestDrawer defaultOpen />);
-    await raf();
-    await animating(dlg());
-    await finishAll(dlg());
-    await userEvent.click(q('close'));
-    await raf();
-    expect(dlg().open).toBe(false);
-    expect(getComputedStyle(dlg()).display).not.toBe('none');
-    expect(q('input')).toBeTruthy();
-    await animating(dlg());
-    await finishAll(dlg());
-    await raf();
-    expect(getComputedStyle(dlg()).display).toBe('none');
-    expect(q('input')).toBeNull();
+    renderUI(<SettingsDrawer defaultOpen />);
+    const dialog = dialogElement();
+    await animating(dialog);
+    await finishAll(dialog);
+    await userEvent.click(done());
+    await animating(dialog);
+    expect(isModal()).toBe(false);
+    await expect.element(dialog).toBeVisible();
+    await expect.element(nameField()).toBeInTheDocument();
+    await finishAll(dialog);
+    await expect.element(dialog).not.toBeVisible();
+    await expect.element(nameField()).not.toBeInTheDocument();
   });
 
   test('the drawer slides: translated off its edge mid-exit, at rest when open', async () => {
     holdMotion();
-    render(<TestDrawer defaultOpen />);
-    await raf();
-    await animating(dlg());
-    await finishAll(dlg());
-    expect(dlg().getBoundingClientRect().right, edgeInfo(dlg())).toBeCloseTo(viewport().right, 0);
+    renderUI(<SettingsDrawer defaultOpen />);
+    const dialog = dialogElement();
+    await animating(dialog);
+    await finishAll(dialog);
+    expect(dialog.getBoundingClientRect().right, edgeInfo(dialog)).toBeCloseTo(viewport().right, 0);
     await userEvent.keyboard('{Escape}');
-    await raf();
-    expect(freezeAt(dlg(), 0.5)).toBeGreaterThan(0);
-    expect(dlg().getBoundingClientRect().left).toBeGreaterThan(
-      viewport().right - dlg().offsetWidth,
+    await animating(dialog);
+    expect(freezeAt(dialog, 0.5)).toBeGreaterThan(0);
+    expect(dialog.getBoundingClientRect().left).toBeGreaterThan(
+      viewport().right - dialog.offsetWidth,
     );
   });
 });
 
 describe('placement', () => {
-  test('placement sets data-placement and the edge it docks to', async () => {
-    const { unmount } = render(<TestDrawer defaultOpen popup={{ placement: 'bottom' }} />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getAttribute('data-placement')).toBe('bottom');
-    expect(dlg().getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0);
-    unmount();
+  test('bottom: data-placement="bottom", docked to the bottom edge', async () => {
+    const dialog = await docked('bottom');
+    await expect.element(dialog).toHaveAttribute('data-placement', 'bottom');
+    expect(dialog.getBoundingClientRect().bottom, edgeInfo(dialog)).toBeCloseTo(
+      viewport().bottom,
+      0,
+    );
   });
 
-  test('LTR: start docks left, end docks right', async () => {
-    const start = render(<TestDrawer defaultOpen popup={{ placement: 'start' }} />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getBoundingClientRect().left, edgeInfo(dlg())).toBeCloseTo(0, 0);
-    start.unmount();
-    render(<TestDrawer defaultOpen popup={{ placement: 'end' }} />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getBoundingClientRect().right, edgeInfo(dlg())).toBeCloseTo(viewport().right, 0);
+  test('LTR: start docks left', async () => {
+    const dialog = await docked('start');
+    expect(dialog.getBoundingClientRect().left, edgeInfo(dialog)).toBeCloseTo(viewport().left, 0);
   });
 
-  test('RTL: start follows dir and docks right, end docks left', async () => {
-    const start = render(<TestDrawer defaultOpen direction="rtl" popup={{ placement: 'start' }} />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getBoundingClientRect().right, edgeInfo(dlg())).toBeCloseTo(viewport().right, 0);
-    start.unmount();
-    render(<TestDrawer defaultOpen direction="rtl" popup={{ placement: 'end' }} />);
-    await raf();
-    await settled(dlg());
-    expect(dlg().getBoundingClientRect().left, edgeInfo(dlg())).toBeCloseTo(viewport().left, 0);
+  test('LTR: end docks right', async () => {
+    const dialog = await docked('end');
+    expect(dialog.getBoundingClientRect().right, edgeInfo(dialog)).toBeCloseTo(viewport().right, 0);
+  });
+
+  test('RTL: start follows dir and docks right', async () => {
+    const dialog = await docked('start', 'rtl');
+    expect(dialog.getBoundingClientRect().right, edgeInfo(dialog)).toBeCloseTo(viewport().right, 0);
+  });
+
+  test('RTL: end docks left', async () => {
+    const dialog = await docked('end', 'rtl');
+    expect(dialog.getBoundingClientRect().left, edgeInfo(dialog)).toBeCloseTo(viewport().left, 0);
   });
 });
 
 describe('API surface', () => {
   test('native props and ref reach the <dialog>; Trigger merges onto a Button component', async () => {
-    const ref = { current: null as HTMLDialogElement | null };
-    // Tokens live on the theme surface (`theme-var-ui-default`), not `:root`: without it the
-    // Button has no size and Playwright will not click it.
-    render(
-      <DesignSystemProvider>
-        <Drawer.Root>
-          <Drawer.Trigger>
-            <Button>Open</Button>
-          </Drawer.Trigger>
-          <Drawer.Popup ref={ref} id="d" className="mine" data-x="1" aria-label="Panel">
-            <Drawer.Body>x</Drawer.Body>
-          </Drawer.Popup>
-        </Drawer.Root>
-      </DesignSystemProvider>,
+    const ref = createRef<HTMLDialogElement>();
+    renderUI(
+      <Drawer.Root>
+        <Drawer.Trigger>
+          <Button>Open</Button>
+        </Drawer.Trigger>
+        <Drawer.Popup ref={ref} id="d" className="mine" data-x="1" aria-label="Panel">
+          <Drawer.Body>x</Drawer.Body>
+        </Drawer.Popup>
+      </Drawer.Root>,
     );
-    expect(ref.current).toBe(dlg());
-    expect(dlg().id).toBe('d');
-    expect(dlg().classList.contains('mine')).toBe(true);
-    expect(dlg().getAttribute('data-x')).toBe('1');
-    await userEvent.click(document.querySelector('button')!);
-    await raf();
-    expect(modal()).toBe(true);
+    const dialog = dialogElement();
+    expect(ref.current).toBe(dialog);
+    await expect.element(dialog).toHaveAttribute('id', 'd');
+    await expect.element(dialog).toHaveClass('mine');
+    await expect.element(dialog).toHaveAttribute('data-x', '1');
+    await userEvent.click(page.getByRole('button', { name: 'Open' }));
+    await expect.element(page.getByRole('dialog', { name: 'Panel' })).toBeVisible();
+    expect(isModal()).toBe(true);
   });
 });

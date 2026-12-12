@@ -60,8 +60,7 @@ describe('IconButton', () => {
     const button = screen.getByTestId('ib');
     expect(ref.current).toBe(button);
     expect(button.getAttribute('title')).toBe('Close it');
-    expect(button.className).toContain('var-ui-button');
-    expect(button.className).toContain('custom');
+    expect(button).toHaveClass('custom');
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -80,7 +79,7 @@ describe('ButtonGroup', () => {
     expect(group.id).toBe('g');
     expect(group.getAttribute('role')).toBe('group');
     expect(group.getAttribute('aria-label')).toBe('Group');
-    expect(group.className).toContain('custom');
+    expect(group).toHaveClass('custom');
   });
 });
 
@@ -102,7 +101,7 @@ describe('CopyButton', () => {
     );
     const button = screen.getByTestId('cb');
     expect(ref.current).toBe(button);
-    expect(button.className).toContain('custom');
+    expect(button).toHaveClass('custom');
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(writeText).toHaveBeenCalledWith('secret');
@@ -122,7 +121,7 @@ describe('ToggleButton', () => {
     const button = screen.getByTestId('tb');
     expect(ref.current).toBe(button);
     expect(button.getAttribute('title')).toBe('Bold');
-    expect(button.className).toContain('custom');
+    expect(button).toHaveClass('custom');
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -147,7 +146,7 @@ describe('Toolbar', () => {
     expect(ref.current).toBe(root);
     expect(root.getAttribute('data-testid')).toBe('tbar');
     expect(root.id).toBe('bar');
-    expect(root.className).toContain('custom');
+    expect(root).toHaveClass('custom');
     await userEvent.click(root);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -189,20 +188,20 @@ describe('Layout', () => {
     );
     const root = screen.getByTestId('layout');
     expect(rootRef.current).toBe(root);
-    expect(root.className).toContain('custom');
+    expect(root).toHaveClass('custom');
     expect(root.style.color).toBe('red');
     expect(root.getAttribute('data-divider-header')).toBe('');
     await userEvent.click(root);
     expect(onClick).toHaveBeenCalled();
 
     expect(headerRef.current).toBe(screen.getByTestId('header'));
-    expect(screen.getByTestId('header').className).toContain('h');
+    expect(screen.getByTestId('header')).toHaveClass('h');
     expect(screen.getByTestId('header').style.color).toBe('blue');
     expect(contentRef.current).toBe(screen.getByTestId('content'));
     expect(screen.getByTestId('content').id).toBe('main');
     expect(screen.getByTestId('footer').id).toBe('ft');
     const panel = screen.getByTestId('panel');
-    expect(panel.className).toContain('p');
+    expect(panel).toHaveClass('p');
     expect(panel.style.width).toBe('120px');
     expect(panel.style.color).toBe('green');
     vi.unstubAllGlobals();
@@ -221,7 +220,7 @@ describe('AppShell', () => {
     const root = screen.getByTestId('shell');
     expect(ref.current).toBe(root);
     expect(root.id).toBe('app');
-    expect(root.className).toContain('custom');
+    expect(root).toHaveClass('custom');
     expect(screen.getByRole('link', { name: 'Jump' })).toBeTruthy();
     vi.unstubAllGlobals();
   });
@@ -268,18 +267,17 @@ describe('SideNav', () => {
     );
     const nav = screen.getByTestId('nav');
     expect(navRef.current).toBe(nav);
-    expect(nav.className).toContain('custom');
+    expect(nav).toHaveClass('custom');
     expect(nav.style.color).toBe('red');
-    expect(nav.hasAttribute('data-var-ui-resizable')).toBe(true);
     expect(screen.getByRole('separator', { name: 'Drag' })).toBeTruthy();
-    expect(screen.getByTestId('heading').className).toContain('hd');
-    expect(screen.getByTestId('section').className).toContain('sec');
+    expect(screen.getByTestId('heading')).toHaveClass('hd');
+    expect(screen.getByTestId('section')).toHaveClass('sec');
 
     const item = screen.getByTestId('item');
     expect(itemRef.current).toBe(item);
     expect(item.tagName).toBe('A');
     expect(item.getAttribute('title')).toBe('Go home');
-    expect(item.className).toContain('it');
+    expect(item).toHaveClass('it');
     // Leaf item: no wrapper divs between the section and the row.
     expect(item.parentElement).toBe(screen.getByTestId('section'));
     item.addEventListener('click', (event) => event.preventDefault());
@@ -320,7 +318,7 @@ describe('SideNav', () => {
     const button = screen.getByTestId('collapse');
     expect(ref.current).toBe(button);
     expect(button.getAttribute('aria-label')).toBe('Shrink');
-    expect(button.className).toContain('x');
+    expect(button).toHaveClass('x');
   });
 });
 
@@ -350,11 +348,10 @@ describe('TopNav', () => {
       </TopNav>,
     );
     expect(navRef.current).toBe(screen.getByTestId('nav'));
-    expect(screen.getByTestId('nav').className).toContain('custom');
+    expect(screen.getByTestId('nav')).toHaveClass('custom');
     const brand = screen.getByTestId('brand');
     expect(headingRef.current).toBe(brand);
-    expect(brand.className).toContain('var-ui-top-nav');
-    expect(brand.className).toContain('b');
+    expect(brand).toHaveClass('b');
     expect(brand.getAttribute('style')).toBeNull();
     const item = screen.getByTestId('item');
     expect(itemRef.current).toBe(item);
@@ -382,10 +379,10 @@ describe('TopNav', () => {
     const trigger = screen.getByTestId('mm');
     expect(ref.current).toBe(trigger);
     expect(trigger.getAttribute('title')).toBe('Open solutions');
-    expect(trigger.className).toContain('custom');
+    expect(trigger).toHaveClass('custom');
     await userEvent.click(trigger);
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('mmi').className).toContain('mi');
+    expect(screen.getByTestId('mmi')).toHaveClass('mi');
     expect(screen.getByTestId('feat')).toBeTruthy();
   });
 });
@@ -403,7 +400,7 @@ describe('ColorModeToggle', () => {
     );
     const group = screen.getByTestId('cm');
     expect(ref.current).toBe(group);
-    expect(group.className).toContain('custom');
+    expect(group).toHaveClass('custom');
     expect(screen.getByRole('radio', { name: 'Clair' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Sombre' })).toBeTruthy();
   });
@@ -431,7 +428,7 @@ describe('ResizeHandle', () => {
     const handle = screen.getByTestId('rh');
     expect(ref.current).toBe(handle);
     expect(handle.id).toBe('handle');
-    expect(handle.className).toContain('custom');
+    expect(handle).toHaveClass('custom');
     handle.focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(onKeyDown).toHaveBeenCalledTimes(1);

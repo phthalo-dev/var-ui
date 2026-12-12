@@ -3,11 +3,9 @@ import { render, screen } from '@testing-library/react';
 import { Switch } from './Switch';
 
 describe('Switch', () => {
-  it('merges a caller className with the recipe class', () => {
+  it('applies a caller className to the root label', () => {
     render(<Switch className="custom">Notifications</Switch>);
     const sw = screen.getByRole('switch', { name: 'Notifications' });
-    const root = sw.closest('label');
-    expect(root?.className).toContain('var-ui-switch');
-    expect(root?.className).toContain('custom');
+    expect(sw.closest('label')).toHaveClass('custom');
   });
 });

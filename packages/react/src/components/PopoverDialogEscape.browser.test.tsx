@@ -1,19 +1,13 @@
-import { render } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vite-plus/test';
-import { userEvent } from 'vite-plus/test/browser';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { IconProvider } from '../icons';
+import { page, userEvent } from 'vite-plus/test/browser';
 import type { OverlayOpenChangeHandler } from '../overlays';
-import { raf, settled } from '../test/browser';
+import { inTopLayer, raf, settled } from '../test/browser';
+import { renderUI } from '../test/render';
 import { Dialog } from './Dialog';
 import { Popover } from './Popover';
 
 // Own file on purpose: the grouping below depends on the page's user-activation history, which
 // earlier clicks in a shared page (other tests in the same file) change.
-const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const shown = (el: Element) => el.matches(':popover-open');
 const reasons = (h: ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>) =>
   h.mock.calls.map(([open, d]) => [open, d.reason]);
 
@@ -26,40 +20,36 @@ describe('Escape with a popover inside a modal dialog', () => {
       // dialog's `cancel` right after the popover's hide. The dialog must stay open.
       const dialogChange = vi.fn<OverlayOpenChangeHandler>();
       const popChange = vi.fn<OverlayOpenChangeHandler>();
-      const view = render(
-        <DesignSystemProvider applyToDocument>
-          <IconProvider icons={{}}>
-            <Dialog.Root defaultOpen onOpenChange={dialogChange}>
-              <Dialog.Popup data-testid="dialog">
-                <Dialog.Title>Modal</Dialog.Title>
-                <Popover.Root onOpenChange={popChange}>
-                  <Popover.Trigger>
-                    <button type="button" data-testid="trigger">
-                      Open
-                    </button>
-                  </Popover.Trigger>
-                  <Popover.Popup data-testid="popup" aria-label="Inner">
-                    <button type="button" data-testid="inner">
-                      Inner
-                    </button>
-                  </Popover.Popup>
-                </Popover.Root>
-              </Dialog.Popup>
-            </Dialog.Root>
-          </IconProvider>
-        </DesignSystemProvider>,
+      renderUI(
+        <Dialog.Root defaultOpen onOpenChange={dialogChange}>
+          <Dialog.Popup>
+            <Dialog.Title>Modal</Dialog.Title>
+            <Popover.Root onOpenChange={popChange}>
+              <Popover.Trigger>
+                <button type="button">Open</button>
+              </Popover.Trigger>
+              <Popover.Popup aria-label="Inner">
+                <button type="button">Inner</button>
+              </Popover.Popup>
+            </Popover.Root>
+          </Dialog.Popup>
+        </Dialog.Root>,
       );
-      await settled(q('dialog'));
-      q('popup').showPopover();
-      await expect.poll(() => shown(q('popup'))).toBe(true);
-      q('inner').focus();
+      const dialog = page.getByRole('dialog', { name: 'Modal' });
+      await expect.element(dialog).toBeVisible();
+      await settled(dialog.element());
+      const popup = page.getByRole('dialog', { name: 'Inner', includeHidden: true }).element();
+      (popup as HTMLElement).showPopover();
+      const inner = page.getByRole('button', { name: 'Inner' });
+      await expect.element(inner).toBeVisible();
+      (inner.element() as HTMLElement).focus();
       await userEvent.keyboard('{Escape}');
-      await expect.poll(() => shown(q('popup')), { message: `iteration ${i}` }).toBe(false);
+      await expect.poll(() => inTopLayer(popup), { message: `iteration ${i}` }).toBe(false);
       await raf();
-      expect((q('dialog') as HTMLDialogElement).open, `iteration ${i}`).toBe(true);
+      await expect.element(dialog, { message: `iteration ${i}` }).toBeVisible();
+      expect(dialog.element().matches(':modal'), `iteration ${i}`).toBe(true);
       expect(dialogChange).not.toHaveBeenCalled();
       expect(reasons(popChange).slice(-1)[0]).toEqual([false, 'escape-key']);
-      view.unmount();
     },
   );
 });

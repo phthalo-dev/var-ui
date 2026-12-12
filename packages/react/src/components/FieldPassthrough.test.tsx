@@ -34,7 +34,7 @@ describe('TextField / TextAreaField / PasswordInput passthrough', () => {
     expect(input.id).toBe('name-id');
     expect(input.autocomplete).toBe('name');
     expect(ref.current).toBe(input);
-    expect(input.parentElement?.className).toContain('mine');
+    expect(input.parentElement).toHaveClass('mine');
     await userEvent.type(input, 'a');
     expect(onKeyDown).toHaveBeenCalled();
   });
@@ -56,7 +56,7 @@ describe('TextField / TextAreaField / PasswordInput passthrough', () => {
     expect(screen.getByTestId('t')).toBe(el);
     expect(el.rows).toBe(5);
     expect(ref.current).toBe(el);
-    expect(el.parentElement?.className).toContain('mine');
+    expect(el.parentElement).toHaveClass('mine');
   });
 
   it('PasswordInput passes attrs/ref to the input and labels are overridable', async () => {
@@ -74,7 +74,7 @@ describe('TextField / TextAreaField / PasswordInput passthrough', () => {
     const input = screen.getByLabelText('Password') as HTMLInputElement;
     expect(screen.getByTestId('t')).toBe(input);
     expect(ref.current).toBe(input);
-    expect(input.parentElement?.parentElement?.className).toContain('mine');
+    expect(input.parentElement?.parentElement).toHaveClass('mine');
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar' }));
     expect(input.type).toBe('text');
     expect(screen.getByRole('button', { name: 'Ocultar' })).toBeTruthy();
@@ -101,7 +101,7 @@ describe('SearchInput passthrough', () => {
     expect(input.id).toBe('s');
     expect(input.getAttribute('aria-label')).toBe('Search…');
     expect(ref.current).toBe(input);
-    expect(input.parentElement?.className).toContain('mine');
+    expect(input.parentElement).toHaveClass('mine');
     await userEvent.type(input, 'x');
     expect(onChange).toHaveBeenCalledWith('x');
     expect(onFocus).toHaveBeenCalled();
@@ -146,7 +146,7 @@ describe('Slider passthrough', () => {
     );
     expect(ref.current?.type).toBe('range');
     expect(ref.current?.name).toBe('vol');
-    expect(screen.getByTestId('t').className).toContain('mine');
+    expect(screen.getByTestId('t')).toHaveClass('mine');
     expect(container.querySelector('#' + CSS.escape(screen.getByText('Hint').id))).toBeTruthy();
   });
 });
@@ -169,7 +169,7 @@ describe('PinInput passthrough', () => {
     expect(cells[1]?.getAttribute('aria-label')).toBe('Cell 1');
     const group = screen.getByTestId('t');
     expect(group.getAttribute('role')).toBe('group');
-    expect(group.parentElement?.className).toContain('mine');
+    expect(group.parentElement).toHaveClass('mine');
   });
 });
 
@@ -190,7 +190,7 @@ describe('ColorInput passthrough', () => {
     const input = screen.getByLabelText('Brand') as HTMLInputElement;
     expect(screen.getByTestId('t')).toBe(input);
     expect(ref.current).toBe(input);
-    expect(input.parentElement?.parentElement?.className).toContain('mine');
+    expect(input.parentElement?.parentElement).toHaveClass('mine');
     input.focus();
     input.blur();
     expect(onBlur).toHaveBeenCalled();
@@ -209,7 +209,7 @@ describe('InputGroup passthrough', () => {
     const group = screen.getByRole('group');
     expect(screen.getByTestId('t')).toBe(group);
     expect(ref.current).toBe(group);
-    expect(group.parentElement?.className).toContain('mine');
+    expect(group.parentElement).toHaveClass('mine');
     expect(group.getAttribute('aria-describedby')).toBeTruthy();
     expect(screen.getByTestId('txt').textContent).toBe('$');
   });
@@ -235,7 +235,7 @@ describe('EditableText passthrough', () => {
     );
     const root = screen.getByTestId('t');
     expect(ref.current).toBe(root);
-    expect(root.className).toContain('mine');
+    expect(root).toHaveClass('mine');
     await userEvent.click(root);
     expect(onClick).toHaveBeenCalled();
     expect(screen.getByLabelText('Editar')).toBeTruthy();

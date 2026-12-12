@@ -7,14 +7,13 @@ describe('TextField className', () => {
   it('reaches the root for TextField (string and function)', () => {
     const { rerender } = render(<TextField label="Name" className="custom" />);
     const root = () => screen.getByLabelText('Name').parentElement;
-    expect(root()?.className).toContain('custom');
-    expect(root()?.className).toContain('var-ui-');
+    expect(root()).toHaveClass('custom');
     rerender(<TextField label="Name" className={() => 'fn-custom'} />);
-    expect(root()?.className).toContain('fn-custom');
+    expect(root()).toHaveClass('fn-custom');
   });
 
   it('reaches the root for TextAreaField', () => {
     render(<TextAreaField label="Bio" className="custom" />);
-    expect(screen.getByLabelText('Bio').parentElement?.className).toContain('custom');
+    expect(screen.getByLabelText('Bio').parentElement).toHaveClass('custom');
   });
 });

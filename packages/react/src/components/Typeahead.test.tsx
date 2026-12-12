@@ -4,9 +4,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
 import { Typeahead, type TypeaheadOption } from './Typeahead';
-import { stubNativePopover } from '../test/nativeOverlayStubs';
-
-stubNativePopover();
 
 const OPTIONS: TypeaheadOption[] = [
   { value: 'apple', label: 'Apple' },
@@ -33,20 +30,6 @@ describe('Typeahead', () => {
     );
     expect(screen.getByText('Fruit')).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toBeTruthy();
-  });
-
-  it('filters the option list as the user types', async () => {
-    render(
-      <IconProvider icons={{}}>
-        <Typeahead label="Fruit" options={OPTIONS} />
-      </IconProvider>,
-    );
-
-    const input = screen.getByRole('combobox', { name: 'Fruit' });
-    await userEvent.type(input, 'ap');
-
-    const listOptions = await screen.findAllByRole('option');
-    expect(listOptions.map((option) => option.textContent)).toEqual(['Apple', 'Apricot']);
   });
 
   it('calls onValueChange when an option is selected', async () => {

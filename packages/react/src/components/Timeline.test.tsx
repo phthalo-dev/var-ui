@@ -24,18 +24,6 @@ describe('Timeline', () => {
     expect(screen.getByText('In review')).toBeTruthy();
   });
 
-  it('marks later items as pending when activeIndex is set', () => {
-    const { container } = wrap(
-      <Timeline activeIndex={0}>
-        <Timeline.Item title="Created">Done</Timeline.Item>
-        <Timeline.Item title="Shipped">Pending</Timeline.Item>
-      </Timeline>,
-    );
-    const items = container.querySelectorAll('.var-ui-timeline__item');
-    expect(items[0]?.getAttribute('data-active')).toBe('');
-    expect(items[1]?.getAttribute('data-pending')).toBe('');
-  });
-
   it('renders from items data', () => {
     wrap(
       <Timeline

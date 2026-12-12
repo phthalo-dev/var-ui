@@ -38,6 +38,18 @@ export function findScrollContainer(element: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/** True once the scroller (the document's, for a window-scrolled page) has reached its end. */
+function isScrolledToBottom(scrollContainer: HTMLElement | null): boolean {
+  const scroller =
+    scrollContainer ??
+    (typeof document === 'undefined'
+      ? null
+      : (document.scrollingElement ?? document.documentElement));
+  if (!scroller) return false;
+  const { scrollTop, clientHeight, scrollHeight } = scroller;
+  return scrollHeight > clientHeight && scrollTop + clientHeight >= scrollHeight - 4;
+}
+
 /** Pick the last heading that has scrolled past the active zone top. */
 export function pickActiveHeadingByPosition(
   ids: readonly string[],
@@ -45,6 +57,12 @@ export function pickActiveHeadingByPosition(
   offset = TOC_HEADER_OFFSET,
 ): string | null {
   if (ids.length === 0) return null;
+
+  // At the bottom of the page the last heading may sit above the active zone,
+  // so always select the final section once the reader has reached the end.
+  if (isScrolledToBottom(scrollContainer)) {
+    return ids[ids.length - 1] ?? null;
+  }
 
   const containerTop = scrollContainer?.getBoundingClientRect().top ?? 0;
   const activeLine = containerTop + offset;
@@ -72,6 +90,9 @@ export function resolveActiveHeading(
   intersecting: ReadonlyMap<string, boolean>,
   scrollContainer: HTMLElement | null,
 ): string | null {
+  // A short final section never reaches the band, and the heading before it is still in it, so
+  // the end of the page wins over intersection (#314).
+  if (ids.length > 0 && isScrolledToBottom(scrollContainer)) return ids[ids.length - 1] ?? null;
   const visible = ids.filter((id) => intersecting.get(id));
   if (visible.length > 0) {
     return visible[visible.length - 1] ?? null;

@@ -256,7 +256,6 @@
     "fileTree__row",
     "grid",
     "heading",
-    "hidden-always",
     "hidden-base-false",
     "hidden-base-true",
     "hidden-lg-false",
@@ -2598,13 +2597,6 @@
       "suffix": "base",
       "file": "src/components/typography.ts",
       "line": 15
-    },
-    {
-      "className": "hidden-always",
-      "kind": "class",
-      "namespace": "hidden-always",
-      "file": "src/components/hidden.ts",
-      "line": 29
     },
     {
       "className": "hidden-base-false",

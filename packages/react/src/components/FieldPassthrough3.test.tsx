@@ -25,7 +25,7 @@ describe('Date / time fields passthrough', () => {
     const el = screen.getByTestId('t');
     expect(ref.current).toBe(el);
     expect(el.querySelector('[role="spinbutton"]')).toBeTruthy();
-    expect(container.firstElementChild?.className).toContain('mine');
+    expect(container.firstElementChild).toHaveClass('mine');
     expect(container.firstElementChild?.contains(el)).toBe(true);
     expect(container.firstElementChild).not.toBe(el);
   });
@@ -61,7 +61,7 @@ describe('Calendar passthrough', () => {
     render(<Calendar aria-label="Day" data-testid="t" className="mine" ref={ref} />);
     const el = screen.getByTestId('t');
     expect(ref.current).toBe(el);
-    expect(el.className).toContain('mine');
+    expect(el).toHaveClass('mine');
     expect(screen.getByRole('grid')).toBeTruthy();
   });
 });
@@ -86,8 +86,7 @@ describe('ColorPicker / ColorSwatch passthrough', () => {
     const el = screen.getByTestId('t');
     expect(ref.current).toBe(el);
     expect(el.id).toBe('cp');
-    expect(el.className).toContain('mine');
-    expect(el.hasAttribute('data-var-ui-color-picker')).toBe(false);
+    expect(el).toHaveClass('mine');
     expect(screen.getByRole('slider', { name: 'Tono' }).getAttribute('aria-valuetext')).toMatch(
       /grados$/,
     );
@@ -104,7 +103,7 @@ describe('ColorPicker / ColorSwatch passthrough', () => {
     );
     const el = screen.getByTestId('t');
     expect(ref.current).toBe(el);
-    expect(el.className).toContain('mine');
+    expect(el).toHaveClass('mine');
   });
 });
 
@@ -130,7 +129,7 @@ describe('FileInput passthrough', () => {
     expect(ref.current).toBe(input);
     expect(input.name).toBe('resume');
     expect(input.getAttribute('form')).toBe('f');
-    expect((container.firstElementChild as HTMLElement).className).toContain('mine');
+    expect(container.firstElementChild as HTMLElement).toHaveClass('mine');
     expect((container.firstElementChild as HTMLElement).style.color).toBe('red');
     expect(screen.getByText('Elegir')).toBeTruthy();
   });
@@ -243,7 +242,7 @@ describe('Field / Form passthrough', () => {
     );
     const root = screen.getByTestId('t');
     expect(ref.current).toBe(root);
-    expect(root.className).toContain('mine');
+    expect(root).toHaveClass('mine');
     expect(root.hasAttribute('data-invalid')).toBe(true);
     expect(screen.getByRole('alert').textContent).toBe('Taken');
     expect((screen.getByLabelText('Email') as HTMLInputElement).name).toBe('email');
@@ -278,7 +277,7 @@ describe('Field / Form passthrough', () => {
     const form = screen.getByTestId('t') as HTMLFormElement;
     expect(ref.current).toBe(form);
     expect(form.id).toBe('f');
-    expect(form.className).toContain('mine');
+    expect(form).toHaveClass('mine');
     fireEvent.click(screen.getByText('r'));
     expect(onReset).toHaveBeenCalled();
   });

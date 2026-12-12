@@ -1,19 +1,12 @@
-import { render } from '@testing-library/react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
+import { renderUI } from '../test/render';
 import { TextAreaField } from './TextAreaField';
 
 describe('TextAreaField (#142)', () => {
   test('autosize grows with the content up to maxRows', async () => {
-    render(
-      <DesignSystemProvider>
-        <TextAreaField label="Message" autosize minRows={2} maxRows={5} />
-      </DesignSystemProvider>,
-    );
-    const area = document.querySelector('textarea')!;
+    renderUI(<TextAreaField label="Message" autosize minRows={2} maxRows={5} />);
+    const area = page.getByLabelText('Message').element() as HTMLTextAreaElement;
     const start = area.getBoundingClientRect().height;
     await userEvent.type(area, 'a{Enter}b{Enter}c{Enter}d');
     const grown = area.getBoundingClientRect().height;
@@ -24,16 +17,10 @@ describe('TextAreaField (#142)', () => {
     expect(area.scrollHeight).toBeGreaterThan(area.clientHeight);
   });
 
-  test('a required field shows a marker that is not part of its name', () => {
-    render(
-      <DesignSystemProvider>
-        <TextAreaField label="Content" required />
-      </DesignSystemProvider>,
-    );
-    const label = document.querySelector('label')!;
+  test('a required field is required and shows a marker', async () => {
+    renderUI(<TextAreaField label="Content" required />);
+    await expect.element(page.getByLabelText('Content')).toBeRequired();
+    const label = page.getByText('Content', { exact: true }).element();
     expect(getComputedStyle(label, '::after').content).toContain('*');
-    expect(document.querySelector('textarea')!.getAttribute('aria-required') ?? 'true').toBe(
-      'true',
-    );
   });
 });

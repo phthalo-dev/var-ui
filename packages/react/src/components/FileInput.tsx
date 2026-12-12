@@ -1,5 +1,6 @@
 import {
   useRef,
+  useId,
   useState,
   type ChangeEvent,
   type ComponentPropsWithRef,
@@ -205,6 +206,7 @@ export function FileInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const mergedRef = useMergedRef(inputRef, ref);
   const [isDragOver, setIsDragOver] = useState(false);
+  const textId = useId();
   const [internalError, setInternalError] = useState<string | null>(null);
 
   const resolvedError = errorMessage ?? internalError ?? undefined;
@@ -322,7 +324,8 @@ export function FileInput({
           data-drag-over={isDragOver || undefined}
           data-disabled={disabled || undefined}
           aria-disabled={disabled || undefined}
-          aria-labelledby={frame.labelId}
+          // Label in Name (WCAG 2.5.3): the label, then the visible text.
+          aria-labelledby={`${frame.labelId} ${textId}`}
           aria-describedby={frame.controlProps['aria-describedby']}
           aria-invalid={frame.controlProps['aria-invalid']}
           onClick={handleClick}
@@ -336,25 +339,30 @@ export function FileInput({
             <Icon name="arrowUp" size={resolvedSize} />
           </span>
           {hasValue ? (
-            <span {...mergeProps(fi.fileNameText)}>{fileNameDisplay}</span>
+            <span id={textId} {...mergeProps(fi.fileNameText)}>
+              {fileNameDisplay}
+            </span>
           ) : (
-            <span {...mergeProps(fi.placeholderText)}>{placeholderLabel}</span>
+            <span id={textId} {...mergeProps(fi.placeholderText)}>
+              {placeholderLabel}
+            </span>
           )}
-          <input
-            tabIndex={-1}
-            {...rest}
-            ref={mergedRef}
-            id={frame.controlId}
-            type="file"
-            aria-hidden="true"
-            aria-describedby={undefined}
-            {...mergeProps(fi.hiddenInput)}
-            accept={accept}
-            multiple={multiple}
-            disabled={disabled}
-            onChange={handleInputChange}
-          />
         </div>
+        {/* A sibling of the dropzone, not inside it: a control may not contain another. */}
+        <input
+          tabIndex={-1}
+          {...rest}
+          ref={mergedRef}
+          id={frame.controlId}
+          type="file"
+          aria-hidden="true"
+          aria-describedby={undefined}
+          {...mergeProps(fi.hiddenInput)}
+          accept={accept}
+          multiple={multiple}
+          disabled={disabled}
+          onChange={handleInputChange}
+        />
         {hasValue ? (
           <button
             type="button"

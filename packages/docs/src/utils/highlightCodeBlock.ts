@@ -1,5 +1,11 @@
 import { highlightCode, highlightCodeClassName } from './highlightCode';
 
+/**
+ * Sync highlight.js highlighting. Put `highlightCodeClassName(lang)` on the `<code>` element: it
+ * adds the `codeHighlight` recipe, which colours the tokens with the theme's `color.code.*`.
+ */
+export { highlightCode, highlightCodeClassName };
+
 export type HighlightedCodeBlockContent = {
   codeHtml?: string;
   codeClassName?: string;
@@ -16,7 +22,10 @@ export function highlightCodeBlockContent(
 
   if (options?.showLineNumbers) {
     const lines = code.replace(/\n$/, '').split('\n');
-    return { lineHtml: lines.map((line) => highlightCode(line, language) || '&nbsp;') };
+    return {
+      lineHtml: lines.map((line) => highlightCode(line, language) || '&nbsp;'),
+      codeClassName: highlightCodeClassName(language),
+    };
   }
 
   return {

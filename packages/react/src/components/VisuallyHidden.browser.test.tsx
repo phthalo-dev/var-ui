@@ -1,30 +1,28 @@
-import { render } from '@testing-library/react';
+import { page } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
+import { renderUI } from '../test/render';
 import { VisuallyHidden } from './VisuallyHidden';
 
 describe('VisuallyHidden (real browser)', () => {
-  test('takes up no visible space but stays in the accessibility tree', () => {
-    const { getByRole, getByText } = render(
-      <DesignSystemProvider applyToDocument>
+  test('takes up no visible space but still names its button', async () => {
+    renderUI(
+      <>
         <button type="button">
           <span aria-hidden="true">x</span>
           <VisuallyHidden>Delete project</VisuallyHidden>
         </button>
-      </DesignSystemProvider>,
+        <button type="button">
+          <span aria-hidden="true">x</span>
+        </button>
+      </>,
     );
-    const hidden = getByText('Delete project');
-    const rect = hidden.getBoundingClientRect();
+    const labelled = page.getByRole('button', { name: 'Delete project' });
+    await expect.element(labelled).toBeInTheDocument();
+    const rect = page.getByText('Delete project').element().getBoundingClientRect();
     expect(rect.width).toBeLessThanOrEqual(1);
     expect(rect.height).toBeLessThanOrEqual(1);
-    const style = getComputedStyle(hidden);
-    expect(style.position).toBe('absolute');
-    expect(style.overflow).toBe('hidden');
-    // Not display:none / visibility:hidden, so it still names the button.
-    expect(style.display).not.toBe('none');
-    expect(style.visibility).toBe('visible');
-    expect(getByRole('button', { name: 'Delete project' })).toBeTruthy();
+    // The hidden label adds nothing to the button's box: it is as wide as the icon-only button.
+    const bare = page.getByRole('button').nth(1).element().getBoundingClientRect();
+    expect(labelled.element().getBoundingClientRect().width).toBe(bare.width);
   });
 });

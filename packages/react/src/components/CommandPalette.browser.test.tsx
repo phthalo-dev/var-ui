@@ -1,20 +1,11 @@
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { useState } from 'react';
 import { page, userEvent } from 'vite-plus/test/browser';
-import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
-import { commandPalette } from '@var-ui/core/components/commandPalette';
-import '../../../core/src/theme/base-styles';
-import { defaultTheme } from '../../../core/src/theme/register-default';
-import { animating, clickBackdrop, finishAll, holdMotion, raf, settled } from '../test/browser';
+import { describe, expect, test, vi } from 'vite-plus/test';
+import type { OverlayOpenChangeHandler } from '../overlays';
+import { animating, clickBackdrop, finishAll, holdMotion, raf } from '../test/browser';
+import { renderUI } from '../test/render';
 import { CommandPalette } from './CommandPalette';
 import { createCommandPalette } from '../internal/commandPaletteController';
-
-// The real default theme supplies every token the recipe reads (the recipe CSS itself is
-// registered by calling it).
-beforeAll(() => {
-  commandPalette();
-  document.documentElement.classList.add(defaultTheme.className);
-});
 
 const items = [
   { id: 'settings', title: 'Open settings', keywords: ['prefs'] },
@@ -23,28 +14,42 @@ const items = [
 ];
 
 const apple = /mac|iphone|ipad/i.test(navigator.platform);
-const pressCtrlK = () =>
-  window.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'k', metaKey: apple, ctrlKey: !apple, cancelable: true }),
+const pressModK = () => userEvent.keyboard(apple ? '{Meta>}k{/Meta}' : '{Control>}k{/Control}');
+
+const palette = () => page.getByRole('dialog', { name: 'Search…' });
+/** The `<dialog>` element, open or closed (a closed one is hidden from the accessibility tree). */
+const paletteElement = () =>
+  page.getByRole('dialog', { includeHidden: true }).element() as HTMLDialogElement;
+const search = () => page.getByRole('textbox', { name: 'Search…', includeHidden: true });
+const options = () => page.getByRole('option').elements();
+/** The highlighted row: React Aria keeps DOM focus in the input and points at the row with aria-activedescendant. */
+const activeOption = () => {
+  const id = search().element().getAttribute('aria-activedescendant');
+  return id ? document.getElementById(id) : null;
+};
+const transparent = 'rgba(0, 0, 0, 0)';
+/** A row looks highlighted when it or anything in it paints a background. */
+const highlighted = (row: Element) =>
+  [row, ...row.querySelectorAll('*')].some(
+    (el) => getComputedStyle(el).backgroundColor !== transparent,
   );
-const dlg = () => document.querySelector('dialog')!;
-const input = () => document.querySelector<HTMLInputElement>('input')!;
-const closeCalls = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.filter(([n]) => n === false);
-const lastReason = (fn: ReturnType<typeof vi.fn>) =>
-  fn.mock.calls[fn.mock.calls.length - 1]![1].reason;
+type Handler = ReturnType<typeof vi.fn<OverlayOpenChangeHandler>>;
+const closeReasons = (fn: Handler) =>
+  fn.mock.calls.filter(([open]) => !open).map(([, d]) => d.reason);
+const lastReason = (fn: Handler) => fn.mock.calls[fn.mock.calls.length - 1]?.[1].reason;
 
 function Controlled({
   onOpenChange,
   initial = true,
 }: {
-  onOpenChange?: (open: boolean, details: unknown) => void;
+  onOpenChange?: OverlayOpenChangeHandler;
   initial?: boolean;
 }) {
   const [open, setOpen] = useState(initial);
   return (
     <>
-      <button data-testid="trigger" onClick={() => setOpen(true)}>
-        open
+      <button type="button" onClick={() => setOpen(true)}>
+        Open palette
       </button>
       <CommandPalette
         open={open}
@@ -60,79 +65,65 @@ function Controlled({
 }
 
 describe('CommandPalette (browser)', () => {
-  test('opens and toggles via the hotkey', async () => {
-    const onOpenChange = vi.fn();
-    render(
-      <StrictMode>
-        <CommandPalette items={items} onOpenChange={onOpenChange} />
-      </StrictMode>,
-    );
-    expect(dlg().open).toBe(false);
-    pressCtrlK();
-    await raf();
-    expect(dlg().matches(':modal')).toBe(true);
-    expect(document.activeElement).toBe(input());
+  test('the hotkey opens it with focus in the search field, and toggles it closed', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    renderUI(<CommandPalette items={items} onOpenChange={onOpenChange} />);
+    await expect.element(palette()).not.toBeInTheDocument();
+    await pressModK();
+    await expect.element(palette()).toBeVisible();
+    expect(paletteElement().matches(':modal')).toBe(true);
+    await expect.element(search()).toHaveFocus();
     expect(onOpenChange).toHaveBeenLastCalledWith(
       true,
       expect.objectContaining({ reason: 'imperative' }),
     );
-    pressCtrlK();
-    await settled(dlg());
-    expect(dlg().open).toBe(false);
+    await pressModK();
+    await expect.element(palette()).not.toBeInTheDocument();
   });
 
   test('opens from a controller and closes it on Escape', async () => {
     const controller = createCommandPalette();
-    render(<CommandPalette controller={controller} hotkey={false} items={items} />);
+    renderUI(<CommandPalette controller={controller} hotkey={false} items={items} />);
     controller.open();
-    await raf();
-    expect(dlg().open).toBe(true);
+    await expect.element(palette()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await settled(dlg());
+    await expect.element(palette()).not.toBeInTheDocument();
     expect(controller.getSnapshot()).toBe(false);
-    expect(dlg().open).toBe(false);
   });
 
   test('Escape reports escape-key once and focus returns to the trigger', async () => {
-    const onOpenChange = vi.fn();
-    render(<Controlled onOpenChange={onOpenChange} initial={false} />);
-    const trigger = document.querySelector<HTMLButtonElement>('[data-testid=trigger]')!;
-    trigger.focus();
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    renderUI(<Controlled onOpenChange={onOpenChange} initial={false} />);
+    const trigger = page.getByRole('button', { name: 'Open palette', includeHidden: true });
     await userEvent.click(trigger);
-    await raf();
-    expect(dlg().open).toBe(true);
+    await expect.element(palette()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await settled(dlg());
-    expect(closeCalls(onOpenChange)).toHaveLength(1);
-    expect(lastReason(onOpenChange)).toBe('escape-key');
-    expect(dlg().open).toBe(false);
-    expect(document.activeElement).toBe(trigger);
+    await expect.element(palette()).not.toBeInTheDocument();
+    expect(closeReasons(onOpenChange)).toEqual(['escape-key']);
+    await expect.element(trigger).toHaveFocus();
   });
 
   test('details.cancel() keeps it open on Escape and stays controlled', async () => {
-    const onOpenChange = vi.fn((_n: boolean, d: { cancel: () => void }) => d.cancel());
-    render(<CommandPalette open hotkey={false} items={items} onOpenChange={onOpenChange} />);
-    await raf();
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>((_n, d) => d.cancel());
+    renderUI(<CommandPalette open hotkey={false} items={items} onOpenChange={onOpenChange} />);
+    await expect.element(search()).toHaveFocus();
     await userEvent.keyboard('{Escape}');
+    await expect.poll(() => lastReason(onOpenChange)).toBe('escape-key');
     await raf();
-    expect(lastReason(onOpenChange)).toBe('escape-key');
-    expect(dlg().open).toBe(true);
+    await expect.element(palette()).toBeVisible();
+    expect(paletteElement().matches(':modal')).toBe(true);
   });
 
   test('a backdrop click closes with outside-press', async () => {
-    const onOpenChange = vi.fn();
-    render(<Controlled onOpenChange={onOpenChange} />);
-    await raf();
-    const rect = dlg().getBoundingClientRect();
-    await clickBackdrop(dlg());
-    await settled(dlg());
-    expect(closeCalls(onOpenChange)).toHaveLength(1);
-    expect(lastReason(onOpenChange)).toBe('outside-press');
-    expect(dlg().open).toBe(false);
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    renderUI(<Controlled onOpenChange={onOpenChange} />);
+    await clickBackdrop(paletteElement());
+    await expect.element(palette()).not.toBeInTheDocument();
+    expect(closeReasons(onOpenChange)).toEqual(['outside-press']);
   });
 
   test('choosing an item reports trigger-press, calls onAction and closes once', async () => {
-    const onOpenChange = vi.fn();
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
     const onAction = vi.fn();
     function Harness() {
       const [open, setOpen] = useState(true);
@@ -148,68 +139,57 @@ describe('CommandPalette (browser)', () => {
         />
       );
     }
-    render(<Harness />);
-    await settled(dlg());
-    await userEvent.click(page.getByText('Edit profile'));
-    await settled(dlg());
+    renderUI(<Harness />);
+    await userEvent.click(page.getByRole('option', { name: 'Edit profile' }));
+    await expect.element(palette()).not.toBeInTheDocument();
     expect(onAction).toHaveBeenCalledWith('profile');
-    expect(closeCalls(onOpenChange)).toHaveLength(1);
-    expect(lastReason(onOpenChange)).toBe('trigger-press');
-    expect(dlg().open).toBe(false);
+    expect(closeReasons(onOpenChange)).toEqual(['trigger-press']);
   });
 
   test('typing filters and arrow keys move the highlight', async () => {
-    render(<CommandPalette open hotkey={false} items={items} onOpenChange={() => {}} />);
-    await raf();
-    expect(document.querySelectorAll('[role=option]')).toHaveLength(3);
+    renderUI(<CommandPalette open hotkey={false} items={items} onOpenChange={() => {}} />);
+    await expect.element(search()).toHaveFocus();
+    expect(options()).toHaveLength(3);
     await userEvent.keyboard('{ArrowDown}');
     await userEvent.keyboard('{ArrowDown}');
-    const focused = () => document.querySelector('[role=option][data-focused]');
-    expect(focused()?.textContent).toContain('Edit profile');
+    await expect.poll(() => activeOption()?.textContent).toContain('Edit profile');
     await userEvent.keyboard('{ArrowUp}');
-    expect(focused()?.textContent).toContain('Open settings');
-    await userEvent.type(input(), 'prefs');
-    await raf();
-    const opts = [...document.querySelectorAll('[role=option]')];
-    expect(opts).toHaveLength(1);
-    expect(opts[0]!.textContent).toContain('Open settings');
+    await expect.poll(() => activeOption()?.textContent).toContain('Open settings');
+    await userEvent.type(search(), 'prefs');
+    await expect
+      .poll(() => options().map((o) => o.textContent))
+      .toEqual([expect.stringContaining('Open settings')]);
   });
 
   test('keeps the element through the exit animation, then unmounts the contents', async () => {
     holdMotion();
-    const { rerender } = render(
+    const { rerender } = renderUI(
       <CommandPalette open hotkey={false} items={items} onOpenChange={() => {}} />,
     );
-    await animating(dlg());
-    await finishAll(dlg());
-    expect(getComputedStyle(dlg()).opacity).toBe('1');
+    const dialog = paletteElement();
+    await animating(dialog);
+    await finishAll(dialog);
+    expect(getComputedStyle(dialog).opacity).toBe('1');
     rerender(<CommandPalette open={false} hotkey={false} items={items} onOpenChange={() => {}} />);
-    await raf();
-    // Mid-exit: closed but still rendered with its contents.
-    expect(dlg().open).toBe(false);
-    expect(getComputedStyle(dlg()).display).not.toBe('none');
-    expect(input()).toBeTruthy();
-    await animating(dlg());
-    await finishAll(dlg());
-    await raf();
-    expect(document.querySelector('input')).toBeNull();
-    expect(getComputedStyle(dlg()).display).toBe('none');
+    await animating(dialog);
+    // Mid-exit: no longer modal, but still visible with its contents.
+    expect(dialog.matches(':modal')).toBe(false);
+    await expect.element(dialog).toBeVisible();
+    await expect.element(search()).toBeInTheDocument();
+    await finishAll(dialog);
+    await expect.element(dialog).not.toBeVisible();
+    await expect.element(search()).not.toBeInTheDocument();
   });
-  test('pointer movement moves the one active row (no second hover highlight)', async () => {
-    render(<CommandPalette defaultOpen items={items} onAction={() => {}} />);
-    await settled(dlg());
-    const activeClass = commandPalette().resultLinkActive.className;
-    const activeRows = () =>
-      [...document.querySelectorAll('[role="option"] > span')].filter((el) =>
-        el.classList.contains(activeClass),
-      );
+
+  test('the pointer moves the one highlighted row (no second hover highlight)', async () => {
+    renderUI(<CommandPalette defaultOpen items={items} onAction={() => {}} />);
+    await expect.element(search()).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
-    await raf();
-    expect(activeRows()).toHaveLength(1);
-    const last = document.querySelectorAll<HTMLElement>('[role="option"] > span')[2]!;
-    await userEvent.hover(last);
-    await raf();
-    expect(activeRows()).toEqual([last]);
-    expect(getComputedStyle(last).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    await expect.poll(activeOption).toBe(options()[0]);
+    await expect.poll(() => options().filter(highlighted)).toEqual([options()[0]]);
+    const signOut = page.getByRole('option', { name: 'Sign out' });
+    await userEvent.hover(signOut);
+    await expect.poll(activeOption).toBe(signOut.element());
+    await expect.poll(() => options().filter(highlighted)).toEqual([signOut.element()]);
   });
 });

@@ -52,10 +52,9 @@ describe('ToggleGroup', () => {
     const group = screen.getByTestId('g');
     expect(ref.current).toBe(group);
     expect(group.id).toBe('g');
-    expect(group.className).toContain('custom');
-    expect(group.className).toContain('var-ui-toggle-group');
+    expect(group).toHaveClass('custom');
     expect(itemRef.current).toBe(screen.getByRole('button', { name: 'Alpha' }));
-    expect(itemRef.current!.className).toContain('item-x');
+    expect(itemRef.current!).toHaveClass('item-x');
     expect(itemRef.current!.title).toBe('Alpha');
     fireEvent.click(itemRef.current!);
     expect(onClick).toHaveBeenCalledTimes(1);

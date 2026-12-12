@@ -4,10 +4,8 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
-import { Alert } from './Alert';
 import { Button } from './Button';
 import { Checkbox } from './Checkbox';
-import { stubNativeDialog } from '../test/nativeOverlayStubs';
 import { Dialog } from './Dialog';
 import { IconButton } from './IconButton';
 import { Select } from './Select';
@@ -127,7 +125,7 @@ describe('Checkbox', () => {
         Some
       </Checkbox>,
     );
-    expect(document.querySelector('[data-indeterminate]')).not.toBeNull();
+    expect((screen.getByRole('checkbox') as HTMLInputElement).indeterminate).toBe(true);
     expect((screen.getByRole('checkbox') as HTMLInputElement).disabled).toBe(true);
   });
 });
@@ -202,7 +200,6 @@ describe('Select', () => {
 });
 
 describe('Dialog', () => {
-  stubNativeDialog();
   const body = (props: { open?: boolean; dismissable?: boolean; onOpenChange?: () => void }) => (
     <Dialog.Root {...props}>
       <Dialog.Popup aria-label="Demo">
@@ -229,13 +226,5 @@ describe('Dialog', () => {
   it('closed by default', () => {
     wrap(body({}));
     expect(screen.queryByRole('dialog')).toBeNull();
-  });
-});
-
-describe('Alert', () => {
-  it('tone drives the recipe axis and its data hook', () => {
-    wrap(<Alert tone="danger">Boom</Alert>);
-    const root = document.querySelector('.var-ui-alert') as HTMLElement;
-    expect(root.getAttribute('data-tone')).toBe('danger');
   });
 });

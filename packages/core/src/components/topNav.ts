@@ -6,10 +6,19 @@ import { atDarkMode, atForcedColors } from '../theme/conditions';
 import { forced } from '../internal/forcedColors';
 import { focusRing } from '../internal/focusRing';
 import { transitionOf } from '../internal/motion';
+import { inlineScrollFade } from '../internal/scrollFade';
 import { pressedState } from '../internal/press';
 import { neutralHoverChip } from '../shared/semanticTone';
 /** Internal CSS variables for theme overrides (`vars` on `createDesignTheme`). */
 const topNavVarDefinitions = {
+  /**
+   * The bar's `anchor-name`, which an open mega panel is anchored to. Give each bar on a page its
+   * own (the React `TopNav` does), or two bars' panels share one anchor.
+   */
+  anchor: { value: '--var-ui-top-nav', syntax: '*' },
+  /** Edge fades of the `start` zone when its items overflow (scroll-driven). */
+  scrollFadeStart: { ...atProperty.length, value: '0px' },
+  scrollFadeEnd: { ...atProperty.length, value: '0px' },
   background: {
     ...atProperty.color,
     value: t.color.background.surface.var,
@@ -131,6 +140,7 @@ export const topNav = typestyles.recipe({
       base: {
         root: {
           position: 'relative',
+          anchorName: vars.anchor.var,
           display: 'flex',
           alignItems: 'center',
           gap: t.space.md.var,
@@ -177,14 +187,33 @@ export const topNav = typestyles.recipe({
           display: 'flex',
           alignItems: 'center',
           gap: t.space.xxs.var,
+          // On a narrow bar the items scroll sideways instead of running under the end zone, with
+          // edge fades while there is more to see (scroll-driven; none when nothing overflows).
+          flex: '1 1 auto',
           minWidth: 0,
+          overflowX: 'auto',
+          scrollbarWidth: 'none',
+          '&::-webkit-scrollbar': { display: 'none' },
+          // A scroller clips its block axis too: keep room for focus rings above and below.
+          paddingBlock: t.space.xxs.var,
+          marginBlock: `calc(-1 * ${t.space.xxs.var})`,
+          ...inlineScrollFade('var-ui-top-nav-scroll-fade', {
+            start: vars.scrollFadeStart,
+            end: vars.scrollFadeEnd,
+          }),
+          // An open mega panel is a descendant: the edge-fade mask would fade it too.
+          '&:has([aria-haspopup="true"][aria-expanded="true"])': {
+            maskImage: 'none',
+          },
           // The selected pill: one shape that slides between items (`observeTopNavIndicator`).
           // Without the script, the selected item paints its own fill instead.
           '&::before': {
             content: '""',
             position: 'absolute',
             insetBlockStart: '50%',
-            insetInlineStart: 0,
+            // Physical `left`, like the `offsetLeft` the indicator script measures `x` from, so the
+            // translation starts from the same edge in either writing direction.
+            left: 0,
             height: t.size.control.md.var,
             width: vars.indicatorWidth.var,
             borderRadius: t.radius.navItem.var,
@@ -225,6 +254,8 @@ export const topNav = typestyles.recipe({
         item: {
           position: 'relative',
           zIndex: 1,
+          // Items keep their width; the zone scrolls instead (see `start`).
+          flexShrink: 0,
           display: 'inline-flex',
           alignItems: 'center',
           gap: t.space.xs.var,
@@ -335,11 +366,14 @@ export const topNav = typestyles.recipe({
         megaRoot: {
           display: 'contents',
         },
+        // Anchored to the bar, not to its containing block (the scrolling `start` zone): it spans
+        // the bar, directly below it, and the zone's scrolling does not clip it.
         megaPanel: {
-          position: 'absolute',
-          top: '100%',
-          insetInlineStart: 0,
-          insetInlineEnd: 0,
+          position: 'fixed',
+          positionAnchor: vars.anchor.var,
+          top: 'anchor(bottom)',
+          left: 'anchor(left)',
+          right: 'anchor(right)',
           display: 'grid',
           gridTemplateColumns: '1fr auto',
           gap: t.space.xl.var,

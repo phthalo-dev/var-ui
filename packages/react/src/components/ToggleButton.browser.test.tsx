@@ -1,51 +1,30 @@
-import { render } from '@testing-library/react';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
-import { settled } from '../test/browser';
+import { contrast, parkPointer, settled } from '../test/browser';
+import { renderUI } from '../test/render';
 import { ToggleButton } from './SegmentedControl';
 
-/** Any CSS colour (oklch, color-mix, …) to sRGB 0–255 channels, via a 1×1 canvas. */
-function rgb(color: string): [number, number, number] {
-  const ctx = document.createElement('canvas').getContext('2d')!;
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-  return [r!, g!, b!];
-}
+const states = [
+  { state: 'selected at rest', selected: true, hover: false },
+  { state: 'selected + hover', selected: true, hover: true },
+  { state: 'unselected + hover', selected: false, hover: true },
+];
 
-function contrast(a: string, b: string): number {
-  const lum = (c: string) => {
-    const [r, g, b] = rgb(c).map((v) => {
-      const s = v / 255;
-      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-  };
-  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
-
-describe('ToggleButton (real browser)', () => {
-  test.each(['light', 'dark'] as const)(
-    'selected + hover keeps a readable label in %s mode',
-    async (mode) => {
-      document.documentElement.setAttribute('data-color-mode', mode);
-      const { getByRole } = render(
-        <DesignSystemProvider applyToDocument>
-          <div style={{ padding: 40 }}>
-            <ToggleButton defaultSelected>Bold</ToggleButton>
-          </div>
-        </DesignSystemProvider>,
-      );
-      const button = getByRole('button', { name: 'Bold' });
-      await userEvent.hover(button);
-      await settled(button);
-      const cs = getComputedStyle(button);
-      expect(contrast(cs.color, cs.backgroundColor)).toBeGreaterThanOrEqual(4.5);
-      document.documentElement.removeAttribute('data-color-mode');
-    },
-  );
+describe.each(['light', 'dark'] as const)('ToggleButton in %s mode (real browser)', (mode) => {
+  test.each(states)('$state keeps a readable label', async ({ selected, hover }) => {
+    // Padded off the origin, where `parkPointer()` rests the pointer.
+    renderUI(
+      <div style={{ padding: 40 }}>
+        <ToggleButton defaultSelected={selected}>Bold</ToggleButton>
+      </div>,
+      { colorMode: mode },
+    );
+    // The page really renders in `mode`: a dark-mode case that silently ran light hid #371.
+    expect(getComputedStyle(document.documentElement).colorScheme).toBe(mode);
+    const button = page.getByRole('button', { name: 'Bold' }).element();
+    await (hover ? userEvent.hover(button) : parkPointer());
+    await settled(button);
+    const { color, backgroundColor } = getComputedStyle(button);
+    expect(contrast(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
+  });
 });

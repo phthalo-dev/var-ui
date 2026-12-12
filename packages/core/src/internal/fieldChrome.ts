@@ -57,6 +57,9 @@ export function fieldChrome(colors: FieldChromeColors) {
   return {
     root: {
       display: 'grid',
+      // A shrinkable track: the control's intrinsic width (an input's `size`) never sets the
+      // column, so the field fits a container narrower than that.
+      gridTemplateColumns: 'minmax(0, 1fr)',
       gap: t.space.xxs.var,
     },
     label: {

@@ -20,9 +20,4 @@ describe('Hidden', () => {
     );
     expect(container.querySelector('aside')).toBeTruthy();
   });
-
-  it('applies a hidden class for hide true', () => {
-    const { container } = render(<Hidden hide>secret</Hidden>);
-    expect(container.firstElementChild?.className).toContain('hidden-always');
-  });
 });

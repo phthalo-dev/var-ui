@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef, JSX, ReactNode } from 'react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Breadcrumb, Breadcrumbs as AriaBreadcrumbs, Link } from 'react-aria-components';
 import { breadcrumbs as breadcrumbsStyles } from '@var-ui/core/components/breadcrumbs';
 import { recipeVars, styleVars } from '@var-ui/core/components/styleVars';
@@ -37,16 +37,16 @@ const ELLIPSIS_ID = '__ellipsis__';
 
 type VisibleItem = BreadcrumbItemData & { isEllipsis?: boolean };
 
-function getVisibleItems(
+type Collapse = { visible: VisibleItem[]; firstHidden: BreadcrumbItemData | undefined };
+
+/** The collapsed trail, or `null` when every item fits. */
+function getCollapse(
   items: BreadcrumbItemData[],
   maxItems: number | undefined,
   itemsBeforeCollapse: number,
   itemsAfterCollapse: number,
-  expanded: boolean,
-): VisibleItem[] {
-  if (expanded || maxItems == null || items.length <= maxItems) {
-    return items;
-  }
+): Collapse | null {
+  if (maxItems == null || items.length <= maxItems) return null;
   // Clamp so the leading/trailing windows never overlap (and never exceed
   // items.length), which would otherwise emit a duplicate item `id` into the
   // rendered array passed to RAC's `<Breadcrumbs items={...}>`.
@@ -54,7 +54,10 @@ function getVisibleItems(
   const after = Math.max(0, Math.min(itemsAfterCollapse, items.length - before));
   const leading = items.slice(0, before);
   const trailing = items.slice(items.length - after);
-  return [...leading, { id: ELLIPSIS_ID, label: '…', isEllipsis: true }, ...trailing];
+  return {
+    visible: [...leading, { id: ELLIPSIS_ID, label: '…', isEllipsis: true }, ...trailing],
+    firstHidden: items[before],
+  };
 }
 
 /**
@@ -86,13 +89,23 @@ export function Breadcrumbs({
 }: BreadcrumbsProps): JSX.Element {
   const [expanded, setExpanded] = useState(false);
   const b = breadcrumbsStyles();
-  const visibleItems = getVisibleItems(
-    items,
-    maxItems,
-    itemsBeforeCollapse,
-    itemsAfterCollapse,
-    expanded,
-  );
+  const collapse = expanded
+    ? null
+    : getCollapse(items, maxItems, itemsBeforeCollapse, itemsAfterCollapse);
+  const visibleItems = collapse?.visible ?? items;
+
+  // Expanding removes the button that had focus: focus moves to the first crumb it revealed, as
+  // that crumb mounts (RAC renders collection items after this component's effects), once.
+  const [revealedId, setRevealedId] = useState<string>();
+  const focusRevealed = useCallback((crumb: HTMLElement | null) => {
+    if (!crumb) return;
+    crumb.focus();
+    setRevealedId(undefined);
+  }, []);
+  const expand = () => {
+    setRevealedId(collapse?.firstHidden?.id);
+    setExpanded(true);
+  };
   const style = separator ? styleVars([[breadcrumbsVars.separator, `"${separator}"`]]) : undefined;
 
   return (
@@ -115,7 +128,7 @@ export function Breadcrumbs({
               <button
                 type="button"
                 {...mergeProps(b.link)}
-                onClick={() => setExpanded(true)}
+                onClick={expand}
                 aria-label={expandLabel}
               >
                 {item.label}
@@ -129,7 +142,11 @@ export function Breadcrumbs({
                 when downgraded to a `<span>` for the current item. Omitting the key entirely
                 for href-less items avoids that without reintroducing manual current-item logic.
               */}
-              <Link {...(item.href ? { href: item.href } : {})} {...mergeProps(b.link)}>
+              <Link
+                {...(item.href ? { href: item.href } : {})}
+                ref={item.id === revealedId ? focusRevealed : undefined}
+                {...mergeProps(b.link)}
+              >
                 {item.label}
               </Link>
             </Breadcrumb>

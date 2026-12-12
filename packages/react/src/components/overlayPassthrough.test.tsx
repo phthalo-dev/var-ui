@@ -1,10 +1,9 @@
 import { createRef, type ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
 import { CommandPalette } from './CommandPalette';
-import { stubNativeDialog, stubNativePopover } from '../test/nativeOverlayStubs';
 import { Dialog } from './Dialog';
 import { Drawer } from './Drawer';
 import { Hidden } from './Hidden';
@@ -25,8 +24,6 @@ function wrap(ui: ReactNode) {
 }
 
 describe('Dialog passthrough', () => {
-  stubNativeDialog();
-
   it('forwards native props, merges className and wires refs on every part', async () => {
     const onClick = vi.fn();
     const popupRef = createRef<HTMLDialogElement>();
@@ -55,18 +52,18 @@ describe('Dialog passthrough', () => {
       </Dialog.Root>,
     );
     expect(screen.getByTestId('popup').tagName).toBe('DIALOG');
-    expect(screen.getByTestId('popup').className).toContain('my-popup');
+    expect(screen.getByTestId('popup')).toHaveClass('my-popup');
     expect(popupRef.current).toBe(screen.getByTestId('popup'));
     const dialog = screen.getByRole('dialog', { name: 'Settings dialog' });
     expect(dialog.getAttribute('aria-describedby')).toBe('desc');
-    expect(screen.getByTestId('header').className).toContain('my-header');
+    expect(screen.getByTestId('header')).toHaveClass('my-header');
     expect(screen.getByTestId('title').id).toBe('ttl');
-    expect(screen.getByTestId('title').className).toContain('my-title');
+    expect(screen.getByTestId('title')).toHaveClass('my-title');
     expect(titleRef.current).toBe(screen.getByTestId('title'));
-    expect(screen.getByTestId('desc').className).toContain('my-desc');
-    expect(screen.getByTestId('actions').className).toContain('my-actions');
+    expect(screen.getByTestId('desc')).toHaveClass('my-desc');
+    expect(screen.getByTestId('actions')).toHaveClass('my-actions');
     expect(closeRef.current).toBe(screen.getByTestId('close'));
-    expect(screen.getByTestId('close').className).toContain('my-close');
+    expect(screen.getByTestId('close')).toHaveClass('my-close');
     await userEvent.click(screen.getByTestId('popup'));
     expect(onClick).toHaveBeenCalled();
   });
@@ -98,7 +95,7 @@ describe('Dialog passthrough', () => {
     );
     const trigger = screen.getByTestId('trigger');
     expect(trigger.tagName).toBe('BUTTON');
-    expect(trigger.className).toContain('my-trigger');
+    expect(trigger).toHaveClass('my-trigger');
     expect(ref.current).toBe(trigger);
     await userEvent.click(trigger);
     expect(onClick).toHaveBeenCalled();
@@ -106,7 +103,6 @@ describe('Dialog passthrough', () => {
 });
 
 describe('Popover passthrough', () => {
-  stubNativePopover();
   it('forwards native props on parts and honors aria-label', () => {
     const popupRef = createRef<HTMLDivElement>();
     const onClick = vi.fn();
@@ -130,10 +126,10 @@ describe('Popover passthrough', () => {
         </Popover.Popup>
       </Popover.Root>,
     );
-    expect(screen.getByTestId('popup').className).toContain('my-popup');
+    expect(screen.getByTestId('popup')).toHaveClass('my-popup');
     expect(popupRef.current).toBe(screen.getByTestId('popup'));
     expect(screen.getByRole('dialog', { name: 'Filters' })).toBeTruthy();
-    expect(screen.getByTestId('content').className).toContain('my-content');
+    expect(screen.getByTestId('content')).toHaveClass('my-content');
     screen.getByTestId('popup').click();
     expect(onClick).toHaveBeenCalled();
   });
@@ -152,12 +148,11 @@ describe('Popover passthrough', () => {
       </Popover.Root>,
     );
     expect(screen.getByRole('dialog', { name: 'Filter results' })).toBeTruthy();
-    expect(screen.getByTestId('title').className).toContain('my-title');
+    expect(screen.getByTestId('title')).toHaveClass('my-title');
   });
 });
 
 describe('Tooltip passthrough', () => {
-  stubNativePopover();
   it('forwards native props and ref on Popup', () => {
     const ref = createRef<HTMLDivElement>();
     wrap(
@@ -171,14 +166,13 @@ describe('Tooltip passthrough', () => {
       </Tooltip.Root>,
     );
     const tip = screen.getByTestId('tip');
-    expect(tip.className).toContain('my-tip');
+    expect(tip).toHaveClass('my-tip');
     expect(ref.current).toBe(tip);
     expect(tip.getAttribute('role')).toBe('tooltip');
   });
 });
 
 describe('HoverCard passthrough', () => {
-  stubNativePopover();
   it('forwards native props, supports aria-label and Title naming', () => {
     const ref = createRef<HTMLDivElement>();
     wrap(
@@ -193,10 +187,10 @@ describe('HoverCard passthrough', () => {
         </HoverCard.Popup>
       </HoverCard.Root>,
     );
-    expect(screen.getByTestId('card').className).toContain('my-card');
+    expect(screen.getByTestId('card')).toHaveClass('my-card');
     expect(ref.current).toBe(screen.getByTestId('card'));
     expect(screen.getByRole('dialog', { name: 'User card' })).toBeTruthy();
-    expect(screen.getByTestId('content').className).toContain('my-content');
+    expect(screen.getByTestId('content')).toHaveClass('my-content');
   });
 
   it('names the dialog from HoverCard.Title', () => {
@@ -216,8 +210,6 @@ describe('HoverCard passthrough', () => {
 });
 
 describe('Drawer passthrough', () => {
-  stubNativeDialog();
-
   it('forwards native props on parts and honors aria-label on the popup (the dialog)', async () => {
     const panelRef = createRef<HTMLDialogElement>();
     const closeRef = createRef<HTMLButtonElement>();
@@ -244,12 +236,12 @@ describe('Drawer passthrough', () => {
       </Drawer.Root>,
     );
     expect(screen.getByTestId('panel').tagName).toBe('DIALOG');
-    expect(screen.getByTestId('panel').className).toContain('my-panel');
+    expect(screen.getByTestId('panel')).toHaveClass('my-panel');
     expect(panelRef.current).toBe(screen.getByTestId('panel'));
     expect(screen.getByRole('dialog', { name: 'Filters' })).toBeTruthy();
-    expect(screen.getByTestId('header').className).toContain('my-header');
-    expect(screen.getByTestId('title').className).toContain('my-title');
-    expect(screen.getByTestId('body').className).toContain('my-body');
+    expect(screen.getByTestId('header')).toHaveClass('my-header');
+    expect(screen.getByTestId('title')).toHaveClass('my-title');
+    expect(screen.getByTestId('body')).toHaveClass('my-body');
     expect(closeRef.current).toBe(screen.getByTestId('close'));
     await userEvent.click(screen.getByTestId('panel'));
     expect(onClick).toHaveBeenCalled();
@@ -268,7 +260,6 @@ describe('Drawer passthrough', () => {
 });
 
 describe('Menu passthrough and fixes', () => {
-  stubNativePopover();
   async function openMenu(trigger = 'Actions') {
     await userEvent.click(screen.getByRole('button', { name: trigger }));
     return screen.findByRole('menu');
@@ -301,13 +292,13 @@ describe('Menu passthrough and fixes', () => {
     );
     expect(screen.getByTestId('trigger').tagName).toBe('BUTTON');
     await openMenu();
-    expect(screen.getByTestId('popup').className).toContain('my-popup');
+    expect(screen.getByTestId('popup')).toHaveClass('my-popup');
     expect(popupRef.current).toBe(screen.getByTestId('popup'));
     expect(screen.getByRole('menu').getAttribute('aria-label')).toBe('Song actions');
-    expect(screen.getByTestId('item').className).toContain('my-item');
+    expect(screen.getByTestId('item')).toHaveClass('my-item');
     expect(itemRef.current).toBe(screen.getByTestId('item'));
-    expect(screen.getByTestId('sep').className).toContain('my-sep');
-    expect(screen.getByTestId('section').className).toContain('my-section');
+    expect(screen.getByTestId('sep')).toHaveClass('my-sep');
+    expect(screen.getByTestId('section')).toHaveClass('my-section');
     await userEvent.click(screen.getByTestId('item'));
     expect(onClick).toHaveBeenCalled();
   });
@@ -380,7 +371,7 @@ describe('Menu passthrough and fixes', () => {
     await openMenu();
     expect(screen.getAllByRole('menu')).toHaveLength(1);
     const popup = screen.getByTestId('popup');
-    expect(popup.className).toContain('my-popup');
+    expect(popup).toHaveClass('my-popup');
     expect(popup.getAttribute('data-placement')).toBe('top');
     expect(popup.getAttribute('popover')).toBe('manual');
     expect(popup.hasAttribute('data-open')).toBe(true);
@@ -435,7 +426,7 @@ describe('Toast passthrough', () => {
       />,
     );
     const el = screen.getByTestId('toast');
-    expect(el.className).toContain('my-toast');
+    expect(el).toHaveClass('my-toast');
     expect(el.id).toBe('t1');
     expect(ref.current).toBe(el);
     expect(el.getAttribute('role')).toBe('status');
@@ -458,7 +449,7 @@ describe('Toast passthrough', () => {
     );
     queue.add({ title: 'Hello', tone: 'info' }, { timeout: 0 });
     expect(await screen.findByRole('button', { name: 'Close toast' })).toBeTruthy();
-    expect(screen.getByTestId('region').className).toContain('my-region');
+    expect(screen.getByTestId('region')).toHaveClass('my-region');
     expect(ref.current).toBe(screen.getByTestId('region'));
   });
 
@@ -482,16 +473,6 @@ describe('Toast passthrough', () => {
 });
 
 describe('CommandPalette passthrough', () => {
-  beforeEach(() => {
-    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-      this.open = true;
-    };
-    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-      this.open = false;
-      this.dispatchEvent(new Event('close'));
-    };
-  });
-
   it('forwards native props and ref to the dialog', () => {
     const ref = createRef<HTMLDialogElement>();
     const onClick = vi.fn();
@@ -510,7 +491,7 @@ describe('CommandPalette passthrough', () => {
     );
     const dialog = document.querySelector('[data-testid="palette"]') as HTMLDialogElement;
     expect(dialog.tagName).toBe('DIALOG');
-    expect(dialog.className).toContain('my-palette');
+    expect(dialog).toHaveClass('my-palette');
     expect(dialog.id).toBe('cmd');
     expect(dialog.getAttribute('aria-label')).toBe('Commands');
     expect(ref.current).toBe(dialog);
@@ -520,8 +501,6 @@ describe('CommandPalette passthrough', () => {
 });
 
 describe('MobileNav passthrough', () => {
-  stubNativeDialog();
-
   it('forwards native props, className and ref to the <dialog>, aria-label names it', () => {
     const ref = createRef<HTMLDialogElement>();
     wrap(
@@ -532,7 +511,7 @@ describe('MobileNav passthrough', () => {
     const popup = screen.getByTestId('popup');
     expect(popup.tagName).toBe('DIALOG');
     expect(ref.current).toBe(popup);
-    expect(popup.className).toContain('my-panel');
+    expect(popup).toHaveClass('my-panel');
     expect(screen.getByRole('dialog', { name: 'Site nav' })).toBe(popup);
   });
 
@@ -543,7 +522,7 @@ describe('MobileNav passthrough', () => {
       <MobileNavToggle data-testid="toggle" className="my-toggle" onClick={onClick} ref={ref} />,
     );
     const toggle = screen.getByTestId('toggle');
-    expect(toggle.className).toContain('my-toggle');
+    expect(toggle).toHaveClass('my-toggle');
     expect(ref.current).toBe(toggle);
     await userEvent.click(toggle);
     expect(onClick).toHaveBeenCalled();
@@ -561,7 +540,7 @@ describe('LoadingOverlay and Hidden passthrough', () => {
     );
     const el = screen.getByTestId('lo');
     expect(el.id).toBe('lo1');
-    expect(el.className).toContain('mine');
+    expect(el).toHaveClass('mine');
     expect(ref.current).toBe(el);
     el.click();
     expect(onClick).toHaveBeenCalled();
@@ -577,8 +556,7 @@ describe('LoadingOverlay and Hidden passthrough', () => {
     );
     const el = screen.getByTestId('h');
     expect(el.getAttribute('aria-label')).toBe('x');
-    expect(el.className).toContain('mine');
-    expect(el.className).toContain('hidden-always');
+    expect(el).toHaveClass('mine');
     expect(ref.current).toBe(el);
     el.click();
     expect(onClick).toHaveBeenCalled();

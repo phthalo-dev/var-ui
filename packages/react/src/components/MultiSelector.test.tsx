@@ -1,12 +1,8 @@
-import { useState } from 'react';
 import { describe, expect, it } from 'vite-plus/test';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IconProvider } from '../icons';
 import { MultiSelector, type MultiSelectorOption } from './MultiSelector';
-import { stubNativePopover } from '../test/nativeOverlayStubs';
-
-stubNativePopover();
 
 // jsdom doesn't implement `CSS.escape`, which react-aria's selection utils call
 // when moving focus within the listbox after a click. Polyfill it for this file.
@@ -23,16 +19,6 @@ const OPTIONS: MultiSelectorOption[] = [
   { value: 'plum', label: 'Plum' },
   { value: 'pear', label: 'Pear' },
 ];
-
-function ControlledMultiSelector({ label }: { label?: string }) {
-  const [value, setValue] = useState<string[]>([]);
-  return (
-    <>
-      <MultiSelector label={label} options={OPTIONS} value={value} onValueChange={setValue} />
-      <output data-testid="value">{value.join(',')}</output>
-    </>
-  );
-}
 
 describe('MultiSelector', () => {
   it('renders the label and placeholder when no value is selected', () => {
@@ -75,22 +61,6 @@ describe('MultiSelector', () => {
     expect(apple.getAttribute('aria-selected')).toBe('false');
     expect(plum.getAttribute('aria-selected')).toBe('true');
     expect(pear.getAttribute('aria-selected')).toBe('false');
-  });
-
-  it('calls onValueChange with the updated value array when selecting and deselecting', async () => {
-    render(<ControlledMultiSelector label="Fruit" />);
-
-    await userEvent.click(screen.getByRole('button', { name: /Select…/ }));
-    const apple = await screen.findByRole('option', { name: 'Apple' });
-    await userEvent.click(apple);
-    expect(screen.getByTestId('value').textContent).toBe('apple');
-
-    const pear = screen.getByRole('option', { name: 'Pear' });
-    await userEvent.click(pear);
-    expect(screen.getByTestId('value').textContent).toBe('apple,pear');
-
-    await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
-    expect(screen.getByTestId('value').textContent).toBe('pear');
   });
 });
 

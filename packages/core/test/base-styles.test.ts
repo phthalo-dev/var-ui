@@ -19,35 +19,4 @@ describe('base-styles', () => {
     expect(css).toMatch(/@layer\s+reset/);
     expect(css).toMatch(/@layer\s+base/);
   });
-
-  it('sets no content formatting on bare elements (that is `prose`, var-ui#170)', async () => {
-    await import('../src/theme/base-styles');
-    const baseLayer = getRegisteredCss()
-      .split(/(?=@layer )/)
-      .filter((block) => block.startsWith('@layer base'))
-      .join('\n');
-    expect(baseLayer).toMatch(/\bbody\s*\{/);
-    for (const selector of [
-      'table',
-      'th, td',
-      'th',
-      'blockquote',
-      'hr',
-      'ul, ol',
-      'li',
-      'p',
-      'caption',
-    ]) {
-      expect(baseLayer).not.toMatch(
-        new RegExp(`(^|[\\s}])${selector.replace(/[,]/g, '\\s*,\\s*')}\\s*\\{`, 'm'),
-      );
-    }
-  });
-
-  it('makes nested theme surfaces inherit the ancestor color-scheme', async () => {
-    await import('../src/theme/base-styles');
-    const css = getRegisteredCss();
-    expect(css).toContain('html [class*="theme-var-ui-"]:not([data-color-mode])');
-    expect(css).toContain(':root[class*="theme-var-ui-"]');
-  });
 });

@@ -25,6 +25,17 @@ Drive selection with `value` / `onValueChange`. `onValueChange` receives the ful
 
 `size` (`sm`, `md`, `lg`) sets the segment group height, inset and type, matching `TextField`, and scales the calendar trigger. It falls back to the surrounding control size (`InputGroup`, `Toolbar`, `Select.Root`), then `md`.
 
+### In a form
+
+A range submits two values, so it takes two names: `startName` and `endName`, each sent as an ISO 8601 date. Give both or neither; there is no single `name`.
+
+```tsx
+<DateRangeInput label="Stay" startName="checkIn" endName="checkOut" />
+// FormData: checkIn=2024-03-10, checkOut=2024-03-20
+```
+
+A start after the end is invalid. By default (`validationBehavior="native"`) the field shows that error when the form is submitted, and blocks the submit.
+
 ## Props
 
 <PropsTable slug="date-range-input" />

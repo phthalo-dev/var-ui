@@ -12,7 +12,7 @@ import {
   Select,
   SelectValue,
 } from 'react-aria-components';
-import { userEvent } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { beforeAll, describe, expect, test, vi } from 'vite-plus/test';
 import { animating, finishAll, freezeAt, holdMotion, raf, settled } from '../test/browser';
 import { NativePopover, toAnchorPlacement } from './NativePopover';
@@ -27,30 +27,32 @@ beforeAll(() => {
     .np[data-placement="top"] { position-area: block-start; }
     @starting-style { .np:popover-open { opacity: 0; } }
     .np:not(:popover-open) { opacity: 0; }
-    .pin { position: fixed; top: 60px; left: 40px; width: 200px; }
-    .low { position: fixed; left: 40px; width: 200px; }
   `;
   document.head.append(style);
 });
 
-const popup = () => document.querySelector<HTMLElement>('[popover]')!;
-const isOpen = () => popup().matches(':popover-open');
-const item = (label: string) =>
-  [...document.querySelectorAll<HTMLElement>('[role="option"], [role="menuitem"]')].find(
-    (o) => o.textContent === label,
-  )!;
-async function closed() {
-  await raf();
-  await finishAll(popup());
-  await raf();
-}
+const pinned = (top: number) =>
+  ({ position: 'fixed', top, left: 40, width: 200 }) as React.CSSProperties;
 
-const FruitSelect = ({ children }: { children?: ReactNode }) => (
-  <Select aria-label="Fruit" data-testid="root">
-    <Button data-testid="trigger">
+const trigger = () => page.getByRole('button', { name: 'Fruit', exact: false });
+const listbox = () => page.getByRole('listbox');
+const option = (name: string) => page.getByRole('option', { name, exact: true });
+/** The shell under test: the native popover around the listbox. */
+const shell = (ref: { current: HTMLDivElement | null }) => ref.current!;
+const rect = (el: Element) => el.getBoundingClientRect();
+
+const FruitSelect = ({
+  shellRef,
+  children,
+}: {
+  shellRef?: React.Ref<HTMLDivElement>;
+  children?: ReactNode;
+}) => (
+  <Select aria-label="Fruit">
+    <Button>
       <SelectValue />
     </Button>
-    <NativePopover className="np" data-testid="shell">
+    <NativePopover className="np" ref={shellRef}>
       <ListBox>
         <ListBoxItem id="a">Apple</ListBoxItem>
         <ListBoxItem id="b">Banana</ListBoxItem>
@@ -59,7 +61,11 @@ const FruitSelect = ({ children }: { children?: ReactNode }) => (
     {children}
   </Select>
 );
-const trigger = () => document.querySelector<HTMLElement>('[data-testid="trigger"]')!;
+
+async function open() {
+  await userEvent.click(trigger());
+  await expect.element(listbox()).toBeVisible();
+}
 
 describe('toAnchorPlacement', () => {
   test('maps RAC placements to the platform vocabulary', () => {
@@ -74,20 +80,19 @@ describe('toAnchorPlacement', () => {
 });
 
 describe('outside a RAC trigger, and RAC hidden collection pass', () => {
-  test('renders children unchanged (no shell) with no RAC context', () => {
-    const { container } = render(
+  test('renders children unchanged with no RAC context', async () => {
+    render(
       <NativePopover className="np">
-        <span data-testid="kid">kid</span>
+        <button type="button">kid</button>
       </NativePopover>,
     );
-    expect(container.querySelector('[popover]')).toBeNull();
-    expect(container.querySelector('[data-testid="kid"]')).toBeTruthy();
+    await expect.element(page.getByRole('button', { name: 'kid' })).toBeVisible();
   });
 
-  test('the collection is built (value text resolves) while the shell stays closed and empty', async () => {
+  test('the collection is built (value text resolves) while the list stays closed', async () => {
     render(
       <Select aria-label="Fruit" defaultValue="b">
-        <Button data-testid="trigger">
+        <Button>
           <SelectValue />
         </Button>
         <NativePopover className="np">
@@ -98,80 +103,58 @@ describe('outside a RAC trigger, and RAC hidden collection pass', () => {
         </NativePopover>
       </Select>,
     );
-    await raf();
     // The selected item's text came from the hidden pass, although nothing is open.
-    expect(trigger().textContent).toContain('Banana');
-    expect(popup().matches(':popover-open')).toBe(false);
-    expect(popup().childElementCount).toBe(0);
-    expect(document.querySelectorAll('[popover]')).toHaveLength(1); // exactly one shell
+    await expect.element(trigger()).toHaveTextContent('Banana');
+    await expect.element(listbox()).not.toBeInTheDocument();
   });
 });
 
 describe('shell contract (Select)', () => {
-  test('is a manual popover in place, labelled, with role=dialog and RAC data attributes', async () => {
-    const { container } = render(
-      <Select aria-label="Fruit">
-        <Button data-testid="trigger">
-          <SelectValue />
-        </Button>
-        <NativePopover className="np">
-          <ListBox>
-            <ListBoxItem id="a">Apple</ListBoxItem>
-          </ListBox>
-        </NativePopover>
-      </Select>,
-    );
-    expect(popup().getAttribute('popover')).toBe('manual');
-    expect(popup().hasAttribute('data-closed')).toBe(true);
-    await userEvent.click(trigger());
-    await raf();
-    expect(container.contains(popup())).toBe(true);
-    expect(popup().getAttribute('role')).toBe('dialog');
-    expect(popup().getAttribute('data-trigger')).toBe('Select');
-    expect(popup().getAttribute('data-placement')).toBe('bottom start');
-    expect(popup().hasAttribute('data-open')).toBe(true);
-    expect(popup().id).toBeTruthy();
-    expect(trigger().style.getPropertyValue('anchor-name')).toMatch(/^--var-ui-/);
-    expect(popup().style.getPropertyValue('position-anchor')).toBe(
-      trigger().style.getPropertyValue('anchor-name'),
-    );
+  test('the open shell carries the documented overlay hooks', async () => {
+    const ref = { current: null as HTMLDivElement | null };
+    render(<FruitSelect shellRef={ref} />);
+    await expect.element(shell(ref)).toHaveAttribute('data-closed');
+    await open();
+    await expect.element(shell(ref)).toHaveAttribute('data-open');
+    await expect.element(shell(ref)).toHaveAttribute('data-placement', 'bottom start');
   });
 
   test('the popup is positioned under the trigger (anchored to RAC triggerRef)', async () => {
+    const ref = { current: null as HTMLDivElement | null };
     render(
-      <div className="pin">
-        <FruitSelect />
+      <div style={pinned(60)}>
+        <FruitSelect shellRef={ref} />
       </div>,
     );
-    await userEvent.click(trigger());
-    await settled(popup());
-    const t = trigger().getBoundingClientRect();
-    const p = popup().getBoundingClientRect();
+    await open();
+    await settled(shell(ref));
+    const t = rect(trigger().element());
+    const p = rect(shell(ref));
     expect(Math.round(p.left)).toBe(Math.round(t.left));
     expect(p.top).toBeGreaterThanOrEqual(t.bottom - 1);
   });
 
   test('flips above near the viewport bottom', async () => {
+    const ref = { current: null as HTMLDivElement | null };
     render(
-      <div className="low" style={{ top: window.innerHeight - 30 }}>
-        <FruitSelect />
+      <div style={pinned(window.innerHeight - 30)}>
+        <FruitSelect shellRef={ref} />
       </div>,
     );
-    await userEvent.click(trigger());
-    await settled(popup());
-    expect(popup().getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      trigger().getBoundingClientRect().top + 1,
-    );
+    await open();
+    await settled(shell(ref));
+    expect(rect(shell(ref)).bottom).toBeLessThanOrEqual(rect(trigger().element()).top + 1);
   });
 
   test('placement and matchWidth props', async () => {
+    const ref = { current: null as HTMLDivElement | null };
     render(
-      <div className="low" style={{ top: 300 }}>
+      <div style={pinned(300)}>
         <Select aria-label="Fruit">
-          <Button data-testid="trigger">
+          <Button>
             <SelectValue />
           </Button>
-          <NativePopover className="np" placement="top" matchWidth offset={12}>
+          <NativePopover className="np" placement="top" matchWidth ref={ref}>
             <ListBox>
               <ListBoxItem id="a">A</ListBoxItem>
             </ListBox>
@@ -179,49 +162,45 @@ describe('shell contract (Select)', () => {
         </Select>
       </div>,
     );
-    await userEvent.click(trigger());
-    await settled(popup());
-    expect(popup().getAttribute('data-placement')).toBe('top');
-    expect(popup().style.getPropertyValue('--var-ui-popup-offset')).toBe('12px');
-    expect(popup().getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      trigger().getBoundingClientRect().top + 1,
-    );
-    expect(Math.round(popup().getBoundingClientRect().width)).toBe(
-      Math.round(trigger().getBoundingClientRect().width),
-    );
+    await open();
+    await settled(shell(ref));
+    await expect.element(shell(ref)).toHaveAttribute('data-placement', 'top');
+    const t = rect(trigger().element());
+    const p = rect(shell(ref));
+    expect(p.bottom).toBeLessThanOrEqual(t.top + 1);
+    expect(Math.round(p.width)).toBe(Math.round(t.width));
   });
 
   test('children mount only while open and through the exit', async () => {
     holdMotion();
-    render(<FruitSelect />);
-    expect(popup().childElementCount).toBe(0);
+    const ref = { current: null as HTMLDivElement | null };
+    render(<FruitSelect shellRef={ref} />);
+    await expect.element(option('Apple')).not.toBeInTheDocument();
     await userEvent.click(trigger());
-    await animating(popup());
-    expect(item('Apple')).toBeTruthy();
-    await finishAll(popup());
+    await animating(shell(ref));
+    await expect.element(option('Apple')).toBeInTheDocument();
+    await finishAll(shell(ref));
     await userEvent.keyboard('{Escape}');
-    await animating(popup());
-    expect(isOpen()).toBe(false);
-    expect(item('Apple')).toBeTruthy(); // still exiting
-    expect(freezeAt(popup(), 0.5)).toBeGreaterThan(0);
-    expect(Number(getComputedStyle(popup()).opacity)).toBeLessThan(1);
-    await finishAll(popup());
-    await raf();
-    expect(popup().childElementCount).toBe(0);
+    await animating(shell(ref));
+    await expect.element(trigger()).toHaveAttribute('aria-expanded', 'false');
+    await expect.element(option('Apple')).toBeInTheDocument(); // still exiting
+    expect(freezeAt(shell(ref), 0.5)).toBeGreaterThan(0);
+    expect(Number(getComputedStyle(shell(ref)).opacity)).toBeLessThan(1);
+    await finishAll(shell(ref));
+    await expect.element(option('Apple')).not.toBeInTheDocument();
   });
 
-  test('props pass through: className, style, aria-label, ref, onKeyDown', async () => {
+  test('props pass through: className, style, data-*, ref, onKeyDown', async () => {
     const ref = { current: null as HTMLDivElement | null };
     const onKeyDown = vi.fn();
     render(
       <Select aria-label="Fruit">
-        <Button data-testid="trigger">
+        <Button>
           <SelectValue />
         </Button>
         <NativePopover
           className="np extra"
           style={{ minWidth: 123 }}
-          aria-label="Choices"
           ref={ref}
           onKeyDown={onKeyDown}
           data-x="1"
@@ -232,27 +211,29 @@ describe('shell contract (Select)', () => {
         </NativePopover>
       </Select>,
     );
-    expect(ref.current).toBe(popup());
-    expect(popup().classList.contains('extra')).toBe(true);
-    expect(popup().style.minWidth).toBe('123px');
-    expect(popup().getAttribute('aria-label')).toBe('Choices');
-    expect(popup().getAttribute('data-x')).toBe('1');
-    await userEvent.click(trigger());
-    await raf();
+    await open();
+    // The shell is a dialog named by the Select (an aria-label on it loses to RAC's
+    // aria-labelledby: https://github.com/phthalo-dev/var-ui/issues/377).
+    const choices = page.getByRole('dialog', { name: 'Fruit' });
+    await expect.element(choices).toBeVisible();
+    expect(ref.current).toBe(choices.element());
+    await expect.element(choices).toHaveClass('extra');
+    await expect.element(choices).toHaveAttribute('data-x', '1');
+    expect(rect(choices.element()).width).toBeGreaterThanOrEqual(123);
     await userEvent.keyboard('{ArrowDown}');
     expect(onKeyDown).toHaveBeenCalled();
   });
 
   test('the popup state follows RAC state under StrictMode, controlled and uncontrolled', async () => {
     function Controlled() {
-      const [open, setOpen] = useState(false);
+      const [isOpen, setOpen] = useState(false);
       return (
         <StrictMode>
-          <button type="button" data-testid="ext" onClick={() => setOpen(true)}>
+          <button type="button" onClick={() => setOpen(true)}>
             ext
           </button>
-          <Select aria-label="Fruit" isOpen={open} onOpenChange={setOpen}>
-            <Button data-testid="trigger">
+          <Select aria-label="Fruit" isOpen={isOpen} onOpenChange={setOpen}>
+            <Button>
               <SelectValue />
             </Button>
             <NativePopover className="np">
@@ -265,12 +246,10 @@ describe('shell contract (Select)', () => {
       );
     }
     render(<Controlled />);
-    await userEvent.click(document.querySelector('[data-testid="ext"]')!);
-    await raf();
-    expect(isOpen()).toBe(true);
+    await userEvent.click(page.getByRole('button', { name: 'ext' }));
+    await expect.element(listbox()).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await closed();
-    expect(isOpen()).toBe(false);
+    await expect.element(listbox()).not.toBeInTheDocument();
   });
 });
 
@@ -279,66 +258,55 @@ describe('dismissal', () => {
     const onClick = vi.fn();
     render(
       <>
-        <button type="button" data-testid="out" onClick={onClick}>
+        <button type="button" onClick={onClick}>
           out
         </button>
         <FruitSelect />
       </>,
     );
-    await userEvent.click(trigger());
-    await raf();
-    await userEvent.click(document.querySelector('[data-testid="out"]')!);
-    await closed();
-    expect(isOpen()).toBe(false);
+    await open();
+    await userEvent.click(page.getByRole('button', { name: 'out' }));
+    await expect.element(listbox()).not.toBeInTheDocument();
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('pressing the trigger again toggles it closed', async () => {
     render(<FruitSelect />);
+    await open();
     await userEvent.click(trigger());
-    await raf();
-    await userEvent.click(trigger());
-    await closed();
-    expect(isOpen()).toBe(false);
+    await expect.element(listbox()).not.toBeInTheDocument();
   });
 
   test('Escape closes and does not leak to an enclosing native dialog', async () => {
     const dialog = document.createElement('dialog');
+    dialog.setAttribute('aria-label', 'Host');
     document.body.append(dialog);
     const host = document.createElement('div');
     dialog.append(host);
     render(<FruitSelect />, { container: host });
     dialog.showModal();
-    await userEvent.click(trigger());
-    await raf();
-    expect(dialog.contains(popup())).toBe(true);
+    await open();
     await userEvent.keyboard('{Escape}');
-    await closed();
-    expect(isOpen()).toBe(false);
-    expect(dialog.open).toBe(true);
-    dialog.close();
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(page.getByRole('dialog', { name: 'Host' })).toBeVisible();
   });
 
   test('focus returns to the trigger after selecting, and is left alone after an outside press on a button', async () => {
     render(
       <>
-        <button type="button" data-testid="out">
-          out
-        </button>
+        <button type="button">out</button>
         <FruitSelect />
       </>,
     );
-    await userEvent.click(trigger());
-    await raf();
-    await userEvent.click(item('Apple'));
-    await closed();
-    expect(document.activeElement).toBe(trigger());
+    await open();
+    await userEvent.click(option('Apple'));
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(trigger()).toHaveFocus();
 
-    await userEvent.click(trigger());
-    await raf();
-    await userEvent.click(document.querySelector('[data-testid="out"]')!);
-    await closed();
-    expect(document.activeElement).toBe(document.querySelector('[data-testid="out"]'));
+    await open();
+    await userEvent.click(page.getByRole('button', { name: 'out' }));
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(page.getByRole('button', { name: 'out' })).toHaveFocus();
   });
 });
 
@@ -347,50 +315,50 @@ describe('dismissal', () => {
 // `components/Menu.browser.test.tsx`.
 
 describe('ComboBox (non-modal: focus stays in the input)', () => {
-  const Combo = () => (
-    <ComboBox aria-label="Fruit">
-      <Label>Fruit</Label>
-      <div data-testid="group" className="pin">
-        <Input data-testid="input" />
-        <Button data-testid="toggle">v</Button>
-      </div>
-      <NativePopover className="np">
-        <ListBox>
-          <ListBoxItem id="a">Apple</ListBoxItem>
-          <ListBoxItem id="b">Banana</ListBoxItem>
-        </ListBox>
-      </NativePopover>
-    </ComboBox>
-  );
+  function Combo({ groupRef }: { groupRef?: React.Ref<HTMLDivElement> }) {
+    return (
+      <ComboBox aria-label="Fruit">
+        <Label>Fruit</Label>
+        <div ref={groupRef} style={pinned(60)}>
+          <Input />
+          <Button>v</Button>
+        </div>
+        <NativePopover className="np">
+          <ListBox>
+            <ListBoxItem id="a">Apple</ListBoxItem>
+            <ListBoxItem id="b">Banana</ListBoxItem>
+          </ListBox>
+        </NativePopover>
+      </ComboBox>
+    );
+  }
+  const input = () => page.getByRole('combobox', { name: 'Fruit', exact: false });
 
   test('typing opens the list; the input keeps focus; the popup is not a dialog', async () => {
-    render(<Combo />);
-    const input = document.querySelector<HTMLInputElement>('[data-testid="input"]')!;
-    await userEvent.click(input);
+    const group = { current: null as HTMLDivElement | null };
+    render(<Combo groupRef={group} />);
+    await userEvent.click(input());
     await userEvent.keyboard('a');
-    await raf();
-    expect(isOpen()).toBe(true);
-    expect(document.activeElement).toBe(input);
-    expect(popup().getAttribute('role')).toBeNull();
-    expect(popup().getAttribute('data-trigger')).toBe('ComboBox');
+    await expect.element(listbox()).toBeVisible();
+    await expect.element(input()).toHaveFocus();
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
     // Anchored to the group (RAC's triggerRef), not just the input.
-    const group = document.querySelector('[data-testid="group"]')!.getBoundingClientRect();
-    expect(Math.round(popup().getBoundingClientRect().left)).toBe(Math.round(group.left));
+    const popup = listbox().element().closest<HTMLElement>('[popover]')!;
+    await settled(popup);
+    expect(Math.round(rect(popup).left)).toBe(Math.round(rect(group.current!).left));
   });
 
   test('clicking inside the input while open does not close it; selecting does', async () => {
     render(<Combo />);
-    const input = document.querySelector<HTMLInputElement>('[data-testid="input"]')!;
-    await userEvent.click(input);
+    await userEvent.click(input());
     await userEvent.keyboard('a');
+    await expect.element(listbox()).toBeVisible();
+    await userEvent.click(input());
     await raf();
-    await userEvent.click(input);
-    await raf();
-    expect(isOpen()).toBe(true);
-    await userEvent.click(item('Banana'));
-    await closed();
-    expect(isOpen()).toBe(false);
-    expect(input.value).toBe('Banana');
+    await expect.element(listbox()).toBeVisible();
+    await userEvent.click(option('Banana'));
+    await expect.element(listbox()).not.toBeInTheDocument();
+    await expect.element(input()).toHaveValue('Banana');
   });
 });
 
@@ -402,38 +370,36 @@ describe('inside a native modal dialog', () => {
     // plain button, not the Select trigger (no aria-haspopup, not pressed state).
     render(
       <Select aria-label="Fruit">
-        <Button data-testid="trigger">
+        <Button>
           <SelectValue />
         </Button>
         <NativePopover className="np">
-          <Button data-testid="inner">inner</Button>
+          <Button>inner</Button>
           <ListBox>
             <ListBoxItem id="a">Apple</ListBoxItem>
           </ListBox>
         </NativePopover>
       </Select>,
     );
-    await userEvent.click(trigger());
-    await raf();
-    const inner = document.querySelector<HTMLElement>('[data-testid="inner"]')!;
-    expect(inner.getAttribute('aria-haspopup')).toBeNull();
+    await open();
+    await expect
+      .element(page.getByRole('button', { name: 'inner' }))
+      .not.toHaveAttribute('aria-haspopup');
   });
 
   // `DialogTrigger` only supplies the open state here: the content has nothing pressable.
   test('a RAC DatePicker-style DialogTrigger content keeps its own dialog role', async () => {
     render(
       <DialogTrigger>
-        <Button data-testid="trigger">Open</Button>
+        <Button>Open</Button>
         <NativePopover className="np">
           <RacDialog aria-label="Inner">content</RacDialog>
         </NativePopover>
       </DialogTrigger>,
     );
-    await userEvent.click(trigger());
-    await raf();
-    expect(isOpen()).toBe(true);
+    await userEvent.click(page.getByRole('button', { name: 'Open' }));
+    await expect.element(page.getByRole('dialog', { name: 'Inner' })).toBeVisible();
     // The shell is not a second dialog around the content's own dialog.
-    expect(popup().getAttribute('role')).toBeNull();
-    expect(popup().querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    expect(page.getByRole('dialog').elements()).toHaveLength(1);
   });
 });

@@ -19,9 +19,10 @@ export const SLIDING_INDICATOR_ATTR = 'data-indicator';
 export const SLIDING_INDICATOR_READY_ATTR = 'data-indicator-ready';
 
 /**
- * Inline-start offset of `item` inside `root` (a positioned container), through any wrappers
- * (`display: contents`, …). Direct children use `offsetLeft`, which ignores transforms such as
- * a pressed nudge.
+ * Offset of `item` from the left padding edge of `root` (a positioned container), through any
+ * wrappers (`display: contents`, …). It is physical in both writing directions, as is the
+ * indicator's `left: 0` anchor. Direct children use `offsetLeft`, which ignores transforms such
+ * as a pressed nudge.
  */
 function offsetWithin(root: HTMLElement, item: HTMLElement): number {
   if (item.offsetParent === root || item.parentElement === root) return item.offsetLeft;

@@ -20,20 +20,6 @@ describe('IconButton', () => {
     warn.mockRestore();
   });
 
-  it('xl carries the xl glyph (#228)', () => {
-    render(
-      <IconProvider icons={{ star: <svg data-testid="glyph" /> }}>
-        <IconButton icon="star" aria-label="Play" size="xl" pill />
-      </IconProvider>,
-    );
-    const button = screen.getByRole('button', { name: 'Play' });
-    expect(button.getAttribute('data-size')).toBe('xl');
-    expect(button.hasAttribute('data-pill')).toBe(true);
-    expect(screen.getByTestId('glyph').closest('[data-size]')?.getAttribute('data-size')).toBe(
-      'xl',
-    );
-  });
-
   it('renders a link with href (#307)', () => {
     render(
       <IconProvider icons={{ chevronLeft: <svg data-testid="glyph" /> }}>
@@ -43,7 +29,6 @@ describe('IconButton', () => {
     const link = screen.getByRole('link', { name: 'Back to projects' });
     expect(link.tagName).toBe('A');
     expect(link.getAttribute('href')).toBe('/projects');
-    expect(link.getAttribute('data-layout')).toBe('icon');
     expect(link.contains(screen.getByTestId('glyph'))).toBe(true);
   });
 });

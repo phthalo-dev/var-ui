@@ -1,263 +1,228 @@
-import { render } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
-import { userEvent } from 'vite-plus/test/browser';
+import { useState } from 'react';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
-import { DesignSystemProvider } from '../DesignSystemProvider';
 import { settled } from '../test/browser';
+import { colorDistance, pixels } from '../test/pixels';
 import { Rating } from './Rating';
+import { renderUI } from '../test/render';
 
-function Wrap({ children, dir }: { children: React.ReactNode; dir?: 'rtl' }) {
-  return (
-    <StrictMode>
-      <DesignSystemProvider applyToDocument>
-        <div dir={dir}>{children}</div>
-      </DesignSystemProvider>
-    </StrictMode>
-  );
+const star = (n: number) => page.getByRole('radio', { name: `${n} of 5` });
+const radios = () => page.getByRole('radio').elements() as HTMLInputElement[];
+/** The star a user sees and clicks for radio `n`: the radio's label. */
+const starBox = (n: number) => (star(n).element() as HTMLInputElement).labels![0]!;
+const form = () => page.getByRole('form', { name: 'Review' }).element() as HTMLFormElement;
+
+/** A colour reads as the rating's tone rather than the grey of an empty star. */
+const toned = ([r, g, b]: number[]) => Math.max(r!, g!, b!) - Math.min(r!, g!, b!) > 40;
+
+/**
+ * How much of each star is painted in the rating's tone, in DOM order, and on which inline side
+ * the painted part sits. Each run of columns with ink in them is one star (an empty star is a grey
+ * outline); a column is painted when any of its pixels has the tone.
+ */
+async function fills(group: Element, dir: 'ltr' | 'rtl' = 'ltr') {
+  await settled(group);
+  const shot = await pixels(group);
+  const bg = shot.at(0, 0);
+  const column = (x: number) => {
+    let ink = false;
+    for (let y = 0; y < shot.height; y++) {
+      const color = shot.at(x, y);
+      if (toned(color)) return 'toned';
+      ink ||= colorDistance(color, bg) > 24;
+    }
+    return ink ? 'grey' : null;
+  };
+  const runs: Array<Array<{ x: number; toned: boolean }>> = [];
+  for (let x = 0, inRun = false; x < shot.width; x++) {
+    const ink = column(x);
+    if (ink && !inRun) runs.push([]);
+    if (ink) runs[runs.length - 1]!.push({ x, toned: ink === 'toned' });
+    inRun = ink !== null;
+  }
+  const stars = runs.map((run) => {
+    const inner = run.slice(1, -1);
+    const painted = inner.filter((c) => c.toned);
+    const middle = (inner[0]!.x + inner[inner.length - 1]!.x) / 2;
+    const right = painted.reduce((sum, c) => sum + c.x, 0) / painted.length > middle;
+    return {
+      share: Math.round((painted.length / inner.length) * 4) / 4,
+      side: painted.length === 0 ? null : right === (dir === 'rtl') ? 'start' : 'end',
+    };
+  });
+  return dir === 'rtl' ? stars.reverse() : stars;
 }
 
-const radios = (c: HTMLElement) => [...c.querySelectorAll<HTMLInputElement>('input[type=radio]')];
-const items = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.var-ui-rating__item')];
-/** Rendered fill of item n (0-based) as a share of the item width. */
-const fillShare = (c: HTMLElement, i: number) => {
-  const item = items(c)[i]!;
-  const fill = item.querySelector<HTMLElement>('.var-ui-rating__fill')!;
-  return Math.round(
-    (fill.getBoundingClientRect().width / item.getBoundingClientRect().width) * 100,
-  );
-};
+const shares = async (group: Element, dir?: 'ltr' | 'rtl') =>
+  (await fills(group, dir)).map((s) => s.share);
 
 describe('Rating (real browser)', () => {
   test('Tab enters the group once on the checked star; arrows move and select', async () => {
-    const { container } = render(
-      <Wrap>
+    renderUI(
+      <>
         <button type="button">before</button>
         <Rating defaultValue={2} label="Quality" />
         <button type="button">after</button>
-      </Wrap>,
+      </>,
     );
     await userEvent.tab();
     await userEvent.tab();
-    expect(document.activeElement).toBe(radios(container)[1]);
+    await expect.element(star(2)).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(radios(container)[2]);
-    expect(radios(container)[2]?.checked).toBe(true);
+    await expect.element(star(3)).toHaveFocus();
+    await expect.element(star(3)).toBeChecked();
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
-    expect(radios(container)[0]?.checked).toBe(true);
+    await expect.element(star(1)).toBeChecked();
     await userEvent.tab();
-    expect(document.activeElement?.textContent).toBe('after');
+    await expect.element(page.getByRole('button', { name: 'after' })).toHaveFocus();
   });
 
   test('arrow keys follow the visual direction in RTL', async () => {
-    const { container } = render(
-      <Wrap dir="rtl">
-        <Rating defaultValue={3} />
-      </Wrap>,
-    );
-    radios(container)[2]!.focus();
+    renderUI(<Rating defaultValue={3} aria-label="Quality" />, { direction: 'rtl' });
+    (star(3).element() as HTMLElement).focus();
     await userEvent.keyboard('{ArrowLeft}');
-    expect(radios(container)[3]?.checked).toBe(true);
+    await expect.element(star(4)).toBeChecked();
     await userEvent.keyboard('{ArrowRight}');
-    expect(radios(container)[2]?.checked).toBe(true);
+    await expect.element(star(3)).toBeChecked();
   });
 
   test('shows a focus ring on the focused star only', async () => {
-    const { container } = render(
-      <Wrap>
-        <Rating defaultValue={2} />
-      </Wrap>,
-    );
+    renderUI(<Rating defaultValue={2} aria-label="Quality" />);
     await userEvent.tab();
-    const [a, b] = items(container);
-    expect(getComputedStyle(b!).outlineStyle).toBe('solid');
-    expect(getComputedStyle(a!).outlineStyle).toBe('none');
+    await expect.element(star(2)).toHaveFocus();
+    expect(getComputedStyle(starBox(2)).outlineStyle).toBe('solid');
+    expect(getComputedStyle(starBox(1)).outlineStyle).toBe('none');
   });
 
   test('hover previews up to the hovered star, then restores', async () => {
-    // Park the pointer off the stars first: a leftover/default cursor on star 1 triggers the
-    // CSS hover-preview rules (`:hover ~ &` → 0%) and makes the resting fill look like 1/5.
-    const { container } = render(
-      <Wrap>
-        <button type="button" data-testid="away">
-          away
-        </button>
-        <Rating defaultValue={4} />
-      </Wrap>,
+    renderUI(
+      <>
+        <button type="button">away</button>
+        <Rating defaultValue={4} label="Quality" />
+      </>,
     );
-    const away = container.querySelector<HTMLElement>('[data-testid="away"]')!;
+    const group = page.getByRole('radiogroup', { name: 'Quality' }).element();
+    const away = page.getByRole('button', { name: 'away' });
     await userEvent.hover(away);
-    await settled(document.body);
-    expect(items(container).map((el) => el.hasAttribute('data-filled'))).toEqual([
-      true,
-      true,
-      true,
-      true,
-      false,
-    ]);
-    expect([0, 1, 2, 3, 4].map((i) => fillShare(container, i))).toEqual([100, 100, 100, 100, 0]);
-    await userEvent.hover(items(container)[1]!);
-    await settled(document.body);
-    expect([0, 1, 2, 3, 4].map((i) => fillShare(container, i))).toEqual([100, 100, 0, 0, 0]);
+    expect(await shares(group)).toEqual([1, 1, 1, 1, 0]);
+    await userEvent.hover(starBox(2));
+    expect(await shares(group)).toEqual([1, 1, 0, 0, 0]);
     await userEvent.hover(away);
-    await settled(document.body);
-    expect([0, 1, 2, 3, 4].map((i) => fillShare(container, i))).toEqual([100, 100, 100, 100, 0]);
+    expect(await shares(group)).toEqual([1, 1, 1, 1, 0]);
   });
 
   test('hover preview follows the DOM order in RTL (stars fill from the inline start)', async () => {
-    const { container } = render(
-      <Wrap dir="rtl">
-        <button type="button" data-testid="away">
-          away
-        </button>
-        <Rating defaultValue={0} />
-      </Wrap>,
-    );
-    const away = container.querySelector<HTMLElement>('[data-testid="away"]')!;
-    const list = items(container);
+    renderUI(<Rating defaultValue={0} label="Quality" />, { direction: 'rtl' });
+    const group = page.getByRole('radiogroup', { name: 'Quality' }).element();
     // In RTL the first star sits at the right edge.
-    expect(list[0]!.getBoundingClientRect().left).toBeGreaterThan(
-      list[4]!.getBoundingClientRect().left,
+    expect(starBox(1).getBoundingClientRect().left).toBeGreaterThan(
+      starBox(5).getBoundingClientRect().left,
     );
-    await userEvent.hover(list[2]!);
-    await settled(document.body);
-    expect([0, 1, 2, 3, 4].map((i) => fillShare(container, i))).toEqual([100, 100, 100, 0, 0]);
-    await userEvent.hover(away);
+    await userEvent.hover(starBox(3));
+    expect(await shares(group, 'rtl')).toEqual([1, 1, 1, 0, 0]);
   });
 
   test('read-only fractional value clips the next star at the fraction', async () => {
-    const { container } = render(
-      <Wrap>
-        <Rating readOnly value={3.5} />
-      </Wrap>,
-    );
-    await settled(document.body);
-    expect([0, 1, 2, 3, 4].map((i) => fillShare(container, i))).toEqual([100, 100, 100, 50, 0]);
+    renderUI(<Rating readOnly value={3.5} />);
+    const group = page.getByRole('img', { name: '3.5 out of 5' }).element();
+    const stars = await fills(group);
+    expect(stars.map((s) => s.share)).toEqual([1, 1, 1, 0.5, 0]);
+    expect(stars[3]!.side).toBe('start');
   });
 
   test('read-only fractions fill from the inline start in RTL', async () => {
-    const { container } = render(
-      <Wrap dir="rtl">
-        <Rating readOnly value={0.5} />
-      </Wrap>,
-    );
-    await settled(document.body);
-    const item = items(container)[0]!.getBoundingClientRect();
-    const fill = items(container)[0]!
-      .querySelector('.var-ui-rating__fill')!
-      .getBoundingClientRect();
-    expect(Math.round(fill.right)).toBe(Math.round(item.right));
+    renderUI(<Rating readOnly value={0.5} />, { direction: 'rtl' });
+    const group = page.getByRole('img', { name: '0.5 out of 5' }).element();
+    const [first] = await fills(group, 'rtl');
+    expect(first).toEqual({ share: 0.5, side: 'start' });
   });
 
   test('clicking a star picks it and posts the number with a form', async () => {
-    const { container } = render(
-      <Wrap>
-        <form>
-          <Rating name="quality" />
-        </form>
-      </Wrap>,
+    renderUI(
+      <form aria-label="Review">
+        <Rating name="quality" label="Quality" />
+      </form>,
     );
-    const form = container.querySelector('form')!;
-    expect(new FormData(form).get('quality')).toBeNull();
-    await userEvent.click(items(container)[3]!);
-    expect(new FormData(form).get('quality')).toBe('4');
+    expect(new FormData(form()).get('quality')).toBeNull();
+    await userEvent.click(starBox(4));
+    await expect.element(star(4)).toBeChecked();
+    expect(new FormData(form()).get('quality')).toBe('4');
   });
 
-  test('an unnamed rating posts nothing', async () => {
-    const { container } = render(
-      <Wrap>
-        <form>
-          <Rating defaultValue={3} />
-        </form>
-      </Wrap>,
+  test('an unnamed rating posts nothing', () => {
+    renderUI(
+      <form aria-label="Review">
+        <Rating defaultValue={3} label="Quality" />
+      </form>,
     );
-    expect([...new FormData(container.querySelector('form')!).keys()]).toEqual([]);
+    expect([...new FormData(form()).keys()]).toEqual([]);
   });
 
   test('required blocks submission until a star is picked', async () => {
-    const { container } = render(
-      <Wrap>
-        <form>
-          <Rating name="q" required />
-        </form>
-      </Wrap>,
+    renderUI(
+      <form aria-label="Review">
+        <Rating name="q" required label="Quality" />
+      </form>,
     );
-    const form = container.querySelector('form')!;
-    expect(form.checkValidity()).toBe(false);
-    await userEvent.click(items(container)[0]!);
-    expect(form.checkValidity()).toBe(true);
+    expect(form().checkValidity()).toBe(false);
+    await userEvent.click(starBox(1));
+    expect(form().checkValidity()).toBe(true);
   });
 
-  test('clearable: clicking the current star clears it, clicking another picks it', async () => {
-    function Controlled() {
-      const [v, setV] = useState(3);
-      return (
-        <>
-          <Rating clearable value={v} onValueChange={setV} />
-          <output>{v}</output>
-        </>
-      );
-    }
-    const { container } = render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
+  function Controlled() {
+    const [v, setV] = useState(3);
+    return (
+      <>
+        <Rating clearable value={v} onValueChange={setV} label="Quality" />
+        <output>{`Value ${v}`}</output>
+      </>
     );
-    await userEvent.click(items(container)[2]!);
-    expect(container.querySelector('output')?.textContent).toBe('0');
-    expect(radios(container).some((r) => r.checked)).toBe(false);
-    await userEvent.click(items(container)[1]!);
-    expect(container.querySelector('output')?.textContent).toBe('2');
+  }
+
+  test('clearable: clicking the current star clears it, clicking another picks it', async () => {
+    renderUI(<Controlled />);
+    await userEvent.click(starBox(3));
+    await expect.element(page.getByText('Value 0')).toBeInTheDocument();
+    expect(radios().some((r) => r.checked)).toBe(false);
+    await userEvent.click(starBox(2));
+    await expect.element(page.getByText('Value 2')).toBeInTheDocument();
   });
 
   test('clearable: Space on the checked star clears it', async () => {
-    function Controlled() {
-      const [v, setV] = useState(3);
-      return (
-        <>
-          <Rating clearable value={v} onValueChange={setV} />
-          <output>{v}</output>
-        </>
-      );
-    }
-    const { container } = render(
-      <Wrap>
-        <Controlled />
-      </Wrap>,
-    );
-    radios(container)[2]!.focus();
+    renderUI(<Controlled />);
+    (star(3).element() as HTMLElement).focus();
     await userEvent.keyboard(' ');
-    expect(container.querySelector('output')?.textContent).toBe('0');
-    expect(radios(container).some((r) => r.checked)).toBe(false);
+    await expect.element(page.getByText('Value 0')).toBeInTheDocument();
+    expect(radios().some((r) => r.checked)).toBe(false);
   });
 
   test('disabled stars are not tabbable and ignore clicks', async () => {
-    const { container } = render(
-      <Wrap>
+    renderUI(
+      <>
         <button type="button">before</button>
-        <Rating disabled defaultValue={1} />
+        <Rating disabled defaultValue={1} label="Quality" />
         <button type="button">after</button>
-      </Wrap>,
+      </>,
     );
     await userEvent.tab();
     await userEvent.tab();
-    expect(document.activeElement?.textContent).toBe('after');
-    await userEvent.click(items(container)[3]!, { force: true });
-    expect(radios(container)[0]?.checked).toBe(true);
+    await expect.element(page.getByRole('button', { name: 'after' })).toHaveFocus();
+    await userEvent.click(starBox(4), { force: true });
+    await expect.element(star(1)).toBeChecked();
+    await expect.element(star(4)).not.toBeChecked();
   });
 
   test('read-only has no focusable stars', async () => {
-    const { container } = render(
-      <Wrap>
+    renderUI(
+      <>
         <button type="button">before</button>
         <Rating readOnly value={2} />
         <button type="button">after</button>
-      </Wrap>,
+      </>,
     );
     await userEvent.tab();
     await userEvent.tab();
-    expect(document.activeElement?.textContent).toBe('after');
-    expect(container.querySelectorAll('input[type=radio]')).toHaveLength(0);
+    await expect.element(page.getByRole('button', { name: 'after' })).toHaveFocus();
+    expect(page.getByRole('radio').elements()).toHaveLength(0);
   });
 });
