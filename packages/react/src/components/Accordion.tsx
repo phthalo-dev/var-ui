@@ -194,7 +194,9 @@ function AccordionTrigger({
         ref={ref}
         onKeyDown={(event) => {
           onKeyDown?.(event);
-          if (event.defaultPrevented) return;
+          // React Aria hands onKeyDown a copy of the event whose `defaultPrevented` is frozen at
+          // creation, so only `isDefaultPrevented()` sees the consumer's preventDefault() (#443).
+          if (event.isDefaultPrevented()) return;
           if (event.key === 'Home') {
             event.preventDefault();
             focusSiblingTrigger(event.currentTarget, 'first');
