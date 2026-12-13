@@ -1,4 +1,4 @@
-import { page } from 'vite-plus/test/browser';
+import { createRef } from 'react';
 import { describe, expect, test } from 'vite-plus/test';
 import { colorDistance, pixels } from '../test/pixels';
 import { renderUI } from '../test/render';
@@ -6,8 +6,12 @@ import { ScrollArea } from './ScrollArea';
 
 const RED = [255, 0, 0, 255];
 
-const area = () => page.getByTestId('area').element() as HTMLElement;
-const scroller = () => area().firstElementChild as HTMLElement;
+// The area and its scrolling viewport have no accessible identity; reach them through the public
+// `ref` and `viewportRef` props.
+const areaRef = createRef<HTMLDivElement>();
+const viewportRef = createRef<HTMLDivElement>();
+const area = () => areaRef.current!;
+const scroller = () => viewportRef.current!;
 
 /**
  * Which edges of the area paint a fade over the red content: an edge whose outermost pixels are
@@ -34,7 +38,12 @@ const red = (width: number | string, height: number | string) => (
 
 function Vertical({ fade = true, height = 800 }: { fade?: boolean; height?: number }) {
   return (
-    <ScrollArea data-testid="area" fade={fade} style={{ height: 200, width: 200 }}>
+    <ScrollArea
+      ref={areaRef}
+      viewportRef={viewportRef}
+      fade={fade}
+      style={{ height: 200, width: 200 }}
+    >
       {red('100%', height)}
     </ScrollArea>
   );
@@ -59,7 +68,8 @@ describe('ScrollArea fades', () => {
   test('horizontal: at the start only the end side fades; at the end only the start side', async () => {
     renderUI(
       <ScrollArea
-        data-testid="area"
+        ref={areaRef}
+        viewportRef={viewportRef}
         orientation="horizontal"
         fade
         style={{ height: 120, width: 200 }}
@@ -83,7 +93,8 @@ describe('ScrollArea fades', () => {
   test('mid-scroll, the end side still fades while content remains past it', async () => {
     renderUI(
       <ScrollArea
-        data-testid="area"
+        ref={areaRef}
+        viewportRef={viewportRef}
         orientation="horizontal"
         fade
         style={{ height: 120, width: 200 }}
