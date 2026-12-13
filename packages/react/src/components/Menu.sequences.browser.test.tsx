@@ -61,7 +61,7 @@ describeOverlaySequences({
     {
       // The shell reports `outside-press`; when that is declined, React Aria's focus-loss close
       // reports the same pointerdown again as `focus`. Other overlays ask once.
-      bug: 'a declined outside press is asked again as focus',
+      bug: '#451, a declined outside press is asked again as focus',
       when: (policy, sequence) => {
         if (acceptsClose(policy)) return false;
         const at = sequence.indexOf(outsidePress);
@@ -69,7 +69,7 @@ describeOverlaySequences({
       },
     },
     {
-      bug: 'after a declined close, Escape reports nothing and choosing an item reports focus',
+      bug: '#452, after a declined close, Escape reports nothing and choosing an item reports focus',
       when: (policy, sequence) => {
         const at = sequence.findIndex((a) => desyncs(policy, a));
         return at >= 0 && sequence.slice(at + 1).some((a) => a === escape || a === choose);
