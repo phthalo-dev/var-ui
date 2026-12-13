@@ -75,8 +75,9 @@ export function isPopoverShowing(el: Element): boolean {
  *     blink; unavoidable). Controlled `open` is the source of truth.
  * - Reasons come from the signal, never `'unknown'`: `event.source` (the `popovertarget`
  *   invoker) -> `trigger-press`, or `close-press` when the invoker is inside the popup;
- *   otherwise a document `keydown` Escape within 500ms -> `escape-key`; a `pointerdown`/`pointerup`
- *   within 500ms -> `outside-press`; none -> `imperative`.
+ *   otherwise, for a close, a document `keydown` Escape within 500ms -> `escape-key`; a
+ *   `pointerdown`/`pointerup` outside the popup within 500ms -> `outside-press`; none ->
+ *   `imperative`. A press inside the popup clears the gesture.
  * - `manual`: no native dismissal exists, so while open a document capture `pointerdown` outside
  *   the popup, the trigger and any nested popup -> `outside-press`, and `Escape` (only when no
  *   nested popover/dialog inside the popup is open) -> `escape-key`; the Escape keydown is
@@ -120,6 +121,11 @@ export function usePopoverElement(
       }
     };
     const onPointerDown = (event: PointerEvent) => {
+      // A press inside the popup never light-dismisses it, and it supersedes an older gesture.
+      if (event.target instanceof Node && element.contains(event.target)) {
+        gesture.current = null;
+        return;
+      }
       gesture.current = { kind: 'pointer', event, at: event.timeStamp };
     };
     const onPointerUp = (event: PointerEvent) => {
@@ -149,7 +155,8 @@ export function usePopoverElement(
         };
       }
       const g = gesture.current;
-      if (g && event.timeStamp - g.at < GESTURE_WINDOW) {
+      // Light dismiss only closes: an open without an invoker is always the page's script.
+      if (g && event.newState === 'closed' && event.timeStamp - g.at < GESTURE_WINDOW) {
         return { reason: g.kind === 'escape' ? 'escape-key' : 'outside-press', event: g.event };
       }
       return { reason: 'imperative', event };
