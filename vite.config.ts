@@ -121,7 +121,7 @@ export default defineConfig({
         // React jsdom tests assert what a user or assistive technology observes, not class names
         // (.docs/plans/2026-12-03-testing-overhaul.md, D2). oxlint has no `no-restricted-syntax`,
         // so this bans the properties outright. The browser-test override below replaces this rule
-        // for *.browser.test.tsx until M1-M4 migrate those files.
+        // for *.browser.test.tsx.
         files: ['packages/react/src/**/*.test.tsx'],
         rules: {
           'no-restricted-properties': [
@@ -141,19 +141,19 @@ export default defineConfig({
       },
       {
         // Browser tests query by role, label or text (AGENTS.md, "Writing a browser test").
-        // Warnings until the existing files move to that pattern (#368), then errors.
+        // Errors since every file moved to that pattern (#368).
         files: ['packages/react/src/**/*.browser.test.tsx'],
         jsPlugins: [{ name: 'browser-tests', specifier: './scripts/oxlint-browser-tests.mjs' }],
         rules: {
           'no-restricted-properties': [
-            'warn',
+            'error',
             ...['querySelector', 'querySelectorAll'].map((property) => ({
               object: 'document',
               property,
               message: 'Query by role, label or text with page.getBy* instead.',
             })),
           ],
-          'browser-tests/no-test-id': 'warn',
+          'browser-tests/no-test-id': 'error',
         },
       },
       {
