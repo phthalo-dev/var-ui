@@ -1,14 +1,19 @@
-import { render } from '@testing-library/react';
+import { createRef } from 'react';
 import { describe, expect, test } from 'vite-plus/test';
-import '../../../core/src/theme/base-styles';
-import '../../../core/src/theme/register-default';
+import { renderUI } from '../test/render';
 import { Bleed } from './Bleed';
 
 describe('Bleed (#199)', () => {
+  // Layout boxes with no accessible identity: the test reaches them through refs.
+  const frame = createRef<HTMLDivElement>();
+  const column = createRef<HTMLDivElement>();
+  const band = createRef<HTMLDivElement>();
+  const inner = createRef<HTMLDivElement>();
+
   function Frame({ align }: { align?: 'content' | 'edge' }) {
     return (
       <div
-        data-testid="frame"
+        ref={frame}
         style={{
           containerType: 'inline-size',
           width: 600,
@@ -16,31 +21,27 @@ describe('Bleed (#199)', () => {
           boxSizing: 'content-box',
         }}
       >
-        <div data-testid="column" style={{ maxWidth: 300, marginInline: 'auto' }}>
-          <Bleed gutter="24px" align={align} data-testid="band">
-            <div data-testid="inner">band</div>
+        <div ref={column} style={{ maxWidth: 300, marginInline: 'auto' }}>
+          <Bleed gutter="24px" align={align} ref={band}>
+            <div ref={inner}>band</div>
           </Bleed>
         </div>
       </div>
     );
   }
-  const rect = (id: string) =>
-    document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+  const rect = (ref: React.RefObject<HTMLDivElement | null>) =>
+    ref.current!.getBoundingClientRect();
 
   test('spans the frame edge to edge (padding included); content stays on the column', () => {
-    render(<Frame />);
-    const frame = rect('frame');
-    const band = rect('band');
-    expect(Math.round(band.left)).toBe(Math.round(frame.left));
-    expect(Math.round(band.right)).toBe(Math.round(frame.right));
-    const column = rect('column');
-    const inner = rect('inner');
-    expect(Math.round(inner.left)).toBe(Math.round(column.left));
-    expect(Math.round(inner.right)).toBe(Math.round(column.right));
+    renderUI(<Frame />);
+    expect(Math.round(rect(band).left)).toBe(Math.round(rect(frame).left));
+    expect(Math.round(rect(band).right)).toBe(Math.round(rect(frame).right));
+    expect(Math.round(rect(inner).left)).toBe(Math.round(rect(column).left));
+    expect(Math.round(rect(inner).right)).toBe(Math.round(rect(column).right));
   });
 
   test('align="edge" lets the content bleed too', () => {
-    render(<Frame align="edge" />);
-    expect(Math.round(rect('inner').left)).toBe(Math.round(rect('frame').left));
+    renderUI(<Frame align="edge" />);
+    expect(Math.round(rect(inner).left)).toBe(Math.round(rect(frame).left));
   });
 });
