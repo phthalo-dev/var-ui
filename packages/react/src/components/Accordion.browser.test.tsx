@@ -175,6 +175,34 @@ describe('Accordion (real browser)', () => {
     await expect.element(trigger('Billing')).toHaveFocus();
   });
 
+  test("a trigger's onKeyDown that prevents a key stops the accordion handling it (#443)", async () => {
+    const onKeyDown = vi.fn((event: React.KeyboardEvent) => {
+      if (event.key === 'ArrowDown') event.preventDefault();
+    });
+    renderUI(
+      <Accordion>
+        <Accordion.Item id="billing">
+          <Accordion.Trigger onKeyDown={onKeyDown}>Billing</Accordion.Trigger>
+          <Accordion.Panel>Billing details</Accordion.Panel>
+        </Accordion.Item>
+        <Accordion.Item id="shipping">
+          <Accordion.Trigger>Shipping</Accordion.Trigger>
+          <Accordion.Panel>Shipping details</Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>,
+    );
+    await userEvent.click(trigger('Billing'));
+    await expectOpen('Billing', true);
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(onKeyDown).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'ArrowDown' }));
+    await expect.element(trigger('Billing')).toHaveFocus();
+
+    // A key the consumer leaves alone is still the accordion's.
+    await userEvent.keyboard('{End}');
+    await expect.element(trigger('Shipping')).toHaveFocus();
+  });
+
   test('a disabled accordion does not toggle', async () => {
     renderUI(<Faq disabled />);
     await expect.element(trigger('Billing')).toBeDisabled();
