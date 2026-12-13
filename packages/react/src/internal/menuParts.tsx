@@ -172,6 +172,7 @@ function MenuRoot({
   const triggerId = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { open: openWithStrategy, close } = state;
+  useEscapeOutsideMenu(root, close);
   const context = useMemo<MenuContextValue>(
     () => ({ root, selection, openWith: openWithStrategy, close, triggerId }),
     [root, selection, openWithStrategy, close, triggerId],
@@ -212,6 +213,26 @@ function MenuRoot({
       </Provider>
     </MenuContext.Provider>
   );
+}
+
+/**
+ * Inside the menu React Aria handles Escape. A menu can stay open with focus elsewhere, on its
+ * trigger or the page, after the consumer declines a close: Escape there still asks to close it
+ * (#452). Bubble phase, so a handler that takes Escape first (`preventDefault()`) wins.
+ */
+function useEscapeOutsideMenu(root: OverlayRoot, close: () => void): void {
+  const { open, popupRef } = root;
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (popupRef.current?.contains(document.activeElement)) return;
+      event.preventDefault();
+      close();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, popupRef, close]);
 }
 
 type FocusStrategy = 'first' | 'last';
