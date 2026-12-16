@@ -82,7 +82,32 @@ describe('parseCliArgs', () => {
   });
 
   it('parses init', () => {
-    expect(parseCliArgs(['init'])).toEqual({ command: 'init' });
+    expect(parseCliArgs(['init'])).toEqual({ command: 'init', agents: [] });
+  });
+
+  it('parses init --agent as one, several or all targets', () => {
+    expect(parseCliArgs(['init', '--agent', 'cursor'])).toEqual({
+      command: 'init',
+      agents: ['cursor'],
+    });
+    expect(parseCliArgs(['init', '--agent=codex', '--agent', 'Claude'])).toEqual({
+      command: 'init',
+      agents: ['claude', 'codex'],
+    });
+    expect(parseCliArgs(['init', '--agent', 'cursor,claude'])).toEqual({
+      command: 'init',
+      agents: ['claude', 'cursor'],
+    });
+    expect(parseCliArgs(['init', '--agent', 'all'])).toEqual({
+      command: 'init',
+      agents: ['claude', 'cursor', 'codex'],
+    });
+  });
+
+  it('rejects an unknown --agent', () => {
+    expect(() => parseCliArgs(['init', '--agent', 'vim'])).toThrow(
+      'Unknown --agent vim. Use claude, cursor, codex, all.',
+    );
   });
 
   it('returns unknown with the original argv', () => {

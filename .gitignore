@@ -9,6 +9,7 @@ docs/src/pages.gen.ts
 docs/src/lib/.cache/
 docs/public/themes/*.css
 docs/public/llms.txt
+docs/public/llms-full.txt
 docs/public/docs/
 docs/public/theming/*.md
 docs/public/components/

@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util';
+import { AGENT_TARGETS, type AgentTarget } from './commands/init';
 
 export type ParsedCli =
   | { command: 'help' }
@@ -6,7 +7,7 @@ export type ParsedCli =
   | { command: 'docs'; list: boolean; query?: string; json: boolean }
   | { command: 'search'; query: string; json: boolean }
   | { command: 'tokens'; query?: string; json: boolean }
-  | { command: 'init' }
+  | { command: 'init'; agents: AgentTarget[] }
   | { command: 'unknown'; argv: string[] };
 
 export function parseCliArgs(argv: string[]): ParsedCli {
@@ -18,6 +19,7 @@ export function parseCliArgs(argv: string[]): ParsedCli {
       list: { type: 'boolean', short: 'l' },
       json: { type: 'boolean' },
       'all-props': { type: 'boolean' },
+      agent: { type: 'string', multiple: true },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -58,8 +60,26 @@ export function parseCliArgs(argv: string[]): ParsedCli {
   }
 
   if (command === 'init') {
-    return { command: 'init' };
+    return { command: 'init', agents: parseAgents(values.agent) };
   }
 
   return { command: 'unknown', argv };
+}
+
+/** `--agent claude --agent cursor`, `--agent claude,cursor` and `--agent all` all work. */
+function parseAgents(raw: unknown): AgentTarget[] {
+  const values = (Array.isArray(raw) ? raw : raw === undefined ? [] : [raw])
+    .flatMap((value) => (typeof value === 'string' ? value.split(',') : []))
+    .map((value) => value.trim().toLowerCase())
+    .filter((value) => value.length > 0);
+  if (values.includes('all')) {
+    return [...AGENT_TARGETS];
+  }
+  const unknown = values.filter((value) => !(AGENT_TARGETS as readonly string[]).includes(value));
+  if (unknown.length > 0) {
+    throw new Error(
+      `Unknown --agent ${unknown.join(', ')}. Use ${[...AGENT_TARGETS, 'all'].join(', ')}.`,
+    );
+  }
+  return AGENT_TARGETS.filter((target) => values.includes(target));
 }

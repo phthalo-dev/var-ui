@@ -24,6 +24,7 @@ describe('navigation', () => {
     expect(docsSidebar.map((item) => item.link)).toEqual([
       '/docs',
       '/docs/getting-started',
+      '/docs/principles',
       '/docs/installation',
       '/docs/upgrading',
       '/docs/overlay-lifecycle',

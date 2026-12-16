@@ -52,6 +52,63 @@ describe('writeMarkdownViews', () => {
     expect(llms).toContain('[button](/components/button.md)');
   });
 
+  it('puts the intro above the page list and links llms-full.txt when full is on', () => {
+    const root = tmpDir();
+    writeGettingStarted(root);
+    fs.mkdirSync(path.join(root, 'public', 'components'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'public', 'components', 'button.md'), '# Button\n\nClick.\n');
+    fs.writeFileSync(path.join(root, 'public', 'components', 'index.md'), '- [Button]\n');
+
+    writeMarkdownViews({
+      root,
+      title: 'Example Docs',
+      routes,
+      markdownViews: {
+        enabled: true,
+        extraPrefixes: ['/components'],
+        tagline: 'Short tagline.',
+        intro: '\nRun `example search <query>` first.\n',
+        full: true,
+      },
+    });
+
+    const llms = fs.readFileSync(path.join(root, 'public', 'llms.txt'), 'utf8');
+    expect(
+      llms.startsWith(
+        '# Example Docs\n\n> Short tagline.\n\nRun `example search <query>` first.\n\n## Guides\n',
+      ),
+    ).toBe(true);
+    expect(llms).toContain('## Optional\n\n- [Every page in one file](/llms-full.txt)');
+
+    const full = fs.readFileSync(path.join(root, 'public', 'llms-full.txt'), 'utf8');
+    expect(
+      full.startsWith(
+        '# Example Docs\n\n> Short tagline.\n\nRun `example search <query>` first.\n\n---\n\n',
+      ),
+    ).toBe(true);
+    expect(full).toContain('<!-- source: /docs/getting-started.md -->\n\n# Getting started\n');
+    expect(full).toContain('<!-- source: /components/button.md -->\n\n# Button\n\nClick.\n');
+    expect(full).not.toContain('- [Button]');
+    expect(full.indexOf('/docs/getting-started.md')).toBeLessThan(
+      full.indexOf('/components/button.md'),
+    );
+  });
+
+  it('does not write llms-full.txt unless full is on', () => {
+    const root = tmpDir();
+    writeGettingStarted(root);
+    writeMarkdownViews({
+      root,
+      title: 'Example Docs',
+      routes,
+      markdownViews: { enabled: true, extraPrefixes: [] },
+    });
+    expect(fs.existsSync(path.join(root, 'public', 'llms-full.txt'))).toBe(false);
+    expect(fs.readFileSync(path.join(root, 'public', 'llms.txt'), 'utf8')).not.toContain(
+      'llms-full.txt',
+    );
+  });
+
   it('prepends an H1 when transform output does not start with #', () => {
     const root = tmpDir();
     const contentDir = path.join(root, 'content', 'docs');

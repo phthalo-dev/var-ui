@@ -5,10 +5,56 @@ import type { Catalog } from '../types';
 export const AGENTS_START = '<!-- var-ui-agents:start -->';
 export const AGENTS_END = '<!-- var-ui-agents:end -->';
 
+export const DOCS_URL = 'https://var-ui.dev';
+export const PRINCIPLES_GUIDE_ID = 'principles';
+
+/** Coding-agent setups `var-ui init --agent` can write for. */
+export const AGENT_TARGETS = ['claude', 'cursor', 'codex'] as const;
+export type AgentTarget = (typeof AGENT_TARGETS)[number];
+
+/** The instruction file each agent reads, relative to the project root. */
+export const AGENT_FILES: Record<AgentTarget, string> = {
+  claude: 'CLAUDE.md',
+  cursor: '.cursor/rules/var-ui.mdc',
+  codex: 'AGENTS.md',
+};
+
+// Cursor needs frontmatter on a rule file to apply it to every request.
+const CURSOR_FRONTMATTER = [
+  '---',
+  'description: How to write UI with Var UI components and design tokens',
+  'alwaysApply: true',
+  '---',
+  '',
+].join('\n');
+
+/**
+ * The bullet list under `## Rules` on the Principles page, so the agent files
+ * quote the page instead of keeping their own copy. Empty when the catalog has
+ * no Principles guide.
+ */
+export function principlesRules(catalog: Catalog): string {
+  const guide = catalog.guides.find((record) => record.id === PRINCIPLES_GUIDE_ID);
+  if (!guide) {
+    return '';
+  }
+  const lines = guide.markdown.split('\n');
+  const start = lines.findIndex((line) => /^##\s+Rules\s*$/.test(line));
+  if (start === -1) {
+    return '';
+  }
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => /^#{1,2}\s/.test(line));
+  return (end === -1 ? rest : rest.slice(0, end))
+    .filter((line) => line.startsWith('- '))
+    .join('\n');
+}
+
 export function renderAgentsBlock(catalog: Catalog): string {
   const bullets = catalog.components
     .map((record) => `- ${record.name} (\`${record.slug}\`) — ${record.description}`)
     .join('\n');
+  const rules = principlesRules(catalog);
   return [
     AGENTS_START,
     '# Var UI',
@@ -19,7 +65,21 @@ export function renderAgentsBlock(catalog: Catalog): string {
     '',
     'CLI: `npx @var-ui/cli component <Name>`, `npx @var-ui/cli search <query>`, `npx @var-ui/cli tokens <query>` (CSS variable names), `npx @var-ui/cli docs getting-started`. Bare `npx var-ui` is unreliable.',
     '',
+    ...(rules
+      ? [
+          `## Rules`,
+          '',
+          `From the Principles page (${DOCS_URL}/docs/principles, or \`npx @var-ui/cli docs principles\`), which also has a table of anti-patterns:`,
+          '',
+          rules,
+          '',
+        ]
+      : []),
+    `## Components`,
+    '',
     bullets,
+    '',
+    `Docs index for agents: ${DOCS_URL}/llms.txt`,
     AGENTS_END,
   ].join('\n');
 }
@@ -39,16 +99,45 @@ export function applyAgentsBlock(existing: string | null, block: string): string
   return `${existing}\n\n${block}`;
 }
 
-export function initAgentsDocs(cwd: string, catalog: Catalog): void {
-  const block = renderAgentsBlock(catalog);
-  const agentsPath = path.join(cwd, 'AGENTS.md');
-  const agentsExisting = fs.existsSync(agentsPath) ? fs.readFileSync(agentsPath, 'utf8') : null;
-  fs.writeFileSync(agentsPath, applyAgentsBlock(agentsExisting, block), 'utf8');
-
-  const claudePath = path.join(cwd, 'CLAUDE.md');
-  if (!fs.existsSync(claudePath)) {
-    return;
+/**
+ * Which files `init` writes. Named targets are written whether or not their
+ * file exists. With none named, `AGENTS.md` is written and any other target's
+ * file is updated only if it is already there.
+ */
+export function resolveAgentTargets(cwd: string, agents: readonly AgentTarget[]): AgentTarget[] {
+  if (agents.length > 0) {
+    return AGENT_TARGETS.filter((target) => agents.includes(target));
   }
-  const claudeExisting = fs.readFileSync(claudePath, 'utf8');
-  fs.writeFileSync(claudePath, applyAgentsBlock(claudeExisting, block), 'utf8');
+  return AGENT_TARGETS.filter(
+    (target) => target === 'codex' || fs.existsSync(path.join(cwd, AGENT_FILES[target])),
+  );
+}
+
+/** Writes the Var UI block into each target's file and returns the paths written, relative to `cwd`. */
+export function initAgentsDocs(
+  cwd: string,
+  catalog: Catalog,
+  agents: readonly AgentTarget[] = [],
+): string[] {
+  const block = renderAgentsBlock(catalog);
+  const written: string[] = [];
+  // AGENTS.md first: it is the file every setup can fall back to.
+  const ordered = resolveAgentTargets(cwd, agents).sort(
+    (a, b) => Number(b === 'codex') - Number(a === 'codex'),
+  );
+  for (const target of ordered) {
+    const relPath = AGENT_FILES[target];
+    const filePath = path.join(cwd, relPath);
+    const existing = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null;
+    const next =
+      target === 'cursor' && (existing === null || existing === '')
+        ? `${CURSOR_FRONTMATTER}${block}\n`
+        : applyAgentsBlock(existing, block);
+    if (target === 'cursor') {
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    }
+    fs.writeFileSync(filePath, next, 'utf8');
+    written.push(relPath);
+  }
+  return written;
 }

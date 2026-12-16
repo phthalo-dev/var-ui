@@ -199,11 +199,31 @@ describe('runCli', () => {
     const cwd = tmpDir();
     const cap = run(['init'], cwd);
     expect(cap.exitCode).toBe(0);
-    expect(cap.stdout).toContain('Wrote Var UI agent docs.');
+    expect(cap.stdout).toBe('Wrote the Var UI block to AGENTS.md.\n');
     const written = fs.readFileSync(path.join(cwd, 'AGENTS.md'), 'utf8');
     expect(written).toContain(AGENTS_START);
     expect(written).toContain(AGENTS_END);
     expect(written).toContain('Button (`button`)');
+  });
+
+  it('writes every agent file for init --agent all', () => {
+    const cwd = tmpDir();
+    const cap = run(['init', '--agent', 'all'], cwd);
+    expect(cap.exitCode).toBe(0);
+    expect(cap.stdout).toBe(
+      'Wrote the Var UI block to AGENTS.md, CLAUDE.md, .cursor/rules/var-ui.mdc.\n',
+    );
+    for (const file of ['AGENTS.md', 'CLAUDE.md', '.cursor/rules/var-ui.mdc']) {
+      expect(fs.readFileSync(path.join(cwd, file), 'utf8')).toContain(AGENTS_START);
+    }
+  });
+
+  it('fails init with an unknown --agent and writes nothing', () => {
+    const cwd = tmpDir();
+    const cap = run(['init', '--agent', 'vim'], cwd);
+    expect(cap.exitCode).toBe(1);
+    expect(cap.stderr).toContain('Unknown --agent vim. Use claude, cursor, codex, all.');
+    expect(fs.readdirSync(cwd)).toEqual([]);
   });
 
   it('warns on stderr when the catalog predates the installed @var-ui/react', () => {

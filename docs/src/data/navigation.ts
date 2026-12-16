@@ -18,6 +18,7 @@ export const docsSidebarSections: readonly SidebarSection[] = [
     items: [
       { text: 'Overview', link: '/docs' },
       { text: 'Getting started', link: '/docs/getting-started' },
+      { text: 'Principles', link: '/docs/principles' },
       { text: 'Installation', link: '/docs/installation' },
       { text: 'Upgrading', link: '/docs/upgrading' },
       { text: 'Overlay lifecycle', link: '/docs/overlay-lifecycle' },

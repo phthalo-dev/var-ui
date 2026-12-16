@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import netlify from '@astrojs/netlify';
@@ -48,6 +49,9 @@ export default defineConfig({
       markdownViews: {
         extraPrefixes: ['/components'],
         tagline: 'Var UI component catalog and guides, as markdown for agents.',
+        // Points agents at the CLI; a CLI test runs every command it names.
+        intro: readFileSync(new URL('./src/data/llms-intro.md', import.meta.url), 'utf8'),
+        full: true,
       },
       // Site owns guide pages + middleware (Netlify SSR + workspace `.astro` resolution).
       disableGuideRoutes: true,

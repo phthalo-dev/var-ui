@@ -24,7 +24,7 @@ export type RunCliOptions = {
 export const HELP_TEXT = `Usage: var-ui <command>
 
 Commands:
-  init                 Write the AGENTS.md block
+  init                 Write the Var UI block into AGENTS.md (and any other agent file present)
   component [name]     Look up a component or list all
   search <query>       Ranked search across components and guides
   docs [id]            Look up a guide or list all
@@ -34,6 +34,8 @@ Options:
   --json               Print JSON
   --list, -l           List all components or guides
   --all-props          Include inherited HTML/ARIA/DOM props in the table
+  --agent <target>     init: claude (CLAUDE.md), cursor (.cursor/rules/var-ui.mdc),
+                       codex (AGENTS.md) or all. Repeat or comma-separate for several.
 `;
 
 export function runCli(argv: string[], io: CliIo, options?: RunCliOptions): void {
@@ -126,8 +128,8 @@ export function runCli(argv: string[], io: CliIo, options?: RunCliOptions): void
       return;
     }
 
-    initAgentsDocs(options?.cwd ?? process.cwd(), catalog);
-    io.stdout.write('Wrote Var UI agent docs.\n');
+    const written = initAgentsDocs(options?.cwd ?? process.cwd(), catalog, parsed.agents);
+    io.stdout.write(`Wrote the Var UI block to ${written.join(', ')}.\n`);
     io.exit(0);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
