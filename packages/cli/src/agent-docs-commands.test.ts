@@ -75,18 +75,21 @@ describe('cliCommands', () => {
 describe('agent docs name real CLI commands', () => {
   const repoRoot = findRepoRoot(process.cwd());
   let catalog: Catalog;
-  let cwd: string;
+  let cwd: string | undefined;
 
   beforeAll(async () => {
     const { version } = JSON.parse(
       fs.readFileSync(path.join(repoRoot, 'packages/cli/package.json'), 'utf8'),
     ) as { version: string };
+    // Building the catalog runs the props extractor: as slow as completeness.test.ts.
     catalog = await buildCatalog(defaultRepoPaths(repoRoot), version);
     cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'var-ui-agent-docs-'));
-  });
+  }, 120_000);
 
   afterAll(() => {
-    fs.rmSync(cwd, { recursive: true, force: true });
+    if (cwd) {
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
   });
 
   const sources: Array<[string, () => string]> = [
@@ -105,7 +108,7 @@ describe('agent docs name real CLI commands', () => {
     const commands = cliCommands(read());
     expect(commands.length).toBeGreaterThan(0);
     for (const argv of commands) {
-      const result = run(argv, catalog, cwd);
+      const result = run(argv, catalog, cwd!);
       expect({ argv, ...result }).toEqual({ argv, exitCode: 0, stderr: '' });
     }
   });
