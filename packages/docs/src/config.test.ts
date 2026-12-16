@@ -118,7 +118,7 @@ describe('parseVarDocsConfig', () => {
     expect(config.markdownViews).toBe(false);
   });
 
-  it('parses markdownViews object with extraPrefixes and tagline', () => {
+  it('parses markdownViews object with extraPrefixes, tagline, intro and full', () => {
     const config = parseVarDocsConfig({
       title: 'Var UI',
       theme: { defaultClassName: 'theme-var-ui-default' },
@@ -126,11 +126,15 @@ describe('parseVarDocsConfig', () => {
       markdownViews: {
         extraPrefixes: ['/components'],
         tagline: 'Agent-readable Var UI docs',
+        intro: 'Use the CLI.',
+        full: true,
       },
     });
     expect(config.markdownViews).toEqual({
       extraPrefixes: ['/components'],
       tagline: 'Agent-readable Var UI docs',
+      intro: 'Use the CLI.',
+      full: true,
     });
   });
 });

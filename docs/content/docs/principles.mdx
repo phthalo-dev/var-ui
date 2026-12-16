@@ -1,0 +1,52 @@
+---
+title: Principles
+eyebrow: Guides
+description: How to write good VarUI code, as a short list of rules and a table of anti-patterns. The agent files that `var-ui init` writes quote this page.
+---
+
+# Principles
+
+These rules describe what good VarUI code looks like, for people and for coding agents. `var-ui init` copies the [Rules](#rules) list into `AGENTS.md`, `CLAUDE.md` or `.cursor/rules/var-ui.mdc`, so this page is the one place to change them.
+
+## Rules
+
+- **Look it up before you write it.** Run `npx @var-ui/cli search <query>` or `npx @var-ui/cli component <Name>` for the real props instead of guessing them.
+- **Use a component before a raw element.** If VarUI has a component for the job (`Button`, `Link`, `Heading`, `Text`, `Card`, `Table`), use it instead of a styled `<button>`, `<a>`, `<h2>`, `<p>` or `<div>`.
+- **Lay out with primitives.** Use `Stack`, `HStack` and `Grid` with a `gap` step instead of `<div>` wrappers with flexbox, margins or spacer elements.
+- **Use tokens, not literal values.** Colours, spacing, radii, font sizes and shadows come from design tokens (`designTokens.space.md`, `var(--var-ui-space-md)`). No hex values and no pixel spacing. Run `npx @var-ui/cli tokens <query>` to find one.
+- **Use a prop before a style.** Reach for `tone`, `size`, `gap`, `align` or `weight` before `style` or a class. Use `style` only for values no prop or token covers.
+- **Use field components for form controls.** `TextField`, `Select`, `Checkbox` and the other fields wire up the label, description, error and ARIA attributes. Do not pair a bare `<input>` with a hand-made `<label>`.
+- **Name things for people.** Every control needs a visible label or an `aria-label`. Icon-only buttons are `IconButton` with an `aria-label`.
+- **Set the theme once.** Wrap the app in `DesignSystemProvider` and change the look through a theme, not by overriding component CSS.
+
+## Anti-patterns
+
+| Instead of                                                    | Write                                                            |
+| ------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `<div style={{ display: 'flex', gap: 16 }}>`                  | `<HStack gap="md">`                                              |
+| `<div style={{ display: 'flex', flexDirection: 'column' }}>`  | `<Stack gap="md">`                                               |
+| `<div style={{ display: 'grid', gridTemplateColumns: … }}>`   | `<Grid columns={3} gap="md">`                                    |
+| `<div style={{ height: 24 }} />` as a spacer                  | A `gap` on the parent `Stack`                                    |
+| `color: '#6B7280'`                                            | `<Text tone="secondary">` or `designTokens.color.text.secondary` |
+| `padding: '12px 16px'`                                        | `designTokens.space.sm` / `designTokens.space.md`                |
+| `<a href="/settings">Settings</a>`                            | `<Link href="/settings">Settings</Link>`                         |
+| `<button className="btn-primary">`                            | `<Button tone="accent">`                                         |
+| `<button><TrashIcon /></button>`                              | `<IconButton aria-label="Delete" icon={…} />`                    |
+| `<label>Name</label><input />`                                | `<TextField label="Name" />`                                     |
+| `<h2 style={{ fontSize: 20, fontWeight: 600 }}>`              | `<Heading level={2}>`                                            |
+| `<p style={{ fontSize: 14, color: 'gray' }}>`                 | `<Text size="sm" tone="secondary">`                              |
+| Overriding a component's class in a stylesheet to recolour it | A theme built with `createDesignTheme`                           |
+
+## For agents
+
+- [`/llms.txt`](/llms.txt) is the short index of this site. [`/llms-full.txt`](/llms-full.txt) is every guide and component page in one file.
+- `npx @var-ui/cli` answers most questions offline, from the same content, without crawling pages:
+
+```bash
+npx @var-ui/cli search "date range"
+npx @var-ui/cli component Stack
+npx @var-ui/cli tokens space
+npx @var-ui/cli docs principles
+```
+
+- `npx @var-ui/cli init --agent claude|cursor|codex|all` writes the rules above into your agent's instruction file. Run it again after an upgrade to update them in place.

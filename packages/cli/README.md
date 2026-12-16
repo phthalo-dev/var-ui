@@ -24,7 +24,7 @@ pnpm add -D @var-ui/cli
 
 | Command            | Description                                |
 | ------------------ | ------------------------------------------ |
-| `var-ui init`      | Write the AGENTS.md block                  |
+| `var-ui init`      | Write the agent instructions block         |
 | `var-ui component` | Look up a component or list all            |
 | `var-ui search`    | Ranked search across components and guides |
 | `var-ui docs`      | Look up a guide or list all                |
@@ -34,6 +34,19 @@ pnpm add -D @var-ui/cli
 npx @var-ui/cli --help
 pnpm dlx @var-ui/cli component --list
 ```
+
+### Agent instructions
+
+`var-ui init [--agent claude|cursor|codex|all]` writes a Var UI block (the rules from the [Principles](https://var-ui.dev/docs/principles) guide, the CLI commands and the component list) into the file each coding agent reads:
+
+| `--agent` | File                       |
+| --------- | -------------------------- |
+| `claude`  | `CLAUDE.md`                |
+| `cursor`  | `.cursor/rules/var-ui.mdc` |
+| `codex`   | `AGENTS.md`                |
+| `all`     | all three                  |
+
+Repeat the flag or comma-separate targets for several. Without `--agent`, `init` writes `AGENTS.md` and updates any of the other files that already exist. The block sits between `<!-- var-ui-agents:start -->` and `<!-- var-ui-agents:end -->` markers, so re-running `init` after an upgrade replaces it in place and leaves the rest of the file alone.
 
 ### Design tokens
 

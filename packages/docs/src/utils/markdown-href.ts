@@ -6,6 +6,8 @@ export type ResolvedMarkdownViews = {
   enabled: boolean;
   extraPrefixes: string[];
   tagline?: string;
+  intro?: string;
+  full?: boolean;
 };
 
 export function resolveMarkdownViews(
@@ -23,6 +25,12 @@ export function resolveMarkdownViews(
   };
   if (markdownViews.tagline !== undefined) {
     resolved.tagline = markdownViews.tagline;
+  }
+  if (markdownViews.intro !== undefined) {
+    resolved.intro = markdownViews.intro;
+  }
+  if (markdownViews.full) {
+    resolved.full = true;
   }
   return resolved;
 }

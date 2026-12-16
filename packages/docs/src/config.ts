@@ -171,7 +171,9 @@ export const VarDocsUserConfigSchema = z.object({
   /**
    * Sibling `.md` URLs, `/llms.txt`, and the DocsPage markdown link.
    * Default true. Pass `false` to opt out, or an object for extra prefixes
-   * (e.g. `/components`) and an optional `llms.txt` tagline.
+   * (e.g. `/components`), an optional `llms.txt` tagline, markdown `intro`
+   * placed above the page list, and `full: true` to also write `/llms-full.txt`
+   * (every page in one file).
    */
   markdownViews: z
     .union([
@@ -179,6 +181,8 @@ export const VarDocsUserConfigSchema = z.object({
       z.object({
         extraPrefixes: z.array(z.string().min(1)).optional(),
         tagline: z.string().optional(),
+        intro: z.string().optional(),
+        full: z.boolean().optional(),
       }),
     ])
     .optional()

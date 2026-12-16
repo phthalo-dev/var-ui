@@ -4,10 +4,13 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import type { Catalog, ComponentRecord, GuideRecord } from '../types';
 import {
+  AGENT_FILES,
+  AGENT_TARGETS,
   AGENTS_END,
   AGENTS_START,
   applyAgentsBlock,
   initAgentsDocs,
+  principlesRules,
   renderAgentsBlock,
 } from './init';
 
@@ -60,6 +63,30 @@ function miniCatalog(): Catalog {
   };
 }
 
+const principlesMarkdown = [
+  '# Principles',
+  '',
+  'Intro text.',
+  '',
+  '## Rules',
+  '',
+  '- **Use tokens.** No hex values.',
+  '- **Lay out with primitives.** Use `Stack`.',
+  '',
+  '## Anti-patterns',
+  '',
+  '- not a rule',
+].join('\n');
+
+function catalogWithPrinciples(): Catalog {
+  const catalog = miniCatalog();
+  catalog.guides.push({
+    ...guide({ id: 'principles', title: 'Principles', description: 'Rules' }),
+    markdown: principlesMarkdown,
+  });
+  return catalog;
+}
+
 const temps: string[] = [];
 
 function tmpDir(): string {
@@ -84,6 +111,34 @@ describe('renderAgentsBlock', () => {
     expect(block).toContain('- Button (`button`) — Triggers an action or event.');
     expect(block).toContain('- Banner (`banner`) — Highlights a message');
     expect(block.indexOf('- Button (`button`)')).toBeLessThan(block.indexOf('- Banner (`banner`)'));
+  });
+});
+
+describe('principlesRules', () => {
+  it('returns only the bullets under ## Rules', () => {
+    expect(principlesRules(catalogWithPrinciples())).toBe(
+      '- **Use tokens.** No hex values.\n- **Lay out with primitives.** Use `Stack`.',
+    );
+  });
+
+  it('is empty without a Principles guide', () => {
+    expect(principlesRules(miniCatalog())).toBe('');
+  });
+});
+
+describe('renderAgentsBlock rules', () => {
+  it('quotes the Principles rules and links the page and llms.txt', () => {
+    const block = renderAgentsBlock(catalogWithPrinciples());
+    expect(block).toContain('## Rules');
+    expect(block).toContain('https://var-ui.dev/docs/principles');
+    expect(block).toContain('`npx @var-ui/cli docs principles`');
+    expect(block).toContain('- **Use tokens.** No hex values.');
+    expect(block).not.toContain('not a rule');
+    expect(block).toContain('https://var-ui.dev/llms.txt');
+  });
+
+  it('leaves the Rules section out when the catalog has no Principles guide', () => {
+    expect(renderAgentsBlock(miniCatalog())).not.toContain('## Rules');
   });
 });
 
@@ -156,6 +211,58 @@ describe('initAgentsDocs', () => {
     expect(claude.startsWith('# Claude\n\n')).toBe(true);
     expect(claude).toContain(AGENTS_START);
     expect(fs.existsSync(path.join(withClaude, 'AGENTS.md'))).toBe(true);
+  });
+
+  it.each(AGENT_TARGETS)('--agent %s writes only its own file', (target) => {
+    const cwd = tmpDir();
+    expect(initAgentsDocs(cwd, catalog, [target])).toEqual([AGENT_FILES[target]]);
+    const written = fs.readFileSync(path.join(cwd, AGENT_FILES[target]), 'utf8');
+    expect(written).toContain(renderAgentsBlock(catalog));
+    for (const other of AGENT_TARGETS.filter((t) => t !== target)) {
+      expect(fs.existsSync(path.join(cwd, AGENT_FILES[other]))).toBe(false);
+    }
+  });
+
+  it.each(AGENT_TARGETS)('--agent %s updates its block in place on a second run', (target) => {
+    const cwd = tmpDir();
+    const filePath = path.join(cwd, AGENT_FILES[target]);
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, `# Mine\n\n${AGENTS_START}\nold\n${AGENTS_END}\n\nAfter.\n`);
+    initAgentsDocs(cwd, catalog, [target]);
+    initAgentsDocs(cwd, catalog, [target]);
+    expect(fs.readFileSync(filePath, 'utf8')).toBe(
+      `# Mine\n\n${renderAgentsBlock(catalog)}\n\nAfter.\n`,
+    );
+  });
+
+  it('writes a new Cursor rule with alwaysApply frontmatter', () => {
+    const cwd = tmpDir();
+    initAgentsDocs(cwd, catalog, ['cursor']);
+    const written = fs.readFileSync(path.join(cwd, '.cursor/rules/var-ui.mdc'), 'utf8');
+    expect(written).toMatch(/^---\ndescription: .+\nalwaysApply: true\n---\n/);
+    expect(written).toContain(renderAgentsBlock(catalog));
+    // A second run keeps one frontmatter and one block.
+    initAgentsDocs(cwd, catalog, ['cursor']);
+    const again = fs.readFileSync(path.join(cwd, '.cursor/rules/var-ui.mdc'), 'utf8');
+    expect(again).toBe(written);
+  });
+
+  it('writes all three files for every target', () => {
+    const cwd = tmpDir();
+    expect(initAgentsDocs(cwd, catalog, [...AGENT_TARGETS])).toEqual([
+      'AGENTS.md',
+      'CLAUDE.md',
+      '.cursor/rules/var-ui.mdc',
+    ]);
+  });
+
+  it('without --agent, also updates a Cursor rule that already exists', () => {
+    const cwd = tmpDir();
+    const rule = path.join(cwd, '.cursor/rules/var-ui.mdc');
+    fs.mkdirSync(path.dirname(rule), { recursive: true });
+    fs.writeFileSync(rule, '---\nalwaysApply: true\n---\n', 'utf8');
+    expect(initAgentsDocs(cwd, catalog)).toEqual(['AGENTS.md', '.cursor/rules/var-ui.mdc']);
+    expect(fs.readFileSync(rule, 'utf8')).toContain(AGENTS_START);
   });
 
   it('rethrows the node:fs error when write fails', () => {

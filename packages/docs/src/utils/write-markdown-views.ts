@@ -18,6 +18,8 @@ export function writeMarkdownViews(opts: {
   }
 
   const guideEntries: { title: string; href: string }[] = [];
+  // Every page body in index order, for `llms-full.txt`.
+  const fullPages: { href: string; body: string }[] = [];
 
   for (const route of Object.values(opts.routes)) {
     const collectionDir = join(opts.root, 'content', route.collection);
@@ -41,14 +43,18 @@ export function writeMarkdownViews(opts: {
       mkdirSync(dirname(outPath), { recursive: true });
       writeFileSync(outPath, body);
       guideEntries.push({ title: heading, href: `/${outRel}` });
+      fullPages.push({ href: `/${outRel}`, body });
     }
   }
 
-  const lines = [`# ${opts.title}`, ''];
+  const header = [`# ${opts.title}`, ''];
   if (opts.markdownViews.tagline) {
-    lines.push(`> ${opts.markdownViews.tagline}`, '');
+    header.push(`> ${opts.markdownViews.tagline}`, '');
   }
-  lines.push('## Guides', '');
+  if (opts.markdownViews.intro) {
+    header.push(opts.markdownViews.intro.trim(), '');
+  }
+  const lines = [...header, '## Guides', ''];
   for (const entry of guideEntries) {
     lines.push(`- [${entry.title}](${entry.href})`);
   }
@@ -75,13 +81,28 @@ export function writeMarkdownViews(opts: {
       const heading = body.match(/^# (.+)$/m)?.[1];
       const name = file.replace(/\.md$/, '');
       lines.push(`- [${heading ?? name}](/${prefix}/${file})`);
+      fullPages.push({ href: `/${prefix}/${file}`, body });
     }
+  }
+
+  if (opts.markdownViews.full) {
+    lines.push('', '## Optional', '', '- [Every page in one file](/llms-full.txt)');
   }
 
   lines.push('');
   const llmsPath = join(opts.root, 'public', 'llms.txt');
   mkdirSync(dirname(llmsPath), { recursive: true });
   writeFileSync(llmsPath, lines.join('\n'));
+
+  if (opts.markdownViews.full) {
+    const sections = fullPages.map(
+      (page) => `<!-- source: ${page.href} -->\n\n${page.body.trim()}\n`,
+    );
+    writeFileSync(
+      join(opts.root, 'public', 'llms-full.txt'),
+      [header.join('\n').trimEnd(), ...sections].join('\n\n---\n\n'),
+    );
+  }
 }
 
 function listMarkdownFiles(dir: string): string[] {
