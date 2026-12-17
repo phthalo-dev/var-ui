@@ -9,6 +9,10 @@ type Props = Omit<HTMLAttributes<'div'>, 'class:list'> & {
   variant?: NonNullable<AppShellVariantProps['variant']>;
   contentPadding?: AppShellContentPadding;
   mobileBreakpoint?: AppShellMobileBreakpoint;
+  /**
+   * When `true`, renders only the main landmark — no chrome slots or skip link. Useful for auth
+   * and onboarding pages. `height` and `contentPadding` still apply, to the `<main>`.
+   */
   disabled?: boolean;
   layout?: 'default' | 'alt';
   sideNavCollapsed?: boolean;
@@ -44,6 +48,7 @@ const s = appShell({
   height,
   variant,
   contentPadding,
+  standalone: disabled,
 });
 const hasAside = Astro.slots.has('aside');
 const hasSideNav = Astro.slots.has('sideNav');

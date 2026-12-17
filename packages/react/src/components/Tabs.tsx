@@ -44,7 +44,7 @@ export type TabsProps = Omit<
   onValueChange?: (value: string) => void;
   /** Disables every tab. @default false */
   disabled?: boolean;
-  /** @default 'horizontal' */
+  /** `vertical` stacks the tabs in a column beside the panel; arrow up/down move between them. @default 'horizontal' */
   orientation?: 'horizontal' | 'vertical';
   /** `automatic` selects a tab on focus; `manual` requires Enter/Space. @default 'automatic' */
   keyboardActivation?: RACTabsProps['keyboardActivation'];
@@ -60,6 +60,7 @@ export function Tabs({
   defaultValue,
   onValueChange,
   disabled,
+  orientation = 'horizontal',
   appearance = 'underline',
   size = 'md',
   className,
@@ -81,6 +82,7 @@ export function Tabs({
       {...(props as object)}
       {...toRacProps({ disabled })}
       ref={ref}
+      orientation={orientation}
       disabledKeys={disabledKeys.length ? disabledKeys : undefined}
       selectedKey={value}
       defaultSelectedKey={defaultValue}

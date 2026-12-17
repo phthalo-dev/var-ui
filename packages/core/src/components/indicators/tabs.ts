@@ -5,6 +5,8 @@ export const tabsIndicatorCssVars = {
   x: '--var-ui-tabs-indicatorx',
   width: '--var-ui-tabs-indicatorwidth',
   opacity: '--var-ui-tabs-indicatoropacity',
+  y: '--var-ui-tabs-indicatory',
+  height: '--var-ui-tabs-indicatorheight',
 } as const;
 
 /** The selected tab (`data-selected`) directly inside a tabs list. */
