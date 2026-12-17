@@ -3,7 +3,7 @@ import { defaultIcons } from '@var-ui/icons';
 import { DesignSystemProvider, IconProvider } from '@var-ui/react';
 import { createElement, type ComponentType } from 'react';
 import { describe, expect, it } from 'vite-plus/test';
-import { findTemplate, TEMPLATE_KINDS, templates } from './manifest';
+import { findTemplate, templates } from './manifest';
 
 const reactTemplates = import.meta.glob<ComponentType>('./react/*.tsx', {
   eager: true,
@@ -47,12 +47,11 @@ function importSources(source: string): string[] {
 }
 
 describe('templates manifest', () => {
-  it('lists each template once, with a kebab-case name and a known kind', () => {
+  it('lists each template once, with a kebab-case name', () => {
     const names = templates.map((entry) => entry.name);
     expect(new Set(names).size).toBe(names.length);
     for (const entry of templates) {
       expect(entry.name).toMatch(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/);
-      expect(TEMPLATE_KINDS).toContain(entry.kind);
       expect(findTemplate(entry.name.toUpperCase())).toBe(entry);
     }
   });

@@ -5,13 +5,13 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import DocsPageHeader from '@var-ui/docs/DocsPageHeader';
 import { Card, mergeProps } from '@var-ui/astro';
 import { clampWords } from '../../lib/clamp-words';
-import { templateGroups, templates } from '../../data/templates';
+import { templates } from '../../data/templates';
 import { componentCatalog } from '../../styles/componentPage';
 
 const catalog = componentCatalog();
 ---
 
-<BaseLayout title="Templates · Var UI" showToc>
+<BaseLayout title="Templates · Var UI">
   <DocsPageHeader
     title="Templates"
     eyebrow={`${templates.length} templates`}
@@ -26,26 +26,16 @@ const catalog = componentCatalog();
       <code>react</code>, so they work as copied; render React ones under your app's
       <code>DesignSystemProvider</code> and <code>IconProvider</code>.
     </p>
-    {
-      templateGroups.map((group) => (
-        <section {...mergeProps(catalog.section)}>
-          <header {...mergeProps(catalog.header)}>
-            <h2 id={group.kind} {...mergeProps(catalog.heading)}>
-              {group.label}
-            </h2>
-            <span {...mergeProps(catalog.count)}>{group.entries.length}</span>
-          </header>
-          <div {...mergeProps(catalog.grid)}>
-            {group.entries.map((entry) => (
-              <Card
-                href={`/templates/${entry.name}`}
-                title={entry.title}
-                description={clampWords(entry.description, 72)}
-              />
-            ))}
-          </div>
-        </section>
-      ))
-    }
+    <div {...mergeProps(catalog.grid)}>
+      {
+        templates.map((entry) => (
+          <Card
+            href={`/templates/${entry.name}`}
+            title={entry.title}
+            description={clampWords(entry.description, 72)}
+          />
+        ))
+      }
+    </div>
   </article>
 </BaseLayout>

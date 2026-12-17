@@ -9,7 +9,6 @@ import { listTemplates, resolveTemplateTarget, writeTemplate } from './template'
 const dashboard: TemplateRecord = {
   name: 'dashboard',
   title: 'Dashboard',
-  kind: 'dashboard',
   description: 'Stat cards and a table.',
   components: ['AppShell', 'Card'],
   docsPath: '/templates/dashboard',
@@ -22,7 +21,6 @@ const dashboard: TemplateRecord = {
 const login: TemplateRecord = {
   name: 'login',
   title: 'Login',
-  kind: 'auth',
   description: 'A sign-in card.',
   components: ['Card'],
   docsPath: '/templates/login',

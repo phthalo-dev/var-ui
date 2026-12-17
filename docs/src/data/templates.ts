@@ -1,14 +1,8 @@
-import {
-  TEMPLATE_KINDS,
-  templateKindLabels,
-  templates,
-  type TemplateEntry,
-  type TemplateKind,
-} from '@var-ui/templates/manifest';
+import { templates, type TemplateEntry } from '@var-ui/templates/manifest';
 import type { SidebarSection } from '@var-ui/docs/utils';
 import { componentRegistry } from './components';
 
-export { templateKindLabels, templates, type TemplateEntry, type TemplateKind };
+export { templates, type TemplateEntry };
 
 // Each template's source, as `var-ui template` copies it.
 const reactSources = import.meta.glob<string>('../../../packages/templates/src/react/*.tsx', {
@@ -42,17 +36,6 @@ export function getTemplateSource(
   return sourceFor(reactSources, entry.name);
 }
 
-/** The templates grouped by kind, in `TEMPLATE_KINDS` order, without empty kinds. */
-export const templateGroups: readonly {
-  kind: TemplateKind;
-  label: string;
-  entries: TemplateEntry[];
-}[] = TEMPLATE_KINDS.map((kind) => ({
-  kind,
-  label: templateKindLabels[kind],
-  entries: templates.filter((entry) => entry.kind === kind),
-})).filter((group) => group.entries.length > 0);
-
 /** Links to the docs of the components a template uses, where they have a page. */
 export function templateComponentLinks(entry: TemplateEntry): { name: string; href?: string }[] {
   return entry.components.map((name) => {
@@ -61,12 +44,13 @@ export function templateComponentLinks(entry: TemplateEntry): { name: string; hr
   });
 }
 
+// The index page (`/templates`) is the Templates top-nav link, as with Components, so it is not
+// listed here.
 export const templatesSidebarSections: readonly SidebarSection[] = [
-  { title: 'Templates', items: [{ text: 'Overview', link: '/templates' }] },
-  ...templateGroups.map((group) => ({
-    title: group.label,
-    items: group.entries.map((entry) => ({ text: entry.title, link: `/templates/${entry.name}` })),
-  })),
+  {
+    title: 'Templates',
+    items: templates.map((entry) => ({ text: entry.title, link: `/templates/${entry.name}` })),
+  },
 ];
 
 /** The command that copies a template in, as the template page shows it. */

@@ -10,7 +10,6 @@ import {
   getTemplateSource,
   templateCommand,
   templateComponentLinks,
-  templateKindLabels,
 } from '../../data/templates';
 import { templatePage } from '../../styles/templatePage';
 
@@ -35,7 +34,7 @@ const meta: DocsPageHeaderMeta[] = [
 <BaseLayout title={`${entry.title} template · Var UI`} contentWidth="full">
   <DocsPageHeader
     title={entry.title}
-    eyebrow={`${templateKindLabels[entry.kind]} template`}
+    eyebrow="Template"
     lead={entry.description}
     importCode={templateCommand(entry, framework)}
     meta={meta}

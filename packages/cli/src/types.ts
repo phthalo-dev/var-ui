@@ -16,7 +16,6 @@ export type TemplateFramework = 'react' | 'astro';
 export type TemplateRecord = {
   name: string; // 'dashboard'
   title: string;
-  kind: string; // 'shell', 'table', 'form', …
   description: string;
   components: string[];
   docsPath: string; // '/templates/dashboard'
