@@ -64,6 +64,56 @@ function run(argv: string[], cwd?: string) {
   return cap;
 }
 
+describe('runCli template', () => {
+  const withTemplates: Catalog = {
+    ...catalog,
+    templates: [
+      {
+        slug: 'login',
+        title: 'Login',
+        kind: 'auth',
+        description: 'Sign-in card.',
+        components: ['card'],
+        docsPath: '/templates/login',
+        react: 'export default function LoginTemplate() {}\n',
+      },
+    ],
+  };
+
+  function runT(argv: string[], cwd?: string) {
+    const cap = capture();
+    runCli(argv, cap.io, { catalog: withTemplates, cwd });
+    return cap;
+  }
+
+  it('lists templates with no name', () => {
+    const cap = runT(['template']);
+    expect(cap.exitCode).toBe(0);
+    expect(cap.stdout).toBe('login  Login (react) — Sign-in card.\n');
+  });
+
+  it('prints the file with no path', () => {
+    const cap = runT(['template', 'login']);
+    expect(cap.exitCode).toBe(0);
+    expect(cap.stdout).toBe('export default function LoginTemplate() {}\n');
+  });
+
+  it('writes the file to a path', () => {
+    const cwd = tmpDir();
+    const cap = runT(['template', 'login', 'app/'], cwd);
+    expect(cap.exitCode).toBe(0);
+    expect(cap.stdout).toBe(`Wrote the Login template to ${path.join('app', 'Login.tsx')}.\n`);
+    expect(fs.existsSync(path.join(cwd, 'app', 'Login.tsx'))).toBe(true);
+  });
+
+  it('fails for an unknown template and for a missing Astro version', () => {
+    expect(runT(['template', 'nope']).exitCode).toBe(1);
+    const cap = runT(['template', 'login', '--astro']);
+    expect(cap.exitCode).toBe(1);
+    expect(cap.stderr).toContain('has no Astro version yet');
+  });
+});
+
 describe('runCli tokens', () => {
   const withTokens: Catalog = {
     ...catalog,

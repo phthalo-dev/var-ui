@@ -53,5 +53,13 @@ describe('catalog completeness', () => {
     expect(button!.markdown).toContain('> Also accepts all standard HTML attributes');
     const withAllProps = formatComponent(button!, { json: false, allProps: true });
     expect(withAllProps).toContain(`| ${domProps[0]!.name} |`);
+
+    // Page templates for `var-ui template` (#460), each file verbatim.
+    const templates = catalog.templates!;
+    expect(templates.length).toBeGreaterThanOrEqual(10);
+    const appShell = templates.find((record) => record.slug === 'app-shell')!;
+    expect(appShell.react).toContain('export default function AppShellTemplate(');
+    expect(appShell.astro).toContain("from '@var-ui/astro'");
+    expect(appShell.docsPath).toBe('/templates/app-shell');
   }, 120_000);
 });

@@ -15,6 +15,7 @@ describe('navigation', () => {
     expect(topNav.map((item) => item.link)).toEqual([
       '/docs/getting-started',
       '/components',
+      '/templates',
       '/theming',
       '/playground',
     ]);

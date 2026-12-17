@@ -1,0 +1,113 @@
+---
+/**
+ * Onboarding template. Import `@var-ui/core/styles.css` once in your layout and put the
+ * theme class on `<html>` (see https://var-ui.dev/docs/installation). Replace the setup
+ * steps with your own and mark them done from your user's account state.
+ */
+import {
+  AppShell,
+  Badge,
+  Button,
+  Card,
+  Divider,
+  EmptyState,
+  HStack,
+  Heading,
+  Link,
+  ProgressBar,
+  SideNav,
+  SideNavHeading,
+  SideNavItem,
+  SideNavSection,
+  Stack,
+  Text,
+  TopNav,
+  TopNavHeading,
+  TopNavItem,
+} from '@var-ui/astro';
+
+const setupSteps = [
+  { id: 'account', label: 'Create your account', description: 'Signed up as ada@acme.com', href: '/settings/profile', done: true },
+  { id: 'workspace', label: 'Name your workspace', description: 'Acme Inc.', href: '/settings/workspace', done: true },
+  { id: 'invite', label: 'Invite your team', description: 'Projects work best with others', href: '/settings/members', done: false },
+  { id: 'connect', label: 'Connect a repository', description: 'Deploy on every push', href: '/settings/integrations', done: false },
+  { id: 'project', label: 'Create your first project', description: 'Start from a template or a blank page', href: '/projects/new', done: false },
+];
+
+const doneCount = setupSteps.filter((step) => step.done).length;
+---
+
+<AppShell contentPadding="lg">
+  <TopNav slot="topNav">
+    <TopNavHeading slot="heading" heading="Acme" headingHref="/" />
+    <TopNavItem label="Projects" href="/projects" selected />
+    <TopNavItem label="Reports" href="/reports" />
+    <TopNavItem label="Docs" href="/docs" />
+  </TopNav>
+  <SideNav slot="sideNav" collapsible>
+    <SideNavHeading slot="header" heading="Workspace" subheading="Acme Inc." />
+    <SideNavSection title="Projects">
+      <SideNavItem label="All projects" href="/projects" selected />
+      <SideNavItem label="Starred" href="/projects/starred" />
+    </SideNavSection>
+    <SideNavSection title="Workspace">
+      <SideNavItem label="Settings" href="/settings" />
+    </SideNavSection>
+  </SideNav>
+  <Stack gap="lg">
+    <Stack gap="xxs">
+      <Heading level={1}>Welcome to Acme, Ada</Heading>
+      <Text tone="secondary">A few steps and your team is ready to ship.</Text>
+    </Stack>
+
+    <Stack gap="md">
+      <Card>
+        <EmptyState
+          title="No projects yet"
+          description="Projects hold your pages, deployments and team. Create one to get started."
+          headingLevel={2}
+        >
+          <Button slot="action" tone="accent" appearance="solid" href="/projects/new">
+            Create project
+          </Button>
+        </EmptyState>
+      </Card>
+
+      <Card title="Get set up" headingLevel={2}>
+        <Stack gap="md">
+          <ProgressBar
+            label="Setup progress"
+            value={doneCount}
+            max={setupSteps.length}
+            valueLabel={`${doneCount} of ${setupSteps.length} done`}
+            tone="success"
+          />
+          <Stack gap="sm">
+            {
+              setupSteps.map((step, index) => (
+                <Fragment>
+                  {index > 0 && <Divider />}
+                  <HStack justify="between" gap="md">
+                    <Stack gap="xxs">
+                      {step.done ? (
+                        <Text weight="medium">{step.label}</Text>
+                      ) : (
+                        <Link href={step.href} tone="primary">
+                          {step.label}
+                        </Link>
+                      )}
+                      <Text size="sm" tone="secondary">
+                        {step.description}
+                      </Text>
+                    </Stack>
+                    {step.done ? <Badge tone="success">Done</Badge> : <Badge>To do</Badge>}
+                  </HStack>
+                </Fragment>
+              ))
+            }
+          </Stack>
+        </Stack>
+      </Card>
+    </Stack>
+  </Stack>
+</AppShell>
