@@ -1,0 +1,51 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DocsPageHeader from '@var-ui/docs/DocsPageHeader';
+import { Card, mergeProps } from '@var-ui/astro';
+import { clampWords } from '../../lib/clamp-words';
+import { templateGroups, templates } from '../../data/templates';
+import { componentCatalog } from '../../styles/componentPage';
+
+const catalog = componentCatalog();
+---
+
+<BaseLayout title="Templates · Var UI" showToc>
+  <DocsPageHeader
+    title="Templates"
+    eyebrow={`${templates.length} templates`}
+    lead="Whole pages built from Var UI components: an app shell, a dashboard, a table page, settings, login, a multi-step form and more. Each is one file you copy into your project and change."
+    importCode="npx @var-ui/cli template --list"
+  />
+  <article {...mergeProps(catalog.root, 'docs-article')}>
+    <p>
+      Preview a template, open it in the theme playground, or copy it in with
+      <code>npx @var-ui/cli template &lt;name&gt; &lt;path&gt;</code>. Templates import only
+      <code>@var-ui/react</code> (or <code>@var-ui/astro</code>), <code>@var-ui/icons</code> and
+      <code>react</code>, so they work as copied; render React ones under your app's
+      <code>DesignSystemProvider</code> and <code>IconProvider</code>.
+    </p>
+    {
+      templateGroups.map((group) => (
+        <section {...mergeProps(catalog.section)}>
+          <header {...mergeProps(catalog.header)}>
+            <h2 id={group.kind} {...mergeProps(catalog.heading)}>
+              {group.label}
+            </h2>
+            <span {...mergeProps(catalog.count)}>{group.entries.length}</span>
+          </header>
+          <div {...mergeProps(catalog.grid)}>
+            {group.entries.map((entry) => (
+              <Card
+                href={`/templates/${entry.name}`}
+                title={entry.title}
+                description={clampWords(entry.description, 72)}
+              />
+            ))}
+          </div>
+        </section>
+      ))
+    }
+  </article>
+</BaseLayout>

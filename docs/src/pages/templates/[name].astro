@@ -1,0 +1,89 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DocsPageHeader, { type DocsPageHeaderMeta } from '@var-ui/docs/DocsPageHeader';
+import HighlightedCodeBlock from '../../components/HighlightedCodeBlock.astro';
+import { Badge, Button, Link, Text, mergeProps } from '@var-ui/astro';
+import {
+  getTemplate,
+  getTemplateSource,
+  templateCommand,
+  templateComponentLinks,
+  templateKindLabels,
+} from '../../data/templates';
+import { templatePage } from '../../styles/templatePage';
+
+const entry = getTemplate(Astro.params.name ?? '');
+if (!entry) {
+  return new Response(null, { status: 404, statusText: 'Not Found' });
+}
+
+// Astro templates exist only where the Astro components do; everything else shows the React one.
+const framework = Astro.locals.framework === 'astro' && entry.astro ? 'astro' : 'react';
+const source = getTemplateSource(entry, framework) ?? '';
+const fallbackNote =
+  Astro.locals.framework !== framework
+    ? `This template has no ${Astro.locals.framework === 'astro' ? 'Astro' : 'HTML'} version yet: the code below is the React one.`
+    : undefined;
+const s = templatePage();
+const meta: DocsPageHeaderMeta[] = [
+  { code: framework === 'astro' ? '@var-ui/astro' : '@var-ui/react' },
+];
+---
+
+<BaseLayout title={`${entry.title} template · Var UI`} contentWidth="full">
+  <DocsPageHeader
+    title={entry.title}
+    eyebrow={`${templateKindLabels[entry.kind]} template`}
+    lead={entry.description}
+    importCode={templateCommand(entry, framework)}
+    meta={meta}
+  />
+  <article {...mergeProps(s.root, 'docs-article')}>
+    <section {...mergeProps(s.section)} aria-labelledby="preview">
+      <h2 id="preview" {...mergeProps(s.sectionHeading)}>Preview</h2>
+      <div {...mergeProps(s.actions)}>
+        <Button href={`/templates/${entry.name}/preview`} appearance="outline" size="sm" target="_blank">
+          Open full page
+        </Button>
+        <Button href={`/playground?template=${entry.name}`} appearance="outline" size="sm">
+          Open in playground
+        </Button>
+      </div>
+      <iframe
+        {...mergeProps(s.frame)}
+        src={`/templates/${entry.name}/preview`}
+        title={`${entry.title} template preview`}
+        loading="lazy"></iframe>
+    </section>
+
+    <section {...mergeProps(s.section)} aria-labelledby="components">
+      <h2 id="components" {...mergeProps(s.sectionHeading)}>Components</h2>
+      <ul {...mergeProps(s.components)}>
+        {
+          templateComponentLinks(entry).map((component) => (
+            <li>
+              {component.href ? (
+                <Link href={component.href}>{component.name}</Link>
+              ) : (
+                <Badge>{component.name}</Badge>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section {...mergeProps(s.section)} aria-labelledby="code">
+      <h2 id="code" {...mergeProps(s.sectionHeading)}>Code</h2>
+      {fallbackNote ? <Text tone="secondary">{fallbackNote}</Text> : null}
+      <HighlightedCodeBlock
+        code={source}
+        language={framework === 'astro' ? 'astro' : 'tsx'}
+        filename={`${entry.name}.${framework === 'astro' ? 'astro' : 'tsx'}`}
+        showLineNumbers
+      />
+    </section>
+  </article>
+</BaseLayout>

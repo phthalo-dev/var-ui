@@ -8,6 +8,15 @@ export type ParsedCli =
   | { command: 'search'; query: string; json: boolean }
   | { command: 'tokens'; query?: string; json: boolean }
   | { command: 'init'; agents: AgentTarget[] }
+  | {
+      command: 'template';
+      list: boolean;
+      name?: string;
+      path?: string;
+      astro: boolean;
+      force: boolean;
+      json: boolean;
+    }
   | { command: 'unknown'; argv: string[] };
 
 export function parseCliArgs(argv: string[]): ParsedCli {
@@ -20,6 +29,8 @@ export function parseCliArgs(argv: string[]): ParsedCli {
       json: { type: 'boolean' },
       'all-props': { type: 'boolean' },
       agent: { type: 'string', multiple: true },
+      astro: { type: 'boolean' },
+      force: { type: 'boolean', short: 'f' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -57,6 +68,19 @@ export function parseCliArgs(argv: string[]): ParsedCli {
     const raw = argv.slice(argv.indexOf('tokens') + 1).filter((arg) => arg !== '--json');
     const query = raw.join(' ').trim();
     return query ? { command: 'tokens', query, json } : { command: 'tokens', json };
+  }
+
+  if (command === 'template') {
+    const [name, path] = rest;
+    return {
+      command: 'template',
+      list: list || name === undefined,
+      ...(name === undefined ? {} : { name }),
+      ...(path === undefined ? {} : { path }),
+      astro: Boolean(values.astro),
+      force: Boolean(values.force),
+      json,
+    };
   }
 
   if (command === 'init') {

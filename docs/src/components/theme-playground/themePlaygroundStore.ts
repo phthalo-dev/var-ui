@@ -1,13 +1,15 @@
 import { DEFAULT_THEME_PLAYGROUND_STATE, type ThemePlaygroundState } from './themePlaygroundState';
 
-const STORAGE_KEY = 'theme-playground-draft';
+/** sessionStorage key of the playground's draft theme (a template preview iframe reads it too). */
+export const THEME_PLAYGROUND_STORAGE_KEY = 'theme-playground-draft';
+const STORAGE_KEY = THEME_PLAYGROUND_STORAGE_KEY;
 
 type Listener = () => void;
 
-let state: ThemePlaygroundState = loadStoredState();
+let state: ThemePlaygroundState = readStoredThemePlaygroundState();
 const listeners = new Set<Listener>();
 
-function loadStoredState(): ThemePlaygroundState {
+export function readStoredThemePlaygroundState(): ThemePlaygroundState {
   if (typeof window === 'undefined') return DEFAULT_THEME_PLAYGROUND_STATE;
 
   try {

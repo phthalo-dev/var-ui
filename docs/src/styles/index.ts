@@ -19,5 +19,6 @@ import './playgroundLayout';
 import './playgroundSidebar';
 import '@var-ui/docs/styles';
 import './componentPage';
+import './templatePage';
 import './tokenSpecimens';
 import './root';

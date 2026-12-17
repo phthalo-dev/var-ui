@@ -2,6 +2,14 @@ import { formatComponent, listComponents, unknownComponentMessage } from './comm
 import { formatGuide, listGuides, unknownGuideMessage } from './commands/docs';
 import { initAgentsDocs } from './commands/init';
 import { formatSearchHits } from './commands/search';
+import {
+  findTemplate,
+  listTemplates,
+  templateNextSteps,
+  templateSource,
+  unknownTemplateMessage,
+  writeTemplate,
+} from './commands/template';
 import { catalogTokens, filterTokens, formatTokens, noTokensMessage } from './commands/tokens';
 import { findInstalledReactVersion, staleCatalogWarning } from './catalog-freshness';
 import { loadCatalog } from './load-catalog';
@@ -29,6 +37,8 @@ Commands:
   search <query>       Ranked search across components and guides
   docs [id]            Look up a guide or list all
   tokens [query]       List design tokens and their CSS variables
+  template [name] [path]
+                       List page templates, print one, or copy it to path
 
 Options:
   --json               Print JSON
@@ -36,6 +46,8 @@ Options:
   --all-props          Include inherited HTML/ARIA/DOM props in the table
   --agent <target>     init: claude (CLAUDE.md), cursor (.cursor/rules/var-ui.mdc),
                        codex (AGENTS.md) or all. Repeat or comma-separate for several.
+  --astro              template: the Astro version
+  --force, -f          template: replace a file that already exists
 `;
 
 export function runCli(argv: string[], io: CliIo, options?: RunCliOptions): void {
@@ -124,6 +136,35 @@ export function runCli(argv: string[], io: CliIo, options?: RunCliOptions): void
         return;
       }
       io.stdout.write(formatSearchHits(searchCatalog(catalog, query), parsed.json));
+      io.exit(0);
+      return;
+    }
+
+    if (parsed.command === 'template') {
+      if (parsed.list) {
+        io.stdout.write(listTemplates(catalog, parsed.json));
+        io.exit(0);
+        return;
+      }
+      const record = findTemplate(catalog, parsed.name ?? '');
+      if (!record) {
+        io.stderr.write(unknownTemplateMessage(parsed.name ?? ''));
+        io.exit(1);
+        return;
+      }
+      const framework = parsed.astro ? 'astro' : 'react';
+      if (parsed.path === undefined) {
+        // No path: print the source, for piping or for an agent to read.
+        io.stdout.write(
+          parsed.json ? `${JSON.stringify(record, null, 2)}\n` : templateSource(record, framework),
+        );
+        io.exit(0);
+        return;
+      }
+      const cwd = options?.cwd ?? process.cwd();
+      const written = writeTemplate(cwd, record, parsed.path, { framework, force: parsed.force });
+      io.stdout.write(`Wrote the ${record.title} template to ${written}.\n`);
+      io.stdout.write(templateNextSteps(record, framework));
       io.exit(0);
       return;
     }

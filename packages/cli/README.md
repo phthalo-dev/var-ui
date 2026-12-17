@@ -29,6 +29,7 @@ pnpm add -D @var-ui/cli
 | `var-ui search`    | Ranked search across components and guides |
 | `var-ui docs`      | Look up a guide or list all                |
 | `var-ui tokens`    | List design tokens and their CSS variables |
+| `var-ui template`  | List page templates or copy one in         |
 
 ```bash
 npx @var-ui/cli --help
@@ -47,6 +48,19 @@ pnpm dlx @var-ui/cli component --list
 | `all`     | all three                  |
 
 Repeat the flag or comma-separate targets for several. Without `--agent`, `init` writes `AGENTS.md` and updates any of the other files that already exist. The block sits between `<!-- var-ui-agents:start -->` and `<!-- var-ui-agents:end -->` markers, so re-running `init` after an upgrade replaces it in place and leaves the rest of the file alone.
+
+### Page templates
+
+`var-ui template --list` lists the page templates (app shell, dashboard, table page, settings, login, multi-step form, AI chat, …). `var-ui template <name> <path>` copies one into your project; see them all, with live previews, at [var-ui.dev/templates](https://var-ui.dev/templates).
+
+```bash
+npx @var-ui/cli template table-page src/pages/          # writes src/pages/table-page.tsx
+npx @var-ui/cli template dashboard src/Home.tsx         # writes src/Home.tsx
+npx @var-ui/cli template app-shell src/layouts/ --astro # the Astro version, where there is one
+npx @var-ui/cli template login                          # prints the source instead
+```
+
+Each template is one file that imports only `@var-ui/react` (or `@var-ui/astro`), `@var-ui/icons` and `react`, so it works as copied. Render React templates under your app's `DesignSystemProvider` and `IconProvider`. `template` won't replace an existing file unless you pass `--force`; `--list --json` prints the list as JSON.
 
 ### Design tokens
 
