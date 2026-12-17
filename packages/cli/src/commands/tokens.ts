@@ -1,4 +1,4 @@
-import type { Catalog, TokenRecord } from '../types';
+import type { TokenRecord } from '../types';
 
 /** Lowercase, separators dropped: `fontSize`, `font-size` and `font size` all match. */
 function normalize(text: string): string {
@@ -27,9 +27,8 @@ function formatValue(value: TokenRecord['value']): string {
   return String(value);
 }
 
-/** Aligned `path  --css-var  value` rows, or JSON. */
-export function formatTokens(tokens: readonly TokenRecord[], json: boolean): string {
-  if (json) return `${JSON.stringify(tokens, null, 2)}\n`;
+/** Aligned `path  --css-var  value` rows. */
+export function formatTokens(tokens: readonly TokenRecord[]): string {
   if (tokens.length === 0) return '';
   const pathWidth = Math.max(...tokens.map((token) => token.path.length));
   const varWidth = Math.max(...tokens.map((token) => token.cssVar.length));
@@ -39,17 +38,4 @@ export function formatTokens(tokens: readonly TokenRecord[], json: boolean): str
         `${token.path.padEnd(pathWidth)}  ${token.cssVar.padEnd(varWidth)}  ${formatValue(token.value)}\n`,
     )
     .join('');
-}
-
-export function catalogTokens(catalog: Catalog): readonly TokenRecord[] {
-  if (!catalog.tokens) {
-    throw new Error(
-      'This catalog has no design tokens (it predates `var-ui tokens`). Update @var-ui/cli.',
-    );
-  }
-  return catalog.tokens;
-}
-
-export function noTokensMessage(query: string): string {
-  return `No design tokens match "${query}". Try a group name: space, color, fontSize, radius, shadow.\n`;
 }

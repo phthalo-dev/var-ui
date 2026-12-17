@@ -3,15 +3,10 @@ import { DOM_PROPS_NOTE_PREFIX } from '../props-note';
 import type { Catalog, ComponentRecord, PropRow } from '../types';
 
 export type FormatComponentOptions = {
-  json: boolean;
   // Show every inherited HTML/ARIA/DOM attribute, not just the component's own
   // props (#130).
   allProps?: boolean;
 };
-
-export function unknownComponentMessage(query: string): string {
-  return `Unknown component "${query}". Run \`var-ui component --list\`.\n`;
-}
 
 export function listComponents(catalog: Catalog): string {
   if (catalog.components.length === 0) {
@@ -25,21 +20,19 @@ export function listComponents(catalog: Catalog): string {
     .join('\n')}\n`;
 }
 
-export function formatComponent(record: ComponentRecord, options: FormatComponentOptions): string {
+export function formatComponent(
+  record: ComponentRecord,
+  options: FormatComponentOptions = {},
+): string {
   const allProps = options.allProps === true;
-
-  if (options.json) {
-    const props = allProps ? record.props : ownProps(record.props);
-    return `${JSON.stringify({ ...record, props }, null, 2)}\n`;
-  }
-
   const body = stripLeadingHeading(record.markdown);
   const markdown = allProps ? withAllProps(body, record.props) : body;
   const output = `# ${record.name}\n\n${record.importLine}\n\n${markdown}`;
   return output.endsWith('\n') ? output : `${output}\n`;
 }
 
-function ownProps(props: PropRow[]): PropRow[] {
+/** The component's own and React Aria props, without inherited DOM attributes. */
+export function ownProps(props: PropRow[]): PropRow[] {
   return props.filter((prop) => prop.source !== 'dom');
 }
 

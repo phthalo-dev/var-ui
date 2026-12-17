@@ -1,19 +1,27 @@
-import { formatComponent, listComponents, unknownComponentMessage } from './commands/component';
-import { formatGuide, listGuides, unknownGuideMessage } from './commands/docs';
-import { initAgentsDocs } from './commands/init';
-import { formatSearchHits } from './commands/search';
-import { catalogTokens, filterTokens, formatTokens, noTokensMessage } from './commands/tokens';
+import {
+  catalogMeta,
+  errorResult,
+  execute,
+  exitCodeFor,
+  toEnvelope,
+  type Command,
+  type Result,
+} from './api';
 import { findInstalledReactVersion, staleCatalogWarning } from './catalog-freshness';
 import { loadCatalog } from './load-catalog';
-import { findComponent, findGuide } from './lookup';
-import { parseCliArgs } from './parse-args';
-import { searchCatalog } from './search';
+import { HELP_TEXT, manifest } from './manifest';
+import { serveMcp, type McpInput } from './mcp';
+import { parseCliArgs, type ParsedCli } from './parse-args';
 import type { Catalog } from './types';
+
+export { HELP_TEXT } from './manifest';
 
 export type CliIo = {
   stdout: { write(chunk: string): void };
   stderr: { write(chunk: string): void };
   exit(code: number): void;
+  /** Read by `var-ui mcp` only. */
+  stdin?: McpInput;
 };
 
 export type RunCliOptions = {
@@ -21,117 +29,100 @@ export type RunCliOptions = {
   catalog?: Catalog;
 };
 
-export const HELP_TEXT = `Usage: var-ui <command>
-
-Commands:
-  init                 Write the AGENTS.md block
-  component [name]     Look up a component or list all
-  search <query>       Ranked search across components and guides
-  docs [id]            Look up a guide or list all
-  tokens [query]       List design tokens and their CSS variables
-
-Options:
-  --json               Print JSON
-  --list, -l           List all components or guides
-  --all-props          Include inherited HTML/ARIA/DOM props in the table
-`;
-
 export function runCli(argv: string[], io: CliIo, options?: RunCliOptions): void {
-  try {
-    const parsed = parseCliArgs(argv);
+  const parsed = parseCliArgs(argv);
+  const cwd = options?.cwd ?? process.cwd();
 
-    if (parsed.command === 'help') {
-      io.stdout.write(HELP_TEXT);
-      io.exit(0);
-      return;
-    }
-
-    if (parsed.command === 'unknown') {
-      io.stderr.write('Unknown command.\n');
-      io.stderr.write(HELP_TEXT);
-      io.exit(1);
-      return;
-    }
-
-    const catalog = options?.catalog ?? loadCatalog();
-
-    // The bundled docs catalog can lag the installed @var-ui/react (#129); say
-    // so on stderr rather than serving stale docs silently. stdout stays clean
-    // for --json consumers.
-    const warning = staleCatalogWarning(
-      catalog,
-      findInstalledReactVersion(options?.cwd ?? process.cwd()),
-    );
-    if (warning) {
-      io.stderr.write(`${warning}\n`);
-    }
-
-    if (parsed.command === 'component') {
-      if (parsed.list) {
-        io.stdout.write(listComponents(catalog));
-        io.exit(0);
-        return;
-      }
-      const query = parsed.query?.trim() ?? '';
-      const record = query.length > 0 ? findComponent(catalog, query) : undefined;
-      if (!record) {
-        io.stderr.write(unknownComponentMessage(query));
-        io.exit(1);
-        return;
-      }
-      io.stdout.write(formatComponent(record, { json: parsed.json, allProps: parsed.allProps }));
-      io.exit(0);
-      return;
-    }
-
-    if (parsed.command === 'docs') {
-      if (parsed.list) {
-        io.stdout.write(listGuides(catalog));
-        io.exit(0);
-        return;
-      }
-      const query = parsed.query?.trim() ?? '';
-      const record = query.length > 0 ? findGuide(catalog, query) : undefined;
-      if (!record) {
-        io.stderr.write(unknownGuideMessage(query));
-        io.exit(1);
-        return;
-      }
-      io.stdout.write(formatGuide(record, parsed.json));
-      io.exit(0);
-      return;
-    }
-
-    if (parsed.command === 'tokens') {
-      const tokens = filterTokens(catalogTokens(catalog), parsed.query);
-      if (tokens.length === 0) {
-        io.stderr.write(noTokensMessage(parsed.query ?? ''));
-        io.exit(1);
-        return;
-      }
-      io.stdout.write(formatTokens(tokens, parsed.json));
-      io.exit(0);
-      return;
-    }
-
-    if (parsed.command === 'search') {
-      const query = parsed.query.trim();
-      if (query.length === 0) {
-        io.stderr.write('search requires a query\n');
-        io.exit(1);
-        return;
-      }
-      io.stdout.write(formatSearchHits(searchCatalog(catalog, query), parsed.json));
-      io.exit(0);
-      return;
-    }
-
-    initAgentsDocs(options?.cwd ?? process.cwd(), catalog);
-    io.stdout.write('Wrote Var UI agent docs.\n');
+  if (parsed.command === 'help') {
+    io.stdout.write(parsed.json ? `${JSON.stringify(manifest(), null, 2)}\n` : HELP_TEXT);
     io.exit(0);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    io.stderr.write(`${message}\n`);
-    io.exit(1);
+    return;
   }
+
+  if (parsed.command === 'unknown') {
+    const message = `Unknown command "${parsed.argv[0] ?? ''}".`;
+    // People get the help with the message; --json consumers get the bare message.
+    const shown = parsed.json ? message : `${message}\n\n${HELP_TEXT.trimEnd()}`;
+    finish(io, parsed.json, { ok: false, code: 'UNKNOWN_COMMAND', message: shown }, {});
+    return;
+  }
+
+  let catalog: Catalog;
+  try {
+    catalog = options?.catalog ?? loadCatalog();
+  } catch (error) {
+    finish(io, 'json' in parsed && parsed.json, errorResult(error), {});
+    return;
+  }
+
+  // The bundled docs catalog can lag the installed @var-ui/react (#129); say so on stderr rather
+  // than serving stale docs silently. stdout stays clean for --json and MCP consumers, which also
+  // get the warning in the envelope's `meta.warnings`.
+  const warning = staleCatalogWarning(catalog, findInstalledReactVersion(cwd));
+  if (warning) {
+    io.stderr.write(`${warning}\n`);
+  }
+  const warnings = warning ? [warning] : [];
+
+  if (parsed.command === 'mcp') {
+    if (!io.stdin) {
+      io.stderr.write('var-ui mcp needs stdin\n');
+      io.exit(3);
+      return;
+    }
+    serveMcp(io.stdin, io.stdout, { catalog, warnings }).then(
+      () => io.exit(0),
+      (error: unknown) => {
+        io.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+        io.exit(3);
+      },
+    );
+    return;
+  }
+
+  finish(io, parsed.json, execute(catalog, toCommand(parsed, cwd)), catalogMeta(catalog, warnings));
+}
+
+function toCommand(
+  parsed: Exclude<ParsedCli, { command: 'help' | 'unknown' | 'mcp' }>,
+  cwd: string,
+): Command {
+  switch (parsed.command) {
+    case 'component':
+      return {
+        command: 'component',
+        list: parsed.list,
+        allProps: parsed.allProps,
+        ...(parsed.query === undefined ? {} : { name: parsed.query }),
+      };
+    case 'docs':
+      return {
+        command: 'docs',
+        list: parsed.list,
+        ...(parsed.query === undefined ? {} : { id: parsed.query }),
+      };
+    case 'search':
+      return { command: 'search', query: parsed.query };
+    case 'tokens':
+      return { command: 'tokens', ...(parsed.query === undefined ? {} : { query: parsed.query }) };
+    case 'init':
+      return { command: 'init', cwd };
+  }
+}
+
+/** Print the result (an envelope on stdout with --json; text, or a message on stderr, without). */
+function finish(
+  io: CliIo,
+  json: boolean,
+  result: Result,
+  meta: ReturnType<typeof catalogMeta>,
+): void {
+  if (json) {
+    io.stdout.write(`${JSON.stringify(toEnvelope(result, meta), null, 2)}\n`);
+  } else if (result.ok) {
+    io.stdout.write(result.text);
+  } else {
+    io.stderr.write(`${result.message}\n`);
+  }
+  io.exit(exitCodeFor(result));
 }

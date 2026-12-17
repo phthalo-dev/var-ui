@@ -39,7 +39,8 @@ export function applyAgentsBlock(existing: string | null, block: string): string
   return `${existing}\n\n${block}`;
 }
 
-export function initAgentsDocs(cwd: string, catalog: Catalog): void {
+/** Writes the block into AGENTS.md, and into CLAUDE.md when that exists. Returns the files written. */
+export function initAgentsDocs(cwd: string, catalog: Catalog): string[] {
   const block = renderAgentsBlock(catalog);
   const agentsPath = path.join(cwd, 'AGENTS.md');
   const agentsExisting = fs.existsSync(agentsPath) ? fs.readFileSync(agentsPath, 'utf8') : null;
@@ -47,8 +48,9 @@ export function initAgentsDocs(cwd: string, catalog: Catalog): void {
 
   const claudePath = path.join(cwd, 'CLAUDE.md');
   if (!fs.existsSync(claudePath)) {
-    return;
+    return ['AGENTS.md'];
   }
   const claudeExisting = fs.readFileSync(claudePath, 'utf8');
   fs.writeFileSync(claudePath, applyAgentsBlock(claudeExisting, block), 'utf8');
+  return ['AGENTS.md', 'CLAUDE.md'];
 }

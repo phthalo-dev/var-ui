@@ -1,6 +1,6 @@
 import type { SearchHit } from '../search';
 
-function jsonHit(hit: SearchHit) {
+export function jsonHit(hit: SearchHit) {
   if (hit.kind === 'component' && hit.component) {
     return {
       kind: 'component' as const,
@@ -26,10 +26,7 @@ function humanHit(hit: SearchHit): string {
   return `guide ${hit.guide?.title ?? ''} (${hit.guide?.id ?? ''})`;
 }
 
-export function formatSearchHits(hits: SearchHit[], json: boolean): string {
-  if (json) {
-    return `${JSON.stringify(hits.map(jsonHit), null, 2)}\n`;
-  }
+export function formatSearchHits(hits: SearchHit[]): string {
   if (hits.length === 0) {
     return '';
   }

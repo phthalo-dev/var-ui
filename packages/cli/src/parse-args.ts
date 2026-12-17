@@ -1,13 +1,14 @@
 import { parseArgs } from 'node:util';
 
 export type ParsedCli =
-  | { command: 'help' }
+  | { command: 'help'; json: boolean }
   | { command: 'component'; list: boolean; query?: string; json: boolean; allProps: boolean }
   | { command: 'docs'; list: boolean; query?: string; json: boolean }
   | { command: 'search'; query: string; json: boolean }
   | { command: 'tokens'; query?: string; json: boolean }
-  | { command: 'init' }
-  | { command: 'unknown'; argv: string[] };
+  | { command: 'init'; json: boolean }
+  | { command: 'mcp' }
+  | { command: 'unknown'; argv: string[]; json: boolean };
 
 export function parseCliArgs(argv: string[]): ParsedCli {
   const { values, positionals } = parseArgs({
@@ -22,12 +23,12 @@ export function parseCliArgs(argv: string[]): ParsedCli {
     },
   });
 
+  const json = Boolean(values.json);
   if (values.help || positionals.length === 0) {
-    return { command: 'help' };
+    return { command: 'help', json };
   }
 
   const [command, ...rest] = positionals;
-  const json = Boolean(values.json);
   const list = Boolean(values.list);
 
   if (command === 'component') {
@@ -58,8 +59,12 @@ export function parseCliArgs(argv: string[]): ParsedCli {
   }
 
   if (command === 'init') {
-    return { command: 'init' };
+    return { command: 'init', json };
   }
 
-  return { command: 'unknown', argv };
+  if (command === 'mcp') {
+    return { command: 'mcp' };
+  }
+
+  return { command: 'unknown', argv, json };
 }

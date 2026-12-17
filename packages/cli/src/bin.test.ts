@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -24,7 +24,39 @@ describe.skipIf(process.platform === 'win32')('bin', () => {
   });
 
   it('still exits with the command status', async () => {
-    await expect(run(process.execPath, [bin, 'nope'])).rejects.toMatchObject({ code: 1 });
+    await expect(run(process.execPath, [bin, 'nope'])).rejects.toMatchObject({ code: 2 });
     await expect(run(process.execPath, [bin, 'tokens', '--json'])).resolves.toBeTruthy();
+  });
+
+  it('serves MCP over stdio and exits when stdin closes', async () => {
+    const child = spawn(process.execPath, [bin, 'mcp'], { stdio: ['pipe', 'pipe', 'inherit'] });
+    let stdout = '';
+    child.stdout.on('data', (chunk) => (stdout += chunk));
+    const exited = new Promise<number | null>((resolve) => child.on('exit', resolve));
+    const send = (message: object) => child.stdin.write(`${JSON.stringify(message)}\n`);
+    send({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-06-18' },
+    });
+    send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    send({
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: { name: 'component', arguments: { name: 'Button' } },
+    });
+    child.stdin.end();
+    expect(await exited).toBe(0);
+    const [init, call] = stdout
+      .trimEnd()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    expect(init.result.serverInfo.name).toBe('var-ui');
+    expect(call.result.structuredContent).toMatchObject({
+      type: 'component',
+      data: { slug: 'button' },
+    });
   });
 });

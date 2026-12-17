@@ -56,21 +56,21 @@ const bakedMarkdown = [
 
 describe('formatComponent', () => {
   it('prints heading then import then body when markdown already has an H1', () => {
-    const out = formatComponent(button('\n\n# Button\n\nTriggers an action.\n'), { json: false });
+    const out = formatComponent(button('\n\n# Button\n\nTriggers an action.\n'));
     expect(out).toBe(
       "# Button\n\nimport { Button } from '@var-ui/react';\n\nTriggers an action.\n",
     );
   });
 
   it('prints heading then import when markdown has no H1', () => {
-    const out = formatComponent(button('Triggers an action.\n'), { json: false });
+    const out = formatComponent(button('Triggers an action.\n'));
     expect(out).toBe(
       "# Button\n\nimport { Button } from '@var-ui/react';\n\nTriggers an action.\n",
     );
   });
 
   it('keeps the baked own-props table and note by default', () => {
-    const out = formatComponent(button(bakedMarkdown, props), { json: false });
+    const out = formatComponent(button(bakedMarkdown, props));
     expect(out).toContain('| tone |');
     expect(out).toContain('| isDisabled |');
     expect(out).not.toContain('| onClick |');
@@ -79,7 +79,7 @@ describe('formatComponent', () => {
   });
 
   it('swaps the baked table for every prop with allProps', () => {
-    const out = formatComponent(button(bakedMarkdown, props), { json: false, allProps: true });
+    const out = formatComponent(button(bakedMarkdown, props), { allProps: true });
     expect(out).toContain('# Button');
     expect(out).toContain('| tone |');
     expect(out).toContain('| onClick |');
@@ -91,21 +91,8 @@ describe('formatComponent', () => {
   });
 
   it('appends an All props section when the markdown has no baked table', () => {
-    const out = formatComponent(button('Triggers an action.\n', props), {
-      json: false,
-      allProps: true,
-    });
+    const out = formatComponent(button('Triggers an action.\n', props), { allProps: true });
     expect(out).toContain('## All props');
     expect(out).toContain('| about |');
-  });
-
-  it('filters dom props out of JSON by default and keeps everything with allProps', () => {
-    const json = formatComponent(button('body', props), { json: true });
-    const parsed = JSON.parse(json) as ComponentRecord;
-    expect(parsed.props.map((prop) => prop.name)).toEqual(['tone', 'isDisabled']);
-
-    const full = formatComponent(button('body', props), { json: true, allProps: true });
-    const parsedFull = JSON.parse(full) as ComponentRecord;
-    expect(parsedFull.props).toHaveLength(4);
   });
 });

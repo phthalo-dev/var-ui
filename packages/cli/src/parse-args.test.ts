@@ -3,13 +3,13 @@ import { parseCliArgs } from './parse-args';
 
 describe('parseCliArgs', () => {
   it('returns help when there are no positionals', () => {
-    expect(parseCliArgs([])).toEqual({ command: 'help' });
+    expect(parseCliArgs([])).toEqual({ command: 'help', json: false });
   });
 
   it('returns help for --help and -h', () => {
-    expect(parseCliArgs(['--help'])).toEqual({ command: 'help' });
-    expect(parseCliArgs(['-h'])).toEqual({ command: 'help' });
-    expect(parseCliArgs(['component', '--help'])).toEqual({ command: 'help' });
+    expect(parseCliArgs(['--help'])).toEqual({ command: 'help', json: false });
+    expect(parseCliArgs(['-h'])).toEqual({ command: 'help', json: false });
+    expect(parseCliArgs(['component', '--help'])).toEqual({ command: 'help', json: false });
   });
 
   it('parses component --list and -l', () => {
@@ -82,14 +82,21 @@ describe('parseCliArgs', () => {
   });
 
   it('parses init', () => {
-    expect(parseCliArgs(['init'])).toEqual({ command: 'init' });
+    expect(parseCliArgs(['init'])).toEqual({ command: 'init', json: false });
+    expect(parseCliArgs(['init', '--json'])).toEqual({ command: 'init', json: true });
+  });
+
+  it('parses mcp, and --help --json as the manifest request', () => {
+    expect(parseCliArgs(['mcp'])).toEqual({ command: 'mcp' });
+    expect(parseCliArgs(['--help', '--json'])).toEqual({ command: 'help', json: true });
   });
 
   it('returns unknown with the original argv', () => {
-    expect(parseCliArgs(['nope'])).toEqual({ command: 'unknown', argv: ['nope'] });
+    expect(parseCliArgs(['nope'])).toEqual({ command: 'unknown', argv: ['nope'], json: false });
     expect(parseCliArgs(['generate', '--write'])).toEqual({
       command: 'unknown',
       argv: ['generate', '--write'],
+      json: false,
     });
   });
 
