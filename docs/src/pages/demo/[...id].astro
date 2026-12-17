@@ -1,0 +1,62 @@
+---
+/**
+ * One demo, one framework, no site chrome: `/demo/<component>/<name>?framework=react|astro|html`
+ * (default: the visitor's framework cookie), plus `colorMode=light|dark` and `direction=rtl`.
+ * The docs e2e suite (`docs/e2e`) loads every rendering here; it also deep-links a single demo.
+ * 404 for an unknown id or a framework the demo has no rendering for.
+ */
+export const prerender = false;
+
+import { defaultThemeClassName } from '@var-ui/core';
+import { ThemeScript } from '@var-ui/astro';
+import { DOCS_FRAMEWORKS, type DocsFramework } from '@var-ui/docs-components/framework';
+import DemoReactIsland from '../../components/DemoReactIsland';
+import { astroDemoMap } from '../../demos/astroDemoMap';
+import { htmlDemoMap } from '../../demos/htmlDemoMap';
+import { reactDemoMap } from '../../demos/reactDemoMap';
+import type { DemoId } from '../../demos/types';
+
+const id = (Astro.params.id ?? '').replace('/', '.') as DemoId;
+const query = Astro.url.searchParams;
+const asked = query.get('framework');
+const framework: DocsFramework = DOCS_FRAMEWORKS.includes(asked as DocsFramework)
+  ? (asked as DocsFramework)
+  : Astro.locals.framework;
+const colorMode = query.get('colorMode') === 'dark' ? 'dark' : 'light';
+const direction = query.get('direction') === 'rtl' ? 'rtl' : 'ltr';
+
+const ReactPreview = framework === 'react' ? reactDemoMap[id] : undefined;
+const AstroPreview = framework === 'astro' ? astroDemoMap[id] : undefined;
+const htmlMarkup = framework === 'html' ? htmlDemoMap[id]?.() : undefined;
+if (!ReactPreview && !AstroPreview && htmlMarkup == null) {
+  return new Response(`No ${framework} rendering of demo "${id}"`, { status: 404 });
+}
+---
+
+<html lang="en" class={defaultThemeClassName} dir={direction} data-framework={framework}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{`${id} (${framework}) · Var UI demo`}</title>
+    <!-- Its own storage key, so the visitor's stored colour mode never applies here. -->
+    <ThemeScript
+      themeClass={defaultThemeClassName}
+      storageKey="var-ui-demo-route-mode"
+      defaultColorMode={colorMode}
+    />
+    <link rel="stylesheet" href={`${import.meta.env.BASE_URL}typestyles.css`} />
+  </head>
+  <body style="margin: 0; padding: 2rem">
+    <!-- Not <main>: some demos (AppShell) render their own landmark. -->
+    <div data-demo={id}>
+      {ReactPreview ? <DemoReactIsland client:load id={id} /> : null}
+      {AstroPreview ? <AstroPreview /> : null}
+      {htmlMarkup != null ? <Fragment set:html={htmlMarkup} /> : null}
+    </div>
+  </body>
+</html>
+
+<script>
+  import '../../../typestyles-entry.ts';
+</script>
