@@ -1846,12 +1846,17 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     ],
   },
   "steps": {
-    "axes": [],
+    "axes": [
+      "data-orientation",
+      "orientation",
+    ],
     "slots": {
       "root": "var-ui-steps",
     },
     "vars": [
+      "--var-ui-steps-connector",
       "--var-ui-steps-indicatorbackground",
+      "--var-ui-steps-indicatorborder",
       "--var-ui-steps-indicatorforeground",
       "--var-ui-steps-stepforeground",
     ],

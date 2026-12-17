@@ -1,0 +1,29 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import type { StepStatus } from '@var-ui/core/components/steps';
+import { visuallyHidden } from '@var-ui/core/components/visuallyHidden';
+import { mergeProps } from '../utils';
+
+type Props = HTMLAttributes<'li'> & {
+  /**
+   * Where this step stands. `current` also sets `aria-current="step"`; `done` adds `doneLabel` for
+   * screen readers. Leave it out for a plain numbered step.
+   */
+  status?: StepStatus;
+  /** Read before a done step's content by screen readers. @default 'Completed' */
+  doneLabel?: string;
+  className?: string;
+};
+
+const { status, doneLabel = 'Completed', className, ...rest } = Astro.props;
+---
+
+<li
+  aria-current={status === 'current' ? 'step' : undefined}
+  {...rest}
+  class={className}
+  data-status={status}
+>
+  {status === 'done' ? <span {...mergeProps(visuallyHidden())}>{`${doneLabel}: `}</span> : null}
+  <slot />
+</li>

@@ -1,15 +1,17 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
-import { steps } from '@var-ui/core/components/steps';
+import { steps, type StepsOrientation } from '@var-ui/core/components/steps';
 import { mergeProps } from '../utils';
 
 type Props = HTMLAttributes<'ol'> & {
+  /** @default 'vertical' */
+  orientation?: StepsOrientation;
   className?: string;
 };
 
-const { className, ...rest } = Astro.props;
+const { orientation = 'vertical', className, ...rest } = Astro.props;
 ---
 
-<ol {...rest} {...mergeProps(steps().root, className)}>
+<ol {...rest} {...mergeProps(steps({ orientation }).root, className)}>
   <slot />
 </ol>

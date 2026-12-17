@@ -5,26 +5,45 @@ description: Ordered step list for sequential flows.
 
 # Steps
 
-Numbered ordered list for sequential flows. Children should be `<li>` elements — there is no active-step prop; mark the current step with `aria-current="step"` on the list item.
+Numbered ordered list for sequential flows: setup instructions, or the progress of a wizard. Each step is a `Steps.Item` (Astro: `StepsItem`) or a plain `<li>`.
 
 ## Examples
 
 ### Default
 
-Three setup steps.
+Three setup steps. Without a status, every step keeps the plain numbered look.
 
 <Demo id="steps.default" />
 
-### Active step
+### Current step
 
-Highlight the current step with `aria-current="step"` on the active `<li>`.
+In a wizard, set `current` to the index of the step the user is on. Steps before it are done and show a check, the current step gets a ring and `aria-current="step"`, and the steps after it are upcoming and muted. In Astro, set `status` on each `StepsItem` (`done`, `current` or `upcoming`); in React an item's own `status` also wins over `current`.
 
 <Demo id="steps.active" />
+
+### Horizontal
+
+`orientation="horizontal"` lays the steps out in a row, joined by a line that fills in as steps are done. Use it for short labels across the top of a form.
+
+<Demo id="steps.horizontal" />
 
 ## Props
 
 <PropsTable slug="steps" />
 
+### Steps.Item
+
+| Prop        | Type                                | Default       | Description                                                                                            |
+| ----------- | ----------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------ |
+| `status`    | `'done' \| 'current' \| 'upcoming'` | —             | Where this step stands. `Steps` sets it from `current`. Leave it out for a plain numbered step.        |
+| `doneLabel` | `string`                            | `'Completed'` | Read by screen readers before a done step's content, since the check mark is decorative. Translate it. |
+
+Each item also takes the attributes of an `<li>`.
+
+## Styling
+
+The state is on each `<li>` as `data-status="done | current | upcoming"`, so plain HTML can use the same styles: put `class="var-ui-steps"` on the `<ol>` and `data-status` on each `<li>`. `aria-current="step"` on its own also marks the current step.
+
 ## Accessibility
 
-Renders an `<ol>`. Use `aria-current="step"` on the active list item so assistive tech can announce progress. Keep step labels concise and sequential.
+Renders an `<ol>`; give it an `aria-label` (such as "Checkout progress") when it shows progress. The current step has `aria-current="step"`, so assistive tech announces it as the current step. A done step starts with visually hidden text (`doneLabel`, "Completed: ") because the check mark that replaces its number is not announced. Upcoming steps are told apart by position and colour, never by colour alone: the current step also has a ring, and done steps a check. In forced-colors mode, done and current indicators are filled with the system highlight and upcoming ones are outlined.

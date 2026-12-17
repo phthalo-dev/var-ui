@@ -184,22 +184,16 @@ export default function MultiStepFormTemplate() {
         ) : (
           <Grid columns={{ base: 1, md: 2 }} gap="lg">
             <Card title="Progress" headingLevel={2}>
-              <Steps aria-label="Progress">
-                {steps.map((item, index) => (
-                  <li key={item.title} aria-current={index === step ? 'step' : undefined}>
+              <Steps current={step} aria-label="Progress">
+                {steps.map((item) => (
+                  <Steps.Item key={item.title}>
                     <Stack gap="xxs">
-                      <Text
-                        as="span"
-                        weight={index === step ? 'semibold' : 'normal'}
-                        tone={index > step ? 'secondary' : 'primary'}
-                      >
-                        {item.title}
-                      </Text>
+                      <span>{item.title}</span>
                       <Text as="span" size="sm" tone="secondary">
                         {item.description}
                       </Text>
                     </Stack>
-                  </li>
+                  </Steps.Item>
                 ))}
               </Steps>
             </Card>

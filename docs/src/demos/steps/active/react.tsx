@@ -2,10 +2,10 @@ import { Steps } from '@var-ui/react';
 
 export default function Preview() {
   return (
-    <Steps>
-      <li>Choose a plan</li>
-      <li aria-current="step">Enter billing details</li>
-      <li>Confirm purchase</li>
+    <Steps current={1} aria-label="Checkout progress">
+      <Steps.Item>Choose a plan</Steps.Item>
+      <Steps.Item>Enter billing details</Steps.Item>
+      <Steps.Item>Confirm purchase</Steps.Item>
     </Steps>
   );
 }
