@@ -61,6 +61,14 @@ const tabsVarDefinitions = {
     ...atProperty.color,
     value: t.color.border.default.var,
   },
+  /**
+   * Room kept around the tabs inside the list's scroll clip box so focus rings show. The list pads
+   * by it and pulls back out by it, so the tabs still line up with the container's edges.
+   */
+  focusGutter: {
+    ...atProperty.length,
+    value: '0.1875rem',
+  },
   /** Trailing-edge fade width for a horizontally scrolling pill row (scroll-driven; 0 at the end). */
   scrollFadeEnd: {
     ...atProperty.length,
@@ -78,18 +86,23 @@ const tabsSize = variant.enum(['sm', 'md'], { default: 'md' });
 /** `tabs` `size`: `sm` is a compact row for side panels and toolbars. */
 export type TabsSize = VariantOptions<typeof tabsSize>;
 
+const tabsOrientation = variant.enum(['horizontal', 'vertical'], { default: 'horizontal' });
+
+/** `tabs` `orientation`: a row above the panel, or a column beside it. */
+export type TabsOrientation = VariantOptions<typeof tabsOrientation>;
+
 /**
  * Tab panels for in-page content switching. Pair with the React `Tabs` compound
  * or Astro `Tabs` binding. Active tabs use `data-selected` and
  * `aria-selected="true"`; the sliding indicator is the list `::after` pseudo,
- * kept under the selected tab by `observeTabsIndicator`. `data-orientation="vertical"`
- * on the root and the list stacks the tabs in a column beside the panel.
+ * kept under the selected tab by `observeTabsIndicator`. `orientation: 'vertical'` stacks the
+ * tabs in a column beside the panel.
  */
 export const tabs = typestyles.recipe({
   name: 'tabs',
   layer: 'components',
   slots: ['root', 'list', 'tab', 'panel'],
-  variants: { appearance: tabsAppearance, size: tabsSize },
+  variants: { appearance: tabsAppearance, size: tabsSize, orientation: tabsOrientation },
   vars: tabsVarDefinitions,
   styles: ({ vars }) => {
     return {
@@ -101,12 +114,6 @@ export const tabs = typestyles.recipe({
           gridTemplateColumns: 'minmax(0, 1fr)',
           minWidth: 0,
           gap: t.space.sm.var,
-          // Vertical: the tab column sizes to its labels and the panel takes the rest.
-          '&[data-orientation="vertical"]': {
-            gridTemplateColumns: 'auto minmax(0, 1fr)',
-            alignItems: 'start',
-            gap: t.space.md.var,
-          },
         },
         // Underline tabs: a hairline rail the full width of the list, and a 2px accent indicator
         // that slides to the selected tab. The row scrolls sideways (with a trailing fade) when it
@@ -121,9 +128,9 @@ export const tabs = typestyles.recipe({
           overflowY: 'hidden',
           scrollbarWidth: 'none',
           // Room for focus rings inside the scroll container's clip box.
-          paddingBlockStart: '0.1875rem',
-          paddingInline: '0.1875rem',
-          marginInline: '-0.1875rem',
+          paddingBlockStart: vars.focusGutter.var,
+          paddingInline: vars.focusGutter.var,
+          marginInline: `calc(-1 * ${vars.focusGutter.var})`,
           ...inlineScrollFade('var-ui-tabs-underline-fade', { end: vars.scrollFadeEnd }),
           [vars.indicatorX.name]: '0rem',
           [vars.indicatorWidth.name]: '0rem',
@@ -133,8 +140,8 @@ export const tabs = typestyles.recipe({
           '&::before': {
             content: '""',
             position: 'absolute',
-            insetInlineStart: '0.1875rem',
-            insetInlineEnd: '0.1875rem',
+            insetInlineStart: vars.focusGutter.var,
+            insetInlineEnd: vars.focusGutter.var,
             bottom: 0,
             height: t.borderWidth.default.var,
             backgroundColor: vars.railColor.var,
@@ -161,18 +168,6 @@ export const tabs = typestyles.recipe({
           // Slide only once placed (`observeTabsIndicator`), never on first paint.
           '&[data-indicator-ready]::after': {
             transition: `${transitionOf('transform')}, ${transitionOf('width')}`,
-          },
-          // A column of tabs: it scrolls on the block axis, so the sideways fade is off.
-          '&[data-orientation="vertical"]': {
-            gridColumn: '1',
-            gridRow: '1',
-            flexDirection: 'column',
-            overflowX: 'hidden',
-            overflowY: 'auto',
-            animationName: 'none',
-            maskImage: 'none',
-            paddingBlock: '0.1875rem',
-            marginBlock: '-0.1875rem',
           },
         },
         tab: {
@@ -222,12 +217,6 @@ export const tabs = typestyles.recipe({
           // Block padding only: panel content lines up with the tab list's edges.
           paddingBlock: t.space.sm.var,
           paddingInline: 0,
-          // Beside a vertical list the panel's top lines up with the first tab.
-          '[data-orientation="vertical"] > &': {
-            gridColumn: '2',
-            gridRow: '1',
-            paddingBlock: 0,
-          },
         },
       },
       variants: {
@@ -242,49 +231,7 @@ export const tabs = typestyles.recipe({
           md: {},
         },
         appearance: {
-          // Vertical underline: the rail and indicator run down the list's inline-end edge,
-          // between the tabs and the panel.
-          underline: {
-            list: {
-              '&[data-orientation="vertical"]::before': {
-                insetInlineStart: 'auto',
-                insetInlineEnd: '0.1875rem',
-                top: '0.1875rem',
-                bottom: '0.1875rem',
-                width: t.borderWidth.default.var,
-                height: 'auto',
-              },
-              '&[data-orientation="vertical"]::after': {
-                left: 'auto',
-                insetInlineEnd: '0.1875rem',
-                top: 0,
-                bottom: 'auto',
-                width: vars.railWidth.var,
-                height: vars.indicatorHeight.var,
-                borderRadius: 0,
-                borderStartStartRadius: vars.railRadius.var,
-                borderEndStartRadius: vars.railRadius.var,
-                transform: `translateY(${vars.indicatorY.var})`,
-              },
-              '&[data-orientation="vertical"][data-indicator-ready]::after': {
-                transition: `${transitionOf('transform')}, ${transitionOf('height')}`,
-              },
-            },
-            tab: {
-              '[data-orientation="vertical"] > &': {
-                justifyContent: 'flex-start',
-                borderRadius: 0,
-                borderStartStartRadius: t.radius.md.var,
-                borderEndStartRadius: t.radius.md.var,
-              },
-              '[data-orientation="vertical"] > &:hover:not([data-selected])': {
-                boxShadow: `inset calc(-1 * ${vars.railWidth.var}) 0 0 ${t.color.border.strong.var}`,
-              },
-              '[data-orientation="vertical"] > &:hover:not([data-selected]):dir(rtl)': {
-                boxShadow: `inset ${vars.railWidth.var} 0 0 ${t.color.border.strong.var}`,
-              },
-            },
-          },
+          underline: {},
           // Pill tabs: a row of bordered buttons; the selected one is an inverse (ink) fill.
           // Used for page-level view switches (Documentation / Props / Styles).
           pill: {
@@ -298,16 +245,12 @@ export const tabs = typestyles.recipe({
               // While more tabs sit off an edge, that edge fades out (scroll-driven).
               ...inlineScrollFade('var-ui-tabs-scroll-fade', { end: vars.scrollFadeEnd }),
               maxWidth: '100%',
-              padding: '0.25rem',
-              margin: '-0.25rem',
+              [vars.focusGutter.name]: t.space.xxs.var,
+              padding: vars.focusGutter.var,
+              margin: `calc(-1 * ${vars.focusGutter.var})`,
               gap: t.space.xs.var,
               '&::before': { display: 'none' },
               '&::after': { display: 'none' },
-              '&[data-orientation="vertical"]': {
-                scrollSnapType: 'none',
-                padding: '0.25rem',
-                margin: '-0.25rem',
-              },
             },
             tab: {
               flexShrink: 0,
@@ -349,7 +292,95 @@ export const tabs = typestyles.recipe({
             },
           },
         },
+        // Vertical: the tab column sizes to its labels and the panel takes the rest. The list
+        // scrolls on the block axis, so the sideways fade is off.
+        orientation: {
+          horizontal: {},
+          vertical: {
+            root: {
+              gridTemplateColumns: 'auto minmax(0, 1fr)',
+              alignItems: 'start',
+              gap: t.space.md.var,
+            },
+            list: {
+              gridColumn: '1',
+              gridRow: '1',
+              flexDirection: 'column',
+              overflowX: 'hidden',
+              overflowY: 'auto',
+              animationName: 'none',
+              maskImage: 'none',
+              paddingBlock: vars.focusGutter.var,
+              marginBlock: `calc(-1 * ${vars.focusGutter.var})`,
+            },
+            // The panel's top lines up with the first tab.
+            panel: {
+              gridColumn: '2',
+              gridRow: '1',
+              paddingBlock: 0,
+            },
+          },
+        },
       },
+      compoundVariants: [
+        // Vertical underline: the rail and indicator run down the list's inline-end edge, between
+        // the tabs and the panel, and hover previews on that edge.
+        {
+          variants: { appearance: 'underline', orientation: 'vertical' },
+          style: {
+            list: {
+              '&::before': {
+                insetInlineStart: 'auto',
+                insetInlineEnd: vars.focusGutter.var,
+                top: vars.focusGutter.var,
+                bottom: vars.focusGutter.var,
+                width: t.borderWidth.default.var,
+                height: 'auto',
+              },
+              '&::after': {
+                left: 'auto',
+                insetInlineEnd: vars.focusGutter.var,
+                top: 0,
+                bottom: 'auto',
+                width: vars.railWidth.var,
+                height: vars.indicatorHeight.var,
+                borderRadius: 0,
+                borderStartStartRadius: vars.railRadius.var,
+                borderEndStartRadius: vars.railRadius.var,
+                transform: `translateY(${vars.indicatorY.var})`,
+              },
+              '&[data-indicator-ready]::after': {
+                transition: `${transitionOf('transform')}, ${transitionOf('height')}`,
+              },
+            },
+            tab: {
+              justifyContent: 'flex-start',
+              borderRadius: 0,
+              borderStartStartRadius: t.radius.md.var,
+              borderEndStartRadius: t.radius.md.var,
+              '&:hover:not([data-selected])': {
+                boxShadow: `inset calc(-1 * ${vars.railWidth.var}) 0 0 ${t.color.border.strong.var}`,
+              },
+              '&:hover:not([data-selected]):dir(rtl)': {
+                boxShadow: `inset ${vars.railWidth.var} 0 0 ${t.color.border.strong.var}`,
+              },
+            },
+          },
+        },
+        // Vertical pills: a column, no sideways scroll snapping or fade.
+        {
+          variants: { appearance: 'pill', orientation: 'vertical' },
+          style: {
+            list: {
+              overflowX: 'hidden',
+              overflowY: 'auto',
+              scrollSnapType: 'none',
+              animationName: 'none',
+              maskImage: 'none',
+            },
+          },
+        },
+      ],
     };
   },
 });

@@ -1,6 +1,11 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
-import { tabs as tabsRecipe, type TabsAppearance, type TabsSize } from '@var-ui/core/components/tabs';
+import {
+  tabs as tabsRecipe,
+  type TabsAppearance,
+  type TabsOrientation,
+  type TabsSize,
+} from '@var-ui/core/components/tabs';
 import { mergeProps } from '../utils';
 import { tabIds } from '../lib/tabIds';
 
@@ -20,7 +25,7 @@ type Props = Omit<HTMLAttributes<'div'>, 'children'> & {
    */
   panels?: boolean;
   /** `vertical` stacks the tabs in a column beside the panel; arrow up/down move between them. @default 'horizontal' */
-  orientation?: 'horizontal' | 'vertical';
+  orientation?: TabsOrientation;
   /** Underline rail or pill buttons. @default 'underline' */
   appearance?: TabsAppearance;
   /** `sm` is a compact row for side panels and toolbars. @default 'md' */
@@ -40,7 +45,7 @@ const {
   ...rest
 } = Astro.props;
 const selected = defaultValue ?? tabs[0]?.value;
-const t = tabsRecipe({ appearance, size });
+const t = tabsRecipe({ appearance, size, orientation });
 
 const panelSlots = panels
   ? await Promise.all(
@@ -56,13 +61,11 @@ const panelSlots = panels
   {...rest}
   id={id}
   data-var-ui-tabs
-  data-orientation={orientation}
   {...mergeProps(t.root, className)}
 >
   <div
     role="tablist"
     aria-orientation={orientation}
-    data-orientation={orientation}
     {...mergeProps(t.list)}
   >
     {tabs.map((tab) => {
