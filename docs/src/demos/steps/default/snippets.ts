@@ -16,7 +16,7 @@ import { Steps } from '@var-ui/astro';
   <li>Import styles</li>
   <li>Render components</li>
 </Steps>`,
-  html: `<ol class="var-ui-steps">
+  html: `<ol data-orientation="vertical" class="var-ui-steps">
   <li>Install package</li>
   <li>Import styles</li>
   <li>Render components</li>

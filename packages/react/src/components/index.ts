@@ -261,7 +261,14 @@ export { Kbd, type KbdProps } from './Kbd';
 export { Surface, type SurfaceProps } from './Surface';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { StatusDot, type StatusDotProps } from './StatusDot';
-export { Steps, type StepsProps } from './Steps';
+export {
+  Steps,
+  StepsItem,
+  type StepStatus,
+  type StepsItemProps,
+  type StepsOrientation,
+  type StepsProps,
+} from './Steps';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { ProgressCircle, type ProgressCircleProps } from './ProgressCircle';
 export { Meter, type MeterProps } from './Meter';
