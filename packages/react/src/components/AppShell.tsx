@@ -37,7 +37,8 @@ export type AppShellProps = Omit<ComponentPropsWithRef<'div'>, 'ref' | 'children
   aside?: ReactNode;
   /**
    * When `true`, renders only the main landmark — no chrome slots, skip link, or
-   * mobile provider wrapper. Useful for auth and onboarding pages.
+   * mobile provider wrapper. Useful for auth and onboarding pages. `height` and
+   * `contentPadding` still apply, to the `<main>`.
    */
   disabled?: boolean;
   /**
@@ -118,6 +119,7 @@ export function AppShell({
     height,
     variant,
     contentPadding: contentPadding ?? 'none',
+    standalone: disabled,
   });
 
   const effectiveHeaderHidden = headerHidden ?? (headroomEnabled ? !pinned : false);

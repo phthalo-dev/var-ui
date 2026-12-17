@@ -64,6 +64,26 @@ describe('createTabsController', () => {
     expect(el.querySelector('#panel-a')?.hasAttribute('hidden')).toBe(false);
   });
 
+  it('in a vertical list, ArrowDown and ArrowUp move and ArrowRight does nothing', () => {
+    const el = mountTabs();
+    el.querySelector('[role="tablist"]')!.setAttribute('aria-orientation', 'vertical');
+    createTabsController(el);
+    const tabA = el.querySelector('#tab-a') as HTMLButtonElement;
+    const tabB = el.querySelector('#tab-b') as HTMLButtonElement;
+
+    tabA.focus();
+    tabA.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(tabA.getAttribute('aria-selected')).toBe('true');
+
+    tabA.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(tabB.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabB);
+    expect(el.querySelector('#panel-b')?.hasAttribute('hidden')).toBe(false);
+
+    tabB.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(tabA.getAttribute('aria-selected')).toBe('true');
+  });
+
   it('selects first and last tabs with Home and End', () => {
     const el = mountTabs();
     createTabsController(el);

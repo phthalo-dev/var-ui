@@ -13,6 +13,10 @@ export type SlidingIndicatorCssVars = {
   readonly x: string;
   readonly width: string;
   readonly opacity: string;
+  /** Block-axis offset (px), for an indicator that can also run down a vertical list. */
+  readonly y?: string;
+  /** Block-axis size (px), with `y`. */
+  readonly height?: string;
 };
 
 export const SLIDING_INDICATOR_ATTR = 'data-indicator';
@@ -29,6 +33,14 @@ function offsetWithin(root: HTMLElement, item: HTMLElement): number {
   const rootRect = root.getBoundingClientRect();
   const itemRect = item.getBoundingClientRect();
   return itemRect.left - rootRect.left - root.clientLeft + root.scrollLeft;
+}
+
+/** Offset of `item` from the top padding edge of `root`, like `offsetWithin` on the block axis. */
+function offsetTopWithin(root: HTMLElement, item: HTMLElement): number {
+  if (item.offsetParent === root || item.parentElement === root) return item.offsetTop;
+  const rootRect = root.getBoundingClientRect();
+  const itemRect = item.getBoundingClientRect();
+  return itemRect.top - rootRect.top - root.clientTop + root.scrollTop;
 }
 
 /** Position the indicator under `active`, or hide it when there is none. */
@@ -50,6 +62,8 @@ export function positionSlidingIndicator(
   root.style.setProperty(cssVars.opacity, '1');
   root.style.setProperty(cssVars.width, `${width}px`);
   root.style.setProperty(cssVars.x, `${offsetWithin(root, active)}px`);
+  if (cssVars.y) root.style.setProperty(cssVars.y, `${offsetTopWithin(root, active)}px`);
+  if (cssVars.height) root.style.setProperty(cssVars.height, `${active.offsetHeight}px`);
   root.setAttribute(SLIDING_INDICATOR_ATTR, '');
 }
 

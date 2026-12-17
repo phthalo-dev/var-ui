@@ -46,6 +46,7 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "data-height",
       "data-variant",
       "height",
+      "standalone",
       "variant",
     ],
     "slots": {
@@ -1957,7 +1958,9 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
     "axes": [
       "appearance",
       "data-appearance",
+      "data-orientation",
       "data-size",
+      "orientation",
       "size",
     ],
     "slots": {
@@ -1967,9 +1970,12 @@ exports[`recipe class, variable and axis contract > matches the inventory snapsh
       "tab": "var-ui-tabs__tab",
     },
     "vars": [
+      "--var-ui-tabs-focusgutter",
+      "--var-ui-tabs-indicatorheight",
       "--var-ui-tabs-indicatoropacity",
       "--var-ui-tabs-indicatorwidth",
       "--var-ui-tabs-indicatorx",
+      "--var-ui-tabs-indicatory",
       "--var-ui-tabs-panelbackground",
       "--var-ui-tabs-panelborder",
       "--var-ui-tabs-railcolor",

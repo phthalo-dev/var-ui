@@ -10,6 +10,7 @@ import {
 import {
   tabs as tabsStyles,
   type TabsAppearance,
+  type TabsOrientation,
   type TabsSize,
 } from '@var-ui/core/components/tabs';
 import { observeTabsIndicator } from '@var-ui/core/components/indicators/tabs';
@@ -44,8 +45,8 @@ export type TabsProps = Omit<
   onValueChange?: (value: string) => void;
   /** Disables every tab. @default false */
   disabled?: boolean;
-  /** @default 'horizontal' */
-  orientation?: 'horizontal' | 'vertical';
+  /** `vertical` stacks the tabs in a column beside the panel; arrow up/down move between them. @default 'horizontal' */
+  orientation?: TabsOrientation;
   /** `automatic` selects a tab on focus; `manual` requires Enter/Space. @default 'automatic' */
   keyboardActivation?: RACTabsProps['keyboardActivation'];
   /** Underline rail or pill buttons. @default 'underline' */
@@ -60,13 +61,14 @@ export function Tabs({
   defaultValue,
   onValueChange,
   disabled,
+  orientation = 'horizontal',
   appearance = 'underline',
   size = 'md',
   className,
   ref,
   ...props
 }: TabsProps): JSX.Element {
-  const t = tabsStyles({ appearance, size });
+  const t = tabsStyles({ appearance, size, orientation });
   const listRef = useRef<HTMLDivElement>(null);
   const disabledKeys = tabs.filter((tab) => tab.disabled).map((tab) => tab.value);
 
@@ -81,6 +83,7 @@ export function Tabs({
       {...(props as object)}
       {...toRacProps({ disabled })}
       ref={ref}
+      orientation={orientation}
       disabledKeys={disabledKeys.length ? disabledKeys : undefined}
       selectedKey={value}
       defaultSelectedKey={defaultValue}

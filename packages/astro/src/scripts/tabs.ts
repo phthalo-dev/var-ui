@@ -58,21 +58,32 @@ export function createTabsController(root: HTMLElement): void {
 
     let nextIndex: number | null = null;
 
-    // Arrow keys follow the reading direction: in RTL, ArrowLeft moves to the next tab.
+    // A vertical list moves with ArrowUp/ArrowDown; a horizontal one with ArrowLeft/ArrowRight,
+    // following the reading direction (in RTL, ArrowLeft moves to the next tab).
+    const vertical = tablist.getAttribute('aria-orientation') === 'vertical';
     const direction =
       getComputedStyle(tablist).direction || tablist.closest('[dir]')?.getAttribute('dir');
     const rtl = direction === 'rtl';
-    const key =
-      rtl && event.key === 'ArrowLeft'
-        ? 'ArrowRight'
-        : rtl && event.key === 'ArrowRight'
-          ? 'ArrowLeft'
+    const key = vertical
+      ? event.key === 'ArrowUp'
+        ? 'previous'
+        : event.key === 'ArrowDown'
+          ? 'next'
+          : event.key
+      : event.key === 'ArrowLeft'
+        ? rtl
+          ? 'next'
+          : 'previous'
+        : event.key === 'ArrowRight'
+          ? rtl
+            ? 'previous'
+            : 'next'
           : event.key;
     switch (key) {
-      case 'ArrowLeft':
+      case 'previous':
         nextIndex = currentIndex === 0 ? tabs.length - 1 : currentIndex - 1;
         break;
-      case 'ArrowRight':
+      case 'next':
         nextIndex = currentIndex === tabs.length - 1 ? 0 : currentIndex + 1;
         break;
       case 'Home':

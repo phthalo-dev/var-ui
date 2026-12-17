@@ -31,6 +31,12 @@ const appShellContentPadding = variant.enum(['none', 'xxs', 'xs', 'sm', 'md', 'l
   default: 'none',
 });
 
+/**
+ * `true` when the `main` slot is the whole shell (React/Astro `AppShell disabled`): `height` then
+ * sizes `main` itself, since there is no root around it.
+ */
+const appShellStandalone = variant.boolean({ default: false });
+
 /** `appShell` `contentPadding` variant — design-token space steps. */
 export type AppShellContentPadding = VariantOptions<typeof appShellContentPadding>;
 
@@ -58,6 +64,7 @@ export const appShell = typestyles.recipe({
     height: appShellHeight,
     variant: appShellVariant,
     contentPadding: appShellContentPadding,
+    standalone: appShellStandalone,
   },
   vars: {
     background: {
@@ -330,17 +337,71 @@ export const appShell = typestyles.recipe({
             },
           },
         },
+        // Set on `main` too, so a standalone `main` (no root around it) keeps the padding.
         contentPadding: {
-          none: { root: { [vars.contentPadding.name]: '0rem' } },
-          xxs: { root: { [vars.contentPadding.name]: t.space.xxs.var } },
-          xs: { root: { [vars.contentPadding.name]: t.space.xs.var } },
-          sm: { root: { [vars.contentPadding.name]: t.space.sm.var } },
-          md: { root: { [vars.contentPadding.name]: t.space.md.var } },
-          lg: { root: { [vars.contentPadding.name]: t.space.lg.var } },
-          xl: { root: { [vars.contentPadding.name]: t.space.xl.var } },
-          xxxl: { root: { [vars.contentPadding.name]: t.space.xxxl.var } },
+          none: {
+            root: { [vars.contentPadding.name]: '0rem' },
+            main: { [vars.contentPadding.name]: '0rem' },
+          },
+          xxs: {
+            root: { [vars.contentPadding.name]: t.space.xxs.var },
+            main: { [vars.contentPadding.name]: t.space.xxs.var },
+          },
+          xs: {
+            root: { [vars.contentPadding.name]: t.space.xs.var },
+            main: { [vars.contentPadding.name]: t.space.xs.var },
+          },
+          sm: {
+            root: { [vars.contentPadding.name]: t.space.sm.var },
+            main: { [vars.contentPadding.name]: t.space.sm.var },
+          },
+          md: {
+            root: { [vars.contentPadding.name]: t.space.md.var },
+            main: { [vars.contentPadding.name]: t.space.md.var },
+          },
+          lg: {
+            root: { [vars.contentPadding.name]: t.space.lg.var },
+            main: { [vars.contentPadding.name]: t.space.lg.var },
+          },
+          xl: {
+            root: { [vars.contentPadding.name]: t.space.xl.var },
+            main: { [vars.contentPadding.name]: t.space.xl.var },
+          },
+          xxxl: {
+            root: { [vars.contentPadding.name]: t.space.xxxl.var },
+            main: { [vars.contentPadding.name]: t.space.xxxl.var },
+          },
+        },
+        standalone: {
+          true: {},
+          false: {},
         },
       },
+      // A standalone `main` takes the root's height: the viewport (`fill`) or its container
+      // (`stretch`), scrolling inside like the shell's `main` does.
+      compoundVariants: [
+        {
+          variants: { standalone: true, height: 'fill' },
+          style: {
+            main: {
+              boxSizing: 'border-box',
+              minHeight: '100dvh',
+              height: '100dvh',
+              maxHeight: '100dvh',
+            },
+          },
+        },
+        {
+          variants: { standalone: true, height: 'stretch' },
+          style: {
+            main: {
+              boxSizing: 'border-box',
+              height: '100%',
+              maxHeight: '100%',
+            },
+          },
+        },
+      ],
     };
   },
 });

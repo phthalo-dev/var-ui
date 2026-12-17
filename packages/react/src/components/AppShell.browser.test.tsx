@@ -179,3 +179,55 @@ describe('useHeadroom on the window', () => {
     await expect.element(status).toHaveTextContent('Header shown');
   });
 });
+
+describe('AppShell disabled', () => {
+  const saveDraft = () => page.getByRole('button', { name: 'Save draft' });
+  const inset = () => {
+    const outer = main().element().getBoundingClientRect();
+    const inner = saveDraft().element().getBoundingClientRect();
+    return { top: inner.top - outer.top, left: inner.left - outer.left };
+  };
+
+  test('renders only main, which fills the viewport and scrolls inside', async () => {
+    await page.viewport(1024, 700);
+    renderUI(<Shell disabled />);
+    await expect.element(main()).toBeVisible();
+    await expect.element(header()).not.toBeInTheDocument();
+    await expect.element(skipLink()).not.toBeInTheDocument();
+    const box = main().element().getBoundingClientRect();
+    expect(box.top).toBe(0);
+    expect(box.height).toBe(700);
+    expect(inset()).toEqual({ top: 0, left: 0 });
+
+    await scrollTo(main().element(), 500);
+    expect(main().element().scrollTop).toBe(500);
+    expect(document.scrollingElement!.scrollTop).toBe(0);
+  });
+
+  test('keeps contentPadding around the content', async () => {
+    await page.viewport(1024, 700);
+    renderUI(<Shell disabled contentPadding="lg" />);
+    const { top, left } = inset();
+    expect(top).toBeGreaterThan(0);
+    expect(left).toBe(top);
+    expect(main().element().getBoundingClientRect().height).toBe(700);
+  });
+
+  test('height="stretch" fills its container and height="auto" fits the content', async () => {
+    await page.viewport(1024, 700);
+    const { rerender } = renderUI(
+      <div style={{ height: 400 }}>
+        <Shell disabled height="stretch" contentPadding="md" />
+      </div>,
+    );
+    expect(main().element().getBoundingClientRect().height).toBe(400);
+    expect(main().element().scrollHeight).toBeGreaterThan(400);
+
+    rerender(
+      <div style={{ height: 400 }}>
+        <Shell disabled height="auto" />
+      </div>,
+    );
+    expect(main().element().getBoundingClientRect().height).toBeGreaterThan(3000);
+  });
+});

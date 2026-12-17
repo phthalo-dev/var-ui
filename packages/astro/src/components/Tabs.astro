@@ -1,6 +1,11 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
-import { tabs as tabsRecipe, type TabsAppearance, type TabsSize } from '@var-ui/core/components/tabs';
+import {
+  tabs as tabsRecipe,
+  type TabsAppearance,
+  type TabsOrientation,
+  type TabsSize,
+} from '@var-ui/core/components/tabs';
 import { mergeProps } from '../utils';
 import { tabIds } from '../lib/tabIds';
 
@@ -19,6 +24,8 @@ type Props = Omit<HTMLAttributes<'div'>, 'children'> & {
    * any layout region (the tabs find their panels by id, not by DOM nesting). @default true
    */
   panels?: boolean;
+  /** `vertical` stacks the tabs in a column beside the panel; arrow up/down move between them. @default 'horizontal' */
+  orientation?: TabsOrientation;
   /** Underline rail or pill buttons. @default 'underline' */
   appearance?: TabsAppearance;
   /** `sm` is a compact row for side panels and toolbars. @default 'md' */
@@ -31,13 +38,14 @@ const {
   defaultValue,
   id = `tabs-${Math.random().toString(36).slice(2, 8)}`,
   panels = true,
+  orientation = 'horizontal',
   appearance = 'underline',
   size = 'md',
   className,
   ...rest
 } = Astro.props;
 const selected = defaultValue ?? tabs[0]?.value;
-const t = tabsRecipe({ appearance, size });
+const t = tabsRecipe({ appearance, size, orientation });
 
 const panelSlots = panels
   ? await Promise.all(
@@ -49,8 +57,17 @@ const panelSlots = panels
   : [];
 ---
 
-<div {...rest} id={id} data-var-ui-tabs {...mergeProps(t.root, className)}>
-  <div role="tablist" {...mergeProps(t.list)}>
+<div
+  {...rest}
+  id={id}
+  data-var-ui-tabs
+  {...mergeProps(t.root, className)}
+>
+  <div
+    role="tablist"
+    aria-orientation={orientation}
+    {...mergeProps(t.list)}
+  >
     {tabs.map((tab) => {
       const ids = tabIds(id, tab.value);
       return (
