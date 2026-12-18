@@ -69,7 +69,13 @@ export type OverlayRoot = {
   triggerRef: MutableRefObject<HTMLElement | null>;
 };
 
-type Stash = { event: Event | null; reason?: OverlayOpenChangeReason; at?: number };
+type Stash = {
+  event: Event | null;
+  reason?: OverlayOpenChangeReason;
+  at?: number;
+  /** For a focus loss: the pointerdown/keydown it happened during, if any. */
+  gesture?: Event | null;
+};
 
 const TRIGGER_KEYS = new Set(['Enter', ' ', 'ArrowDown', 'ArrowUp']);
 
@@ -123,6 +129,9 @@ export function useOverlayRoot({
     latest.current = { open, isControlled, onOpenChange };
   });
   const stashRef = useRef<Stash | null>(null);
+  /** The latest pointerdown/keydown seen while open, and the one the last request came from. */
+  const gestureRef = useRef<Event | null>(null);
+  const answeredRef = useRef<Event | null>(null);
 
   /** Focus the trigger when focus is inside the popup (closing would drop it to `<body>`). */
   const returnFocusToTrigger = () => {
@@ -137,6 +146,18 @@ export function useOverlayRoot({
     stashRef.current = null;
     const { open: current, isControlled: controlled, onOpenChange: handler } = latest.current;
     if (next === current) return false;
+    // One gesture, one request: focus leaving as part of a press that already asked to close
+    // (and was declined, or the parent kept `open`) does not ask again (#451).
+    if (
+      !next &&
+      !options?.reason &&
+      stash?.reason === 'focus' &&
+      stash.gesture &&
+      stash.gesture === answeredRef.current
+    ) {
+      return false;
+    }
+    answeredRef.current = gestureRef.current;
     const event = options?.event ?? stash?.event ?? null;
     const details: OverlayChangeEventDetails = createOverlayChangeDetails({
       reason:
@@ -204,7 +225,10 @@ export function useOverlayRoot({
     on(triggerEl, 'pointerenter', (e) => stash(e, 'hover'));
     on(triggerEl, 'pointerleave', (e) => stash(e, 'hover'));
     on(triggerEl, 'focusin', (e) => stash(e, 'focus'));
-    on(triggerEl, 'focusout', (e) => stash(e, 'focus'));
+    on<FocusEvent>(triggerEl, 'focusout', (e) => {
+      // Focus moving from the trigger into its own popup is not a cause (#452).
+      if (!contains(popupEl, e.relatedTarget)) stash(e, 'focus');
+    });
     on(popupEl, 'pointerleave', (e) => stash(e, 'hover'));
     return () => cleanups.forEach((cleanup) => cleanup());
   }, [triggerEl, popupEl]);
@@ -212,19 +236,26 @@ export function useOverlayRoot({
   // Document listeners while the overlay is in the tree.
   useEffect(() => {
     if (!open) return;
+    gestureRef.current = null;
     const outside = (target: EventTarget | null) =>
       !contains(popupRef.current, target) && !contains(triggerRef.current, target);
+    // A new gesture starts: a cause stashed by an earlier one that changed nothing is stale (#452).
+    // The trigger's own listeners run after these (window capture), so they still record it.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') stashRef.current = { event, reason: 'escape-key' };
+      gestureRef.current = event;
+      stashRef.current = event.key === 'Escape' ? { event, reason: 'escape-key' } : null;
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (outside(event.target)) stashRef.current = { event, reason: 'outside-press' };
+      gestureRef.current = event;
+      stashRef.current = outside(event.target) ? { event, reason: 'outside-press' } : null;
     };
     const onFocusOut = (event: FocusEvent) => {
       const from = event.target;
       const to = event.relatedTarget;
       const leaving = !outside(from) && outside(to);
-      if (leaving && to !== null) stashRef.current = { event, reason: 'focus' };
+      if (leaving && to !== null) {
+        stashRef.current = { event, reason: 'focus', gesture: gestureRef.current };
+      }
     };
     // `window`, not `document`: window capture runs before every document capture listener, so the
     // cause is recorded before another hook's listener (react-aria shells in `NativePopover` close

@@ -440,6 +440,60 @@ describe('Menu on a native popover', () => {
   });
 });
 
+describe('Menu after a declined close (#451, #452)', () => {
+  /** A menu whose consumer vetoes every close; it starts open. */
+  type Log = (open: boolean, reason: string) => void;
+  function Vetoing({ onOpenChange }: { onOpenChange: Log }) {
+    return (
+      <>
+        <button type="button">outside</button>
+        <Menu.Root
+          defaultOpen
+          onOpenChange={(next, details) => {
+            onOpenChange(next, details.reason);
+            if (!next) details.cancel();
+          }}
+        >
+          <Menu.Trigger>
+            <button type="button">Song</button>
+          </Menu.Trigger>
+          <Menu.Popup aria-label="Song actions">
+            <Menu.Item id="share">Share</Menu.Item>
+          </Menu.Popup>
+        </Menu.Root>
+      </>
+    );
+  }
+
+  test('one outside click asks to close once, not again as focus', async () => {
+    const onOpenChange = vi.fn<Log>();
+    renderUI(<Vetoing onOpenChange={onOpenChange} />);
+    await expect.element(menu()).toBeVisible();
+    await userEvent.click(page.getByRole('button', { name: 'outside' }));
+    await raf();
+    expect(onOpenChange.mock.calls).toEqual([[false, 'outside-press']]);
+    await expect.element(menu()).toBeVisible();
+  });
+
+  test('Escape and choosing an item still ask to close, with their own reasons', async () => {
+    const onOpenChange = vi.fn<Log>();
+    renderUI(<Vetoing onOpenChange={onOpenChange} />);
+    await expect.element(menu()).toBeVisible();
+    // Declined: the menu stays open with focus on the trigger.
+    await userEvent.click(trigger());
+    await expect.element(menu()).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(item('Share'));
+    await raf();
+    expect(onOpenChange.mock.calls).toEqual([
+      [false, 'trigger-press'],
+      [false, 'escape-key'],
+      [false, 'imperative'],
+    ]);
+    await expect.element(menu()).toBeVisible();
+  });
+});
+
 describe('Menu presets on a native popover', () => {
   test('a list of preset menus mounts no popover until one opens (#237)', async () => {
     const sections = [{ items: [{ id: 'play', label: 'Play' }] }];
