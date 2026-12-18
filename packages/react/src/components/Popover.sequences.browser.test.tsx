@@ -65,17 +65,4 @@ describeOverlaySequences({
     clickInside,
     ...act.parent(),
   ],
-  known: [
-    {
-      // The 500ms gesture window behind light-dismiss reasons also counts pointer presses inside
-      // the popup, so a script toggle right after one is reported as `outside-press`.
-      bug: '#453, a script toggle right after a press inside reports outside-press',
-      when: (_, sequence) =>
-        sequence.some(
-          (a, i) =>
-            (a === hide || a === show) &&
-            (sequence[i - 1] === closePress || sequence[i - 1] === clickInside),
-        ),
-    },
-  ],
 });

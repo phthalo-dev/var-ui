@@ -120,6 +120,22 @@ describe('reasons', () => {
     await expect.element(details()).not.toBeInTheDocument();
     expect(reasons(onOpenChange)).toEqual([[false, 'close-press']]);
   });
+
+  test('a script toggle right after a press inside is imperative, not outside-press (#453)', async () => {
+    const onOpenChange = vi.fn<OverlayOpenChangeHandler>();
+    renderUI(<TestPopover defaultOpen onOpenChange={onOpenChange} />);
+    const popup = details().element() as HTMLElement;
+    await userEvent.click(nameField());
+    popup.hidePopover();
+    await expect.element(details()).not.toBeInTheDocument();
+    await userEvent.click(page.getByRole('button', { name: 'outside' }));
+    popup.showPopover();
+    await expect.element(details()).toBeVisible();
+    expect(reasons(onOpenChange)).toEqual([
+      [false, 'imperative'],
+      [true, 'imperative'],
+    ]);
+  });
 });
 
 describe('focus and semantics', () => {
