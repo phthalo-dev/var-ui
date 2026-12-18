@@ -342,6 +342,8 @@ function AuditLog() {
 
   It changes nothing in the API, and it is the main implementation risk (see [Risks](#risks-and-open-questions)).
 
+  A working proof of concept of this use case, with the API above, is in [`packages/react/src/experimental/table-poc`](../packages/react/src/experimental/table-poc/README.md). Run `vp dev` in `examples/vite-app` and open `/million-rows.html`. In Chromium, dragging the real scrollbar thumb lands on the matching row (middle → row ~500,000, end → row 1,000,000), and small scrolls move one to one across page boundaries. Its README lists what is still unchecked: Firefox, WebKit, macOS trackpads and screen readers.
+
 - With `selectAll: 'all'`, "Select all 1,000,000" sets the selection to `{ all: true, except: [...] }`. The bulk-action handler then sends a query to the server, not a list of ids (see [Selection at scale](#selection-at-scale)).
 
 ### 3. A wide table with pinned columns, in either direction
@@ -863,7 +865,7 @@ The Astro `Table` stays static. Pinned columns are CSS, so they may come to Astr
 
 ## Risks and open questions
 
-1. **Controlled scroll for a million rows.** The riskiest piece, so it gets a spike (3a) before `useDataTable` builds on it. It has to handle scrollbar dragging, keyboard End, `scrollToIndex`, the focused row staying mounted, and screen-reader virtual cursors, in Chromium, Firefox and WebKit.
+1. **Controlled scroll for a million rows.** The riskiest piece, so it gets a spike (3a) before `useDataTable` builds on it. The [proof of concept](../packages/react/src/experimental/table-poc/README.md) on this branch is that spike's starting point. It has to handle scrollbar dragging, keyboard End, `scrollToIndex`, the focused row staying mounted, and screen-reader virtual cursors, in Chromium, Firefox and WebKit.
 2. **One composite hook or two.** `useTable` and `useDataTable`, or one `useTable` that takes `data` or `load` (alternative 3)?
 3. **Names.** `useTable` is also the name of a React Aria hook, and close to TanStack's `useReactTable`; autocomplete will show both in apps that use them. `features` or `plugins`? Should the `TableFeature` contract be public so apps can write their own features?
 4. **`selection.value` as a union.** The opt-in keeps old code working, but a union is awkward in TypeScript. Alternative: a separate `selection.allSelected` flag plus `except`.
