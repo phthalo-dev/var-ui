@@ -24,6 +24,7 @@
     "@var-ui/docs-components": "workspace:*",
     "@var-ui/icons": "workspace:*",
     "@var-ui/react": "workspace:*",
+    "@var-ui/templates": "workspace:*",
     "astro": "catalog:",
     "highlight.js": "^11.11.1",
     "react": "catalog:",

@@ -6,6 +6,21 @@ export type Catalog = {
   guides: GuideRecord[];
   // Absent in catalogs generated before `var-ui tokens` (#218).
   tokens?: TokenRecord[];
+  // Absent in catalogs generated before `var-ui template` (#460).
+  templates?: TemplateRecord[];
+};
+
+export type TemplateFramework = 'react' | 'astro';
+
+/** One page template, from `packages/templates`. */
+export type TemplateRecord = {
+  name: string; // 'dashboard'
+  title: string;
+  description: string;
+  components: string[];
+  docsPath: string; // '/templates/dashboard'
+  // The file each framework's version copies in, as it is.
+  files: { react: string; astro?: string };
 };
 
 /** One design token, from `listDesignTokens()` in `@var-ui/core`. */

@@ -1,0 +1,183 @@
+---
+/**
+ * Dashboard: stat cards, a goal meter, recent activity and a top-accounts list inside the app shell.
+ *
+ * The Astro version of the React template. The four stat cards sit in a `Grid` that goes from one
+ * column on phones to two, then four, on wider screens; below them the goal meter and the activity
+ * timeline share a row. `@var-ui/astro` has no `Table`, so the top accounts are a divided list of
+ * rows instead (swap in a plain `<table>` if you need one).
+ *
+ * Scaffold it with `npx @var-ui/cli template dashboard src/pages/dashboard.astro --astro`.
+ */
+import {
+  AppShell,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Divider,
+  Grid,
+  Heading,
+  HStack,
+  Meter,
+  MobileNav,
+  MobileNavToggle,
+  SideNav,
+  SideNavHeading,
+  SideNavItem,
+  SideNavSection,
+  Stack,
+  Text,
+  Timeline,
+  TimelineItem,
+  TopNav,
+  TopNavHeading,
+  TopNavItem,
+} from '@var-ui/astro';
+
+const current = 'dashboard';
+
+const nav = [
+  {
+    title: 'Workspace',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', href: '/' },
+      { id: 'projects', label: 'Projects', href: '/projects' },
+      { id: 'activity', label: 'Activity', href: '/activity' },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [
+      { id: 'favourites', label: 'Favourites', href: '/favourites' },
+      { id: 'settings', label: 'Settings', href: '/settings' },
+    ],
+  },
+];
+
+const stats = [
+  { label: 'Revenue', value: '$48,250', delta: '+12%', tone: 'success', note: 'vs. last month' },
+  { label: 'Active users', value: '2,431', delta: '+4%', tone: 'success', note: 'vs. last month' },
+  { label: 'Churn', value: '1.8%', delta: '+0.3%', tone: 'danger', note: 'vs. last month' },
+  { label: 'Open tickets', value: '37', delta: '−9', tone: 'success', note: 'since Monday' },
+] as const;
+
+const activity = [
+  { title: 'Invoice paid', description: 'Northwind settled INV-2041 ($6,400)', timestamp: '10 min ago' },
+  { title: 'Plan upgraded', description: 'Globex moved from Starter to Pro', timestamp: '2 hours ago' },
+  { title: 'Ticket escalated', description: 'Initech: export fails on large files', timestamp: 'Yesterday' },
+  { title: 'New signup', description: 'Umbrella Labs started a trial', timestamp: '2 days ago' },
+];
+
+const accounts = [
+  { name: 'Northwind', plan: 'Enterprise', status: 'Active', tone: 'success', mrr: '$6,400' },
+  { name: 'Globex', plan: 'Pro', status: 'Active', tone: 'success', mrr: '$2,150' },
+  { name: 'Initech', plan: 'Pro', status: 'At risk', tone: 'warning', mrr: '$1,980' },
+  { name: 'Umbrella Labs', plan: 'Trial', status: 'Trial', tone: 'info', mrr: '$0' },
+] as const;
+---
+
+<AppShell contentPadding="lg">
+  <TopNav slot="topNav">
+    <TopNavHeading slot="heading" heading="Acme" headingHref="/" />
+    <TopNavItem label="Product" href="#" selected />
+    <TopNavItem label="Docs" href="#" />
+    <HStack slot="end" gap="sm" align="center">
+      <MobileNavToggle />
+      <Avatar name="Jamie Rivera" size="sm" />
+    </HStack>
+  </TopNav>
+
+  <SideNav slot="sideNav">
+    <SideNavHeading slot="header" heading="Acme" superheading="Workspace" />
+    {
+      nav.map((section) => (
+        <SideNavSection title={section.title}>
+          {section.items.map((item) => (
+            <SideNavItem label={item.label} href={item.href} selected={item.id === current} />
+          ))}
+        </SideNavSection>
+      ))
+    }
+  </SideNav>
+
+  <MobileNav slot="mobileNav" header="Acme">
+    {
+      nav.map((section) => (
+        <SideNavSection title={section.title}>
+          {section.items.map((item) => (
+            <SideNavItem label={item.label} href={item.href} selected={item.id === current} />
+          ))}
+        </SideNavSection>
+      ))
+    }
+  </MobileNav>
+
+  <Stack gap="lg">
+    <HStack justify="between" align="center" gap="md" wrap>
+      <Stack gap="xxs" align="start">
+        <Heading level={1} size="lg">Dashboard</Heading>
+        <Text tone="secondary">Your workspace at a glance for March.</Text>
+      </Stack>
+      <HStack gap="sm">
+        <Button appearance="outline">Export</Button>
+        <Button>New report</Button>
+      </HStack>
+    </HStack>
+
+    <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="md">
+      {
+        stats.map((stat) => (
+          <Card title={stat.label} headingLevel={2}>
+            <Badge slot="title-end" tone={stat.tone}>
+              {stat.delta}
+            </Badge>
+            <Stack gap="xxs" align="start">
+              <Text size="xl" weight="semibold">{stat.value}</Text>
+              <Text size="sm" tone="secondary">{stat.note}</Text>
+            </Stack>
+          </Card>
+        ))
+      }
+    </Grid>
+
+    <Grid columns={{ base: 1, lg: 2 }} gap="md">
+      <Card title="Quarterly goal" headingLevel={2} description="New revenue toward Q1 target">
+        <Stack gap="md">
+          <Meter label="$144,750 of $200,000" value={72} low={40} high={70} optimum={100} />
+          <Text size="sm" tone="secondary">
+            18 days left in the quarter. At the current pace you reach the target on March 27.
+          </Text>
+        </Stack>
+      </Card>
+      <Card title="Recent activity" headingLevel={2}>
+        <Timeline size="sm">
+          {activity.map((event) => <TimelineItem {...event} />)}
+        </Timeline>
+      </Card>
+    </Grid>
+
+    <Card title="Top accounts" headingLevel={2}>
+      <Button slot="title-end" size="sm" appearance="ghost" href="#">View all</Button>
+      <Stack gap="sm">
+        {
+          accounts.map((account, index) => (
+            <Fragment>
+              {index > 0 && <Divider />}
+              <HStack justify="between" align="center" gap="md" wrap>
+                <Stack gap="none" align="start">
+                  <Text weight="medium">{account.name}</Text>
+                  <Text size="sm" tone="secondary">{account.plan}</Text>
+                </Stack>
+                <HStack gap="md" align="center">
+                  <Badge tone={account.tone}>{account.status}</Badge>
+                  <Text mono>{account.mrr}</Text>
+                </HStack>
+              </HStack>
+            </Fragment>
+          ))
+        }
+      </Stack>
+    </Card>
+  </Stack>
+</AppShell>

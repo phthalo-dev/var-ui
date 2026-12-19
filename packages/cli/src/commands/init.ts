@@ -65,6 +65,8 @@ export function renderAgentsBlock(catalog: Catalog): string {
     '',
     'CLI: `npx @var-ui/cli component <Name>`, `npx @var-ui/cli search <query>`, `npx @var-ui/cli tokens <query>` (CSS variable names), `npx @var-ui/cli docs getting-started`. Bare `npx var-ui` is unreliable.',
     '',
+    'Starting a new page? Copy a template instead of composing one from scratch: `npx @var-ui/cli template --list`, then `npx @var-ui/cli template <name> <path>`.',
+    '',
     ...(rules
       ? [
           `## Rules`,

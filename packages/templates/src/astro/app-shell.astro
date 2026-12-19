@@ -1,0 +1,115 @@
+---
+/**
+ * App shell: top nav, side nav, mobile nav drawer and a page header.
+ *
+ * The Astro version of the React template. The side nav and the mobile drawer render the same
+ * links, so below the `md` breakpoint the hamburger in the top nav opens them in a drawer.
+ * `current` marks the page you are on; pass it from your layout.
+ *
+ * Scaffold it with `npx @var-ui/cli template app-shell src/layouts/AppShell.astro --astro`.
+ */
+import {
+  AppShell,
+  Avatar,
+  Breadcrumbs,
+  Button,
+  Card,
+  Heading,
+  HStack,
+  MobileNav,
+  MobileNavToggle,
+  SideNav,
+  SideNavHeading,
+  SideNavItem,
+  SideNavSection,
+  Stack,
+  Text,
+  TopNav,
+  TopNavHeading,
+  TopNavItem,
+} from '@var-ui/astro';
+
+type Props = { current?: string };
+
+const { current = 'home' } = Astro.props;
+
+const nav = [
+  {
+    title: 'Workspace',
+    items: [
+      { id: 'home', label: 'Home', href: '/' },
+      { id: 'projects', label: 'Projects', href: '/projects' },
+      { id: 'activity', label: 'Activity', href: '/activity' },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [
+      { id: 'favourites', label: 'Favourites', href: '/favourites' },
+      { id: 'settings', label: 'Settings', href: '/settings' },
+    ],
+  },
+];
+
+const page = nav.flatMap((section) => section.items).find((item) => item.id === current);
+---
+
+<AppShell contentPadding="lg">
+  <TopNav slot="topNav">
+    <TopNavHeading slot="heading" heading="Acme" headingHref="/" />
+    <TopNavItem label="Product" href="#" selected />
+    <TopNavItem label="Docs" href="#" />
+    <TopNavItem label="Support" href="#" />
+    <HStack slot="end" gap="sm" align="center">
+      <MobileNavToggle />
+      <Avatar name="Jamie Rivera" size="sm" />
+    </HStack>
+  </TopNav>
+
+  <SideNav slot="sideNav">
+    <SideNavHeading slot="header" heading="Acme" superheading="Workspace" />
+    {
+      nav.map((section) => (
+        <SideNavSection title={section.title}>
+          {section.items.map((item) => (
+            <SideNavItem label={item.label} href={item.href} selected={item.id === current} />
+          ))}
+        </SideNavSection>
+      ))
+    }
+  </SideNav>
+
+  <MobileNav slot="mobileNav" header="Acme">
+    {
+      nav.map((section) => (
+        <SideNavSection title={section.title}>
+          {section.items.map((item) => (
+            <SideNavItem label={item.label} href={item.href} selected={item.id === current} />
+          ))}
+        </SideNavSection>
+      ))
+    }
+  </MobileNav>
+
+  <Stack gap="lg">
+    <Stack gap="xs">
+      <Breadcrumbs
+        items={[
+          { id: 'workspace', label: 'Workspace', href: '/' },
+          { id: 'page', label: page?.label ?? '' },
+        ]}
+      />
+      <HStack justify="between" align="center" gap="md" wrap>
+        <Heading level={1} size="lg">{page?.label}</Heading>
+        <Button>Create</Button>
+      </HStack>
+    </Stack>
+    <Card>
+      <slot>
+        <Text tone="secondary">
+          Page content goes here. Swap this card for one of the other templates' bodies.
+        </Text>
+      </slot>
+    </Card>
+  </Stack>
+</AppShell>

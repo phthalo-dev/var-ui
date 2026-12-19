@@ -1,0 +1,54 @@
+---
+/**
+ * One page template on its own, filling the viewport: the iframe on its docs page and in the
+ * theme playground (`?playground` paints it with the playground's draft theme). Astro templates
+ * render here when the framework switch is on Astro and the template has an Astro version.
+ */
+export const prerender = false;
+
+import { defaultThemeClassName } from '@var-ui/core';
+import FontPreload from '../../../components/FontPreload.astro';
+import DocsThemeScript from '../../../components/DocsThemeScript.astro';
+import TemplatePreview from '../../../components/templates/TemplatePreview';
+import { getTemplate } from '../../../data/templates';
+
+const entry = getTemplate(Astro.params.name ?? '');
+if (!entry) {
+  return new Response(null, { status: 404, statusText: 'Not Found' });
+}
+
+const playground = Astro.url.searchParams.has('playground');
+const astroTemplates = import.meta.glob<{ default: (props: object) => unknown }>(
+  '../../../../../packages/templates/src/astro/*.astro',
+);
+const loadAstro =
+  !playground && Astro.locals.framework === 'astro' && entry.astro
+    ? Object.entries(astroTemplates).find(([file]) => file.endsWith(`/${entry.name}.astro`))?.[1]
+    : undefined;
+const AstroTemplate = loadAstro ? (await loadAstro()).default : undefined;
+---
+
+<html lang="en" class={defaultThemeClassName}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{`${entry.title} template preview · Var UI`}</title>
+    <DocsThemeScript />
+    <link rel="stylesheet" href={`${import.meta.env.BASE_URL}typestyles.css`} />
+    <FontPreload />
+  </head>
+  <body>
+    {
+      AstroTemplate ? (
+        <AstroTemplate />
+      ) : (
+        <TemplatePreview client:only="react" name={entry.name} playground={playground} />
+      )
+    }
+  </body>
+</html>
+
+<script>
+  import '../../../../typestyles-entry.ts';
+</script>
