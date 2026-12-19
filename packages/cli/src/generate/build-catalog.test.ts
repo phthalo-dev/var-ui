@@ -36,6 +36,7 @@ describe('defaultRepoPaths', () => {
       repoRoot: '/repo',
       docsContent: '/repo/docs/content',
       docsDemos: '/repo/docs/src/demos',
+      docsTemplates: '/repo/docs/src/templates',
       astroComponents: '/repo/packages/astro/src/components',
       propsDir: '/repo/docs/src/generated/props',
       publicDir: '/repo/docs/public',

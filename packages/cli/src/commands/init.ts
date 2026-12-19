@@ -63,7 +63,7 @@ export function renderAgentsBlock(catalog: Catalog): string {
     '',
     'Install `@var-ui/react`, `@var-ui/core`, and optionally `@var-ui/icons`. Peers: `typestyles`, `react`, `react-dom`, `react-aria-components`. Import `@var-ui/core/styles.css` once in the app. `typestyles` is a peer: install it too. Do not add `@typestyles/vite` unless extracting custom CSS.',
     '',
-    'CLI: `npx @var-ui/cli component <Name>`, `npx @var-ui/cli search <query>`, `npx @var-ui/cli tokens <query>` (CSS variable names), `npx @var-ui/cli docs getting-started`. Bare `npx var-ui` is unreliable.',
+    'CLI: `npx @var-ui/cli component <Name>`, `npx @var-ui/cli search <query>`, `npx @var-ui/cli tokens <query>` (CSS variable names), `npx @var-ui/cli docs getting-started`, `npx @var-ui/cli template --list` (whole-page starting points). Bare `npx var-ui` is unreliable.',
     '',
     ...(rules
       ? [

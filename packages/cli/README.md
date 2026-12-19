@@ -29,6 +29,7 @@ pnpm add -D @var-ui/cli
 | `var-ui search`    | Ranked search across components and guides |
 | `var-ui docs`      | Look up a guide or list all                |
 | `var-ui tokens`    | List design tokens and their CSS variables |
+| `var-ui template`  | List, print or copy page templates         |
 
 ```bash
 npx @var-ui/cli --help
@@ -47,6 +48,18 @@ pnpm dlx @var-ui/cli component --list
 | `all`     | all three                  |
 
 Repeat the flag or comma-separate targets for several. Without `--agent`, `init` writes `AGENTS.md` and updates any of the other files that already exist. The block sits between `<!-- var-ui-agents:start -->` and `<!-- var-ui-agents:end -->` markers, so re-running `init` after an upgrade replaces it in place and leaves the rest of the file alone.
+
+### Page templates
+
+`var-ui template [--list] [--json]` lists the page templates: an app shell, a dashboard, a table page, a detail page, settings (page and dialog), login, a multi-step form, AI chat and onboarding. Each is one self-contained file that imports only from the published Var UI packages, so it runs as is in an app set up as in [Getting started](https://var-ui.dev/docs/getting-started). Preview them at [var-ui.dev/templates](https://var-ui.dev/templates).
+
+```bash
+var-ui template table-page                      # print it
+var-ui template table-page src/pages/           # write src/pages/TablePage.tsx
+var-ui template app-shell src/Shell.astro --astro   # the Astro version, where there is one
+```
+
+`template` never overwrites: an existing file is an error unless you pass `--force`.
 
 ### Design tokens
 

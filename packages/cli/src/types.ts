@@ -6,6 +6,20 @@ export type Catalog = {
   guides: GuideRecord[];
   // Absent in catalogs generated before `var-ui tokens` (#218).
   tokens?: TokenRecord[];
+  // Absent in catalogs generated before `var-ui template` (#460).
+  templates?: TemplateRecord[];
+};
+
+/** One page template, from `docs/src/templates`, for `var-ui template`. */
+export type TemplateRecord = {
+  slug: string; // 'table-page'
+  title: string;
+  kind: string; // 'table', 'form', … (registry kind key)
+  description: string;
+  components: string[]; // component slugs it is built from
+  docsPath: string; // '/templates/table-page'
+  react: string; // the whole react.tsx file
+  astro?: string; // the whole astro.astro file, when there is one
 };
 
 /** One design token, from `listDesignTokens()` in `@var-ui/core`. */

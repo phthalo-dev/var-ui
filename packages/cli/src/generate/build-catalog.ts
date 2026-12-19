@@ -9,6 +9,7 @@ import type {
   ComponentRecord,
   GuideRecord,
   PropRow,
+  TemplateRecord,
   TokenRecord,
 } from '../types';
 // @ts-expect-error TS5097: the Node generate entry resolves sibling imports with a .ts extension
@@ -18,6 +19,7 @@ export type RepoPaths = {
   repoRoot: string;
   docsContent: string;
   docsDemos: string;
+  docsTemplates: string;
   astroComponents: string;
   propsDir: string;
   publicDir: string;
@@ -54,6 +56,7 @@ export function defaultRepoPaths(repoRoot: string): RepoPaths {
     repoRoot,
     docsContent: join(repoRoot, 'docs/content'),
     docsDemos: join(repoRoot, 'docs/src/demos'),
+    docsTemplates: join(repoRoot, 'docs/src/templates'),
     astroComponents: join(repoRoot, 'packages/astro/src/components'),
     propsDir: join(repoRoot, 'docs/src/generated/props'),
     publicDir: join(repoRoot, 'docs/public'),
@@ -116,7 +119,42 @@ export async function buildCatalog(paths: RepoPaths, version: string): Promise<C
     components,
     guides: await loadGuides(paths, transformMdx),
     tokens: await loadTokens(paths.repoRoot),
+    templates: await loadTemplates(paths.docsTemplates),
   };
+}
+
+type TemplateRegistryEntry = Omit<TemplateRecord, 'docsPath' | 'react' | 'astro'> & {
+  astro: boolean;
+};
+
+/** Page templates for `var-ui template`: the registry plus each template's own files, verbatim. */
+export async function loadTemplates(docsTemplates: string): Promise<TemplateRecord[]> {
+  const { templateRegistry } = (await import(
+    pathToFileURL(join(docsTemplates, 'registry.ts')).href
+  )) as { templateRegistry: TemplateRegistryEntry[] };
+  return templateRegistry.map((entry) => {
+    const reactPath = join(docsTemplates, entry.slug, 'react.tsx');
+    const astroPath = join(docsTemplates, entry.slug, 'astro.astro');
+    if (!existsSync(reactPath)) {
+      throw new Error(`Missing react.tsx for template "${entry.slug}"`);
+    }
+    if (entry.astro && !existsSync(astroPath)) {
+      throw new Error(`Missing astro.astro for template "${entry.slug}"`);
+    }
+    const record: TemplateRecord = {
+      slug: entry.slug,
+      title: entry.title,
+      kind: entry.kind,
+      description: entry.description,
+      components: entry.components,
+      docsPath: `/templates/${entry.slug}`,
+      react: readFileSync(reactPath, 'utf8'),
+    };
+    if (entry.astro) {
+      record.astro = readFileSync(astroPath, 'utf8');
+    }
+    return record;
+  });
 }
 
 /**

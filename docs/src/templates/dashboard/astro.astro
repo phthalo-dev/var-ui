@@ -1,0 +1,160 @@
+---
+/**
+ * Dashboard template. Import `@var-ui/core/styles.css` once in your layout and put the
+ * theme class on `<html>` (see https://var-ui.dev/docs/installation). Replace the sample
+ * figures, activity and deployments with data from your API.
+ */
+import {
+  AppShell,
+  Badge,
+  Button,
+  Card,
+  Divider,
+  Grid,
+  HStack,
+  Heading,
+  Meter,
+  SideNav,
+  SideNavHeading,
+  SideNavItem,
+  SideNavSection,
+  Stack,
+  Text,
+  Timeline,
+  TimelineItem,
+  TopNav,
+  TopNavHeading,
+  TopNavItem,
+} from '@var-ui/astro';
+
+const stats = [
+  { label: 'Monthly revenue', value: '$48,210', change: '+12%', trend: 'success' },
+  { label: 'Active users', value: '2,431', change: '+4%', trend: 'success' },
+  { label: 'Open issues', value: '37', change: '+9', trend: 'warning' },
+  { label: 'Churn', value: '1.8%', change: '-0.3%', trend: 'success' },
+] as const;
+
+const usage = [
+  { label: 'API requests', value: 72, valueLabel: '720k of 1M' },
+  { label: 'Storage', value: 41, valueLabel: '41 of 100 GB' },
+  { label: 'Seats', value: 92, valueLabel: '23 of 25' },
+];
+
+const activity = [
+  { title: 'Invoice paid', description: 'Globex paid invoice #1042', timestamp: '10 min ago' },
+  { title: 'Deploy started', description: 'Atlas to production', timestamp: '1 hour ago' },
+  { title: 'Member invited', description: 'Grace joined as Editor', timestamp: 'Yesterday' },
+];
+
+const deployments = [
+  { project: 'Atlas', environment: 'Production', status: 'Live', updated: '1 hour ago' },
+  { project: 'Beacon', environment: 'Staging', status: 'Building', updated: '3 hours ago' },
+  { project: 'Compass', environment: 'Production', status: 'Failed', updated: 'Yesterday' },
+  { project: 'Atlas', environment: 'Preview', status: 'Live', updated: '2 days ago' },
+] as const;
+
+const statusTone = { Live: 'success', Building: 'warning', Failed: 'danger' } as const;
+---
+
+<AppShell contentPadding="lg">
+  <TopNav slot="topNav">
+    <TopNavHeading slot="heading" heading="Acme" headingHref="/" />
+    <TopNavItem label="Dashboard" href="/" selected />
+    <TopNavItem label="Projects" href="/projects" />
+    <TopNavItem label="Reports" href="/reports" />
+    <Button slot="end" size="sm">New project</Button>
+  </TopNav>
+  <SideNav slot="sideNav" collapsible>
+    <SideNavHeading slot="header" heading="Workspace" subheading="Acme Inc." />
+    <SideNavSection title="Overview">
+      <SideNavItem label="Dashboard" href="/" selected />
+      <SideNavItem label="Projects" href="/projects" />
+      <SideNavItem label="Activity" href="/activity" />
+    </SideNavSection>
+    <SideNavSection title="Workspace">
+      <SideNavItem label="Settings" href="/settings" />
+    </SideNavSection>
+  </SideNav>
+  <Stack gap="lg">
+    <HStack justify="between" wrap>
+      <Stack gap="xxs">
+        <Heading level={1}>Dashboard</Heading>
+        <Text tone="secondary">How Acme is doing this month.</Text>
+      </Stack>
+      <Button>Export report</Button>
+    </HStack>
+
+    <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="md">
+      {
+        stats.map((stat) => (
+          <Card title={stat.label}>
+            <Badge slot="title-end" tone={stat.trend}>
+              {stat.change}
+            </Badge>
+            <Stack gap="xxs">
+              <Text size="xl" weight="semibold">
+                {stat.value}
+              </Text>
+              <Text size="sm" tone="secondary">
+                vs last month
+              </Text>
+            </Stack>
+          </Card>
+        ))
+      }
+    </Grid>
+
+    <Grid columns={{ base: 1, lg: 2 }} gap="md">
+      <Card title="Usage" description="Resets on the 1st of each month.">
+        <Stack gap="md">
+          {
+            usage.map((item) => (
+              <Meter
+                label={item.label}
+                value={item.value}
+                valueLabel={item.valueLabel}
+                low={60}
+                high={85}
+                optimum={0}
+              />
+            ))
+          }
+        </Stack>
+      </Card>
+      <Card title="Recent activity">
+        <Timeline>
+          {
+            activity.map((item) => (
+              <TimelineItem
+                title={item.title}
+                description={item.description}
+                timestamp={item.timestamp}
+              />
+            ))
+          }
+        </Timeline>
+      </Card>
+    </Grid>
+
+    <Card title="Recent deployments">
+      <Stack gap="sm">
+        {
+          deployments.map((row, index) => (
+            <Fragment>
+              {index > 0 && <Divider />}
+              <HStack justify="between" gap="md">
+                <Stack gap="xxs">
+                  <Text weight="medium">{row.project}</Text>
+                  <Text size="sm" tone="secondary">
+                    {row.environment} · {row.updated}
+                  </Text>
+                </Stack>
+                <Badge tone={statusTone[row.status]}>{row.status}</Badge>
+              </HStack>
+            </Fragment>
+          ))
+        }
+      </Stack>
+    </Card>
+  </Stack>
+</AppShell>

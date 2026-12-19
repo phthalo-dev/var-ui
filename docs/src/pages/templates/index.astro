@@ -1,0 +1,33 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DocsPageHeader from '@var-ui/docs/DocsPageHeader';
+import { Card, mergeProps } from '@var-ui/astro';
+import { templateKinds, templateRegistry } from '../../templates/registry';
+import { componentCatalog } from '../../styles/componentPage';
+
+const catalog = componentCatalog();
+---
+
+<BaseLayout title="Templates · Var UI" showToc>
+  <DocsPageHeader
+    title="Templates"
+    eyebrow={`${templateRegistry.length} templates`}
+    lead="Whole pages built from Var UI components, to copy into your app as a starting point. Each is one file that imports only from the published packages. Open one for a live preview, its source and the CLI command that scaffolds it."
+  />
+  <article {...mergeProps(catalog.root, 'docs-article')}>
+    <div {...mergeProps(catalog.grid)}>
+      {
+        templateRegistry.map((entry) => (
+          <Card
+            href={`/templates/${entry.slug}`}
+            title={entry.title}
+            description={entry.description}
+            hint={`${templateKinds[entry.kind]} · ${entry.astro ? 'React and Astro' : 'React'}`}
+          />
+        ))
+      }
+    </div>
+  </article>
+</BaseLayout>

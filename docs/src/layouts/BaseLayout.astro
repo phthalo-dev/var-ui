@@ -8,6 +8,7 @@ import VarUiWordmark from '../components/VarUiWordmark.astro';
 import {
   componentSidebarSections,
   docsSidebarSections,
+  templateSidebarSections,
   themingSidebarSections,
   topNav as topNavItems,
 } from '../data/navigation';
@@ -36,7 +37,9 @@ const sidebarSections = currentPath.startsWith('/components')
     ? themingSidebarSections
     : currentPath.startsWith('/docs')
       ? docsSidebarSections
-      : null;
+      : currentPath.startsWith('/templates')
+        ? templateSidebarSections
+        : null;
 
 const searchItems = buildDocsSearchIndex();
 ---
