@@ -390,26 +390,10 @@ export const sideNav = typestyles.recipe({
             fontWeight: t.fontWeight.semibold.var,
             ...atForcedColors(forced.selected),
           },
-          // Active marker: a 2px accent bar on the leading edge, inset from the row's radius.
-          '&[data-selected]::before': {
-            content: '""',
-            position: 'absolute',
-            insetInlineStart: 0,
-            insetBlock: '0.375rem',
-            width: '0.125rem',
-            borderRadius: t.radius.full.var,
-            backgroundColor: vars.itemSelectedColor.var,
-          },
-          '[data-collapsed] &[data-selected]::before': {
-            display: 'none',
-          },
           // `selectionStyle="text"` on the section: the current item is marked by its accent
-          // label alone (no fill, no bar), so a neighbouring list's filled row stays the one fill.
+          // label alone (no fill), so a neighbouring list's filled row stays the one fill.
           '[data-selection-style="text"] &[data-selected]': {
             backgroundColor: 'transparent',
-          },
-          '[data-selection-style="text"] &[data-selected]::before': {
-            display: 'none',
           },
           '[data-selection-style="text"] &[data-selected]:hover': {
             backgroundColor: vars.itemHoverBackground.var,
