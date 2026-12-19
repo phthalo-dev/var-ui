@@ -1,10 +1,11 @@
+import { segmentedControl } from '../segmentedControl';
 import { observeSlidingIndicator, positionSlidingIndicator } from './sliding';
 
 /** CSS custom properties updated by `positionSegmentedControlIndicator` on the root element. */
 export const segmentedControlIndicatorCssVars = {
-  x: '--var-ui-segmented-control-indicatorx',
-  width: '--var-ui-segmented-control-indicatorwidth',
-  opacity: '--var-ui-segmented-control-indicatoropacity',
+  x: segmentedControl.vars.indicatorX.name,
+  width: segmentedControl.vars.indicatorWidth.name,
+  opacity: segmentedControl.vars.indicatorOpacity.name,
 } as const;
 
 /** Active segment inside a segmented-control root. */

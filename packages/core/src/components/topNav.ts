@@ -9,6 +9,7 @@ import { transitionOf } from '../internal/motion';
 import { inlineScrollFade } from '../internal/scrollFade';
 import { pressedState } from '../internal/press';
 import { neutralHoverChip } from '../shared/semanticTone';
+import { SLIDING_INDICATOR_READY_ATTR } from './indicators/sliding';
 /** Internal CSS variables for theme overrides (`vars` on `createDesignTheme`). */
 const topNavVarDefinitions = {
   /**
@@ -224,7 +225,7 @@ export const topNav = typestyles.recipe({
             zIndex: 0,
             ...atForcedColors({ display: 'none' }),
           },
-          '&[data-indicator-ready]::before': {
+          [`&[${SLIDING_INDICATOR_READY_ATTR}]::before`]: {
             transition: `${transitionOf(['transform', 'width'], 'medium', 'emphasized')}, ${transitionOf('opacity', 'fast')}`,
           },
           '[data-layout="grid"] &': {

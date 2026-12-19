@@ -1,12 +1,13 @@
+import { tabs } from '../tabs';
 import { observeSlidingIndicator, positionSlidingIndicator } from './sliding';
 
 /** CSS custom properties updated by `positionTabsIndicator` on the tabs list element. */
 export const tabsIndicatorCssVars = {
-  x: '--var-ui-tabs-indicatorx',
-  width: '--var-ui-tabs-indicatorwidth',
-  opacity: '--var-ui-tabs-indicatoropacity',
-  y: '--var-ui-tabs-indicatory',
-  height: '--var-ui-tabs-indicatorheight',
+  x: tabs.vars.indicatorX.name,
+  width: tabs.vars.indicatorWidth.name,
+  opacity: tabs.vars.indicatorOpacity.name,
+  y: tabs.vars.indicatorY.name,
+  height: tabs.vars.indicatorHeight.name,
 } as const;
 
 /** The selected tab (`data-selected`) directly inside a tabs list. */

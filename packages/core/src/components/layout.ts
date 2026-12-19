@@ -65,10 +65,6 @@ export const layout = typestyles.recipe({
           [vars.padding.inner.y.name]: t.space.md.var,
         },
         outer: {
-          marginInlineStart: 'calc(-1 * var(--container-padding-inline-start, 0rem))',
-          marginInlineEnd: 'calc(-1 * var(--container-padding-inline-end, 0rem))',
-          marginBlockStart: 'calc(-1 * var(--container-padding-block-start, 0rem))',
-          marginBlockEnd: 'calc(-1 * var(--container-padding-block-end, 0rem))',
           display: 'flex',
           flexDirection: 'column',
           flex: '1 1 auto',
@@ -76,10 +72,6 @@ export const layout = typestyles.recipe({
           minWidth: 0,
         },
         inner: {
-          '--container-padding-inline-start': '0rem',
-          '--container-padding-inline-end': '0rem',
-          '--container-padding-block-start': '0rem',
-          '--container-padding-block-end': '0rem',
           display: 'flex',
           flexDirection: 'column',
           flex: '1 1 auto',

@@ -6,6 +6,7 @@ import { typestyles } from '../runtime';
 import { atDarkMode, atForcedColors } from '../theme/conditions';
 import { forced } from '../internal/forcedColors';
 import { designTokens as t } from '../tokens';
+import { SLIDING_INDICATOR_READY_ATTR } from './indicators/sliding';
 /** Internal CSS variables for theme overrides (`vars` on `createDesignTheme`). */
 const tabsVarDefinitions = {
   railColor: {
@@ -166,7 +167,7 @@ export const tabs = typestyles.recipe({
             ...atForcedColors(forced.fill),
           },
           // Slide only once placed (`observeTabsIndicator`), never on first paint.
-          '&[data-indicator-ready]::after': {
+          [`&[${SLIDING_INDICATOR_READY_ATTR}]::after`]: {
             transition: `${transitionOf('transform')}, ${transitionOf('width')}`,
           },
         },
@@ -349,7 +350,7 @@ export const tabs = typestyles.recipe({
                 borderEndStartRadius: vars.railRadius.var,
                 transform: `translateY(${vars.indicatorY.var})`,
               },
-              '&[data-indicator-ready]::after': {
+              [`&[${SLIDING_INDICATOR_READY_ATTR}]::after`]: {
                 transition: `${transitionOf('transform')}, ${transitionOf('height')}`,
               },
             },
