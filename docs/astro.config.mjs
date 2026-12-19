@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import netlify from '@astrojs/netlify';
+import node from '@astrojs/node';
 import react from '@astrojs/react';
 import { defaultThemeClassName } from '@var-ui/core';
 import varDocs from '@var-ui/docs';
@@ -22,7 +23,9 @@ export default defineConfig({
     // The sidebar says "Design tokens"; keep the readable URL working.
     '/theming/design-tokens': '/theming/tokens',
   },
-  adapter: netlify(),
+  // The e2e suite (`docs/e2e`) builds and serves the site with Node: the Netlify build only runs on
+  // Netlify, and Netlify's dev emulation starts a Deno edge runtime it can't always launch.
+  adapter: process.env.DOCS_E2E ? node({ mode: 'standalone' }) : netlify(),
   integrations: [
     varDocs({
       title: 'Var UI',

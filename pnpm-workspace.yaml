@@ -25,6 +25,7 @@ catalog:
   react-hook-form: ^7.60.0
   zod: ^4.0.0
   '@hookform/resolvers': ^5.0.0
+  '@astrojs/node': ^9.5.5
 catalogMode: prefer
 linkWorkspacePackages: true
 allowBuilds:
