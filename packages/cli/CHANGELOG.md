@@ -1,5 +1,15 @@
 # @var-ui/cli
 
+## 0.15.0
+
+### Minor Changes
+
+- [#469](https://github.com/phthalo-dev/var-ui/pull/469) [`62c8b50`](https://github.com/phthalo-dev/var-ui/commit/62c8b50345f102e5199dd9628a66c4d63943046b) Thanks [@dbanksdesign](https://github.com/dbanksdesign)! - Agent onboarding ([#459](https://github.com/phthalo-dev/var-ui/issues/459)). `var-ui init --agent claude|cursor|codex|all` writes the Var UI block into `CLAUDE.md`, `.cursor/rules/var-ui.mdc` (with `alwaysApply` frontmatter) or `AGENTS.md`, and re-running it updates the block in place. Without `--agent`, `init` writes `AGENTS.md` and updates any other agent file already present. The block now quotes the rules from the new Principles guide (`var-ui docs principles`) and links `llms.txt`. The docs kit's `markdownViews` takes an `intro` (markdown placed above the page list in `llms.txt`) and `full: true` (also writes `/llms-full.txt`, every page in one file).
+
+### Patch Changes
+
+- [#357](https://github.com/phthalo-dev/var-ui/pull/357) [`dd398c1`](https://github.com/phthalo-dev/var-ui/commit/dd398c18c8128029d046b2862c326a99d71caabe) Thanks [@charleswallace0826](https://github.com/charleswallace0826)! - The CLI no longer cuts its output at 64 KB when stdout is a pipe whose reader is slow (`var-ui tokens --json | …` produced invalid JSON). It sets `process.exitCode` and lets Node exit after stdout drains, instead of calling `process.exit()` ([#303](https://github.com/phthalo-dev/var-ui/issues/303)).
+
 ## 0.14.0
 
 ### Minor Changes
