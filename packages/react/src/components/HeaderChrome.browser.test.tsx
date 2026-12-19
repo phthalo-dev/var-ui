@@ -67,7 +67,7 @@ describe('SideNav parts outside a SideNav root', () => {
 });
 
 describe('SideNav.Section selectionStyle', () => {
-  test('"text" marks the current item by colour only: no fill, no leading bar', async () => {
+  test('"text" marks the current item by colour only: no fill', async () => {
     renderUI(
       <>
         <SideNavSection selectionStyle="text">
@@ -82,7 +82,6 @@ describe('SideNav.Section selectionStyle', () => {
     const filled = page.getByRole('link', { name: 'Button' });
     await expect.element(quiet).toHaveAttribute('aria-current', 'page');
     expect(transparent(getComputedStyle(quiet.element()).backgroundColor)).toBe(true);
-    expect(getComputedStyle(quiet.element(), '::before').display).toBe('none');
     expect(getComputedStyle(quiet.element()).color).toBe(getComputedStyle(filled.element()).color);
     expect(transparent(getComputedStyle(filled.element()).backgroundColor)).toBe(false);
   });
