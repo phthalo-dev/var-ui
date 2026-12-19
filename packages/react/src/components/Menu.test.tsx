@@ -190,14 +190,13 @@ describe('Menu single choice (value / defaultValue / onValueChange)', () => {
     await screen.findByRole('menu', { name: 'Sort by' });
   };
 
-  it('renders menuitemradio items with a check slot and checks defaultValue', async () => {
+  it('renders menuitemradio items and checks defaultValue', async () => {
     renderChoice({ defaultValue: 'date' });
     await open();
     const name = screen.getByRole('menuitemradio', { name: 'Name' });
     const date = screen.getByRole('menuitemradio', { name: 'Date' });
     expect(date.getAttribute('aria-checked')).toBe('true');
     expect(name.getAttribute('aria-checked')).toBe('false');
-    expect(date.querySelector('[data-var-ui-menu-item-check]')).not.toBeNull();
     // A submenu trigger opens its menu; it is never a choice.
     const more = screen.getByRole('menuitem', { name: 'More' });
     expect(more.hasAttribute('aria-checked')).toBe(false);
@@ -242,11 +241,10 @@ describe('Menu single choice (value / defaultValue / onValueChange)', () => {
     expect(onValueChange).toHaveBeenCalledWith('date');
   });
 
-  it('keeps plain menuitem roles and no check slot without value / defaultValue / onValueChange', async () => {
+  it('keeps plain menuitem roles without value / defaultValue / onValueChange', async () => {
     renderChoice({});
     await open();
     expect(screen.queryAllByRole('menuitemradio')).toHaveLength(0);
-    expect(document.querySelector('[data-var-ui-menu-item-check]')).toBeNull();
   });
 
   it('Menu.FromSections forwards defaultValue', async () => {

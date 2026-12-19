@@ -16,7 +16,7 @@ import { fieldMinWidth, invalidControl } from '../internal/fieldChrome';
 const searchInputVariant = variant.enum(['default', 'command'], { default: 'default' });
 
 /**
- * Width below which the `command` trigger (`data-variant="command"` on the root) collapses to a square icon button (label and shortcut
+ * Width below which the `command` trigger collapses to a square icon button (label and shortcut
  * hidden). `none` never collapses. Pick it to fit the bar the trigger lives in.
  */
 const collapseBelow = variant.enum(['none', 'sm', 'md', 'lg', 'xl'], { default: 'md' });
@@ -54,7 +54,7 @@ function collapseAt(bp: 'sm' | 'md' | 'lg' | 'xl', iconColorVar: string) {
   const query = breakpoint(bp, 'max');
   const collapsed = collapsedCommand(iconColorVar);
   return {
-    root: { '&[data-variant="command"]': { [query]: collapsed.root } },
+    root: { [query]: collapsed.root },
     trigger: { [query]: collapsed.trigger },
     triggerLabel: { [query]: collapsed.triggerLabel },
     shortcut: { [query]: collapsed.shortcut },
@@ -215,23 +215,28 @@ export const searchInput = typestyles.recipe({
         size: controlSizeVariants((size) => ({
           root: {
             ...controlSurfaceSize(size, { inset: 'compact' }),
-            // The shortcut key cap gets the same inset on every side (centered vertically).
-            '&[data-variant="command"]': {
-              paddingInlineEnd: `calc((${controlSizeMetrics[size].height} - ${shortcutHeight}) / 2)`,
-            },
           },
           input: { fontSize: controlSizeMetrics[size].fontSize },
           triggerLabel: { fontSize: controlSizeMetrics[size].fontSize },
         })),
-        // After `size` so the collapsed square wins over the size insets.
-        collapseBelow: {
-          none: {},
-          sm: collapseAt('sm', vars.iconColor.name),
-          md: collapseAt('md', vars.iconColor.name),
-          lg: collapseAt('lg', vars.iconColor.name),
-          xl: collapseAt('xl', vars.iconColor.name),
-        },
+        collapseBelow: { none: {}, sm: {}, md: {}, lg: {}, xl: {} },
       },
+      compoundVariants: [
+        // The shortcut key cap gets the same inset on every side (centered vertically).
+        ...controlSize.options.map((size) => ({
+          variants: { variant: 'command' as const, size },
+          style: {
+            root: {
+              paddingInlineEnd: `calc((${controlSizeMetrics[size].height} - ${shortcutHeight}) / 2)`,
+            },
+          },
+        })),
+        // After the size insets so the collapsed square wins over them.
+        ...(['sm', 'md', 'lg', 'xl'] as const).map((bp) => ({
+          variants: { variant: 'command' as const, collapseBelow: bp },
+          style: collapseAt(bp, vars.iconColor.name),
+        })),
+      ],
     };
   },
 });

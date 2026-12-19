@@ -76,6 +76,10 @@ export const scrollArea = typestyles.recipe({
         animation: 'none',
         opacity: 0,
       }),
+      // No scroll timelines: the fade cannot follow the scroll, so show it half-strength.
+      '@supports not (animation-timeline: scroll())': {
+        opacity: 0.45,
+      },
     };
     // Start fades fade in over the first `fadeSize` of scroll; end fades mirror them, staying
     // on until the last `fadeSize`. (Named ranges such as `exit` belong to view timelines; on a
@@ -166,14 +170,6 @@ export const scrollArea = typestyles.recipe({
           minWidth: 0,
           overflow: 'hidden',
           [vars.fadeSize.name]: '1.5rem',
-          '@supports not (animation-timeline: scroll())': {
-            [`& .var-ui-scroll-area__fadeTop,
-              & .var-ui-scroll-area__fadeBottom,
-              & .var-ui-scroll-area__fadeStart,
-              & .var-ui-scroll-area__fadeEnd`]: {
-              opacity: 0.45,
-            },
-          },
         },
         viewport: {
           flex: '1 1 auto',

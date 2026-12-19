@@ -1,10 +1,11 @@
+import { topNav } from '../topNav';
 import { observeSlidingIndicator, positionSlidingIndicator } from './sliding';
 
 /** CSS custom properties updated by `positionTopNavIndicator` on the TopNav `start` zone. */
 export const topNavIndicatorCssVars = {
-  x: '--var-ui-top-nav-indicatorx',
-  width: '--var-ui-top-nav-indicatorwidth',
-  opacity: '--var-ui-top-nav-indicatoropacity',
+  x: topNav.vars.indicatorX.name,
+  width: topNav.vars.indicatorWidth.name,
+  opacity: topNav.vars.indicatorOpacity.name,
 } as const;
 
 /** The selected bar item (`data-selected`) inside a TopNav `start` zone. */

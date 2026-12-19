@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { page, userEvent } from 'vite-plus/test/browser';
 import { describe, expect, test, vi } from 'vite-plus/test';
+import { contrast, srgba } from '../test/browser';
 import { renderUI } from '../test/render';
 import { SideNav } from './SideNav';
 
@@ -64,5 +65,30 @@ describe('SideNav.Section open state (#200)', () => {
     // Guides stays closed as stored; API holds `aria-current="page"`, so it opens whatever was
     // stored.
     await expect.element(item('Intro')).not.toBeVisible();
+  });
+});
+
+describe('SideNav sections outside a SideNav root (as in MobileNav)', () => {
+  test('items keep their colours: a readable label and a filled, readable selected row', async () => {
+    renderUI(
+      <SideNav.Section title="Guides">
+        <SideNav.Item label="Intro" href="#intro" />
+        <SideNav.Item label="Install" href="#install" selected />
+      </SideNav.Section>,
+    );
+    const intro = item('Intro');
+    const install = item('Install');
+    await expect.element(install).toBeVisible();
+
+    // The selected fill is a translucent tint, so text is read against the page underneath.
+    const surface = getComputedStyle(document.body).backgroundColor;
+    expect(srgba(surface)[3]).toBe(255);
+
+    const plain = getComputedStyle(intro.element());
+    expect(contrast(plain.color, surface)).toBeGreaterThanOrEqual(4.5);
+
+    const selected = getComputedStyle(install.element());
+    expect(srgba(selected.backgroundColor)[3]).toBeGreaterThan(0);
+    expect(contrast(selected.color, surface)).toBeGreaterThanOrEqual(4.5);
   });
 });
