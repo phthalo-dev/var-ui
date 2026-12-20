@@ -12,6 +12,8 @@ const placeholders: Record<string, string> = {
   '<query>': 'button',
   '<Name>': 'Button',
   '<id>': 'getting-started',
+  '<name>': 'app-shell',
+  '<path>': 'src/pages/',
 };
 // `tokens <query>` searches token paths, not components.
 const tokenPlaceholders: Record<string, string> = { '<query>': 'space' };

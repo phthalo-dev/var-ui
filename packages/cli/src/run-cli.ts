@@ -2,6 +2,13 @@ import { formatComponent, listComponents, unknownComponentMessage } from './comm
 import { formatGuide, listGuides, unknownGuideMessage } from './commands/docs';
 import { initAgentsDocs } from './commands/init';
 import { formatSearchHits } from './commands/search';
+import {
+  findTemplate,
+  listTemplates,
+  templateSource,
+  unknownTemplateMessage,
+  writeTemplate,
+} from './commands/template';
 import { catalogTokens, filterTokens, formatTokens, noTokensMessage } from './commands/tokens';
 import { findInstalledReactVersion, staleCatalogWarning } from './catalog-freshness';
 import { loadCatalog } from './load-catalog';
@@ -29,11 +36,15 @@ Commands:
   search <query>       Ranked search across components and guides
   docs [id]            Look up a guide or list all
   tokens [query]       List design tokens and their CSS variables
+  template [name] [path]
+                       List page templates, print one, or copy it to a path
 
 Options:
   --json               Print JSON
   --list, -l           List all components or guides
   --all-props          Include inherited HTML/ARIA/DOM props in the table
+  --astro              template: the Astro version instead of React
+  --force              template: overwrite an existing file
   --agent <target>     init: claude (CLAUDE.md), cursor (.cursor/rules/var-ui.mdc),
                        codex (AGENTS.md) or all. Repeat or comma-separate for several.
 `;
@@ -112,6 +123,37 @@ export function runCli(argv: string[], io: CliIo, options?: RunCliOptions): void
         return;
       }
       io.stdout.write(formatTokens(tokens, parsed.json));
+      io.exit(0);
+      return;
+    }
+
+    if (parsed.command === 'template') {
+      if (parsed.list) {
+        io.stdout.write(listTemplates(catalog, parsed.json));
+        io.exit(0);
+        return;
+      }
+      const record = findTemplate(catalog, parsed.name ?? '');
+      if (!record) {
+        io.stderr.write(unknownTemplateMessage(parsed.name ?? ''));
+        io.exit(1);
+        return;
+      }
+      if (parsed.target === undefined) {
+        // No path: print the file, for agents and for piping.
+        io.stdout.write(
+          parsed.json
+            ? `${JSON.stringify(record, null, 2)}\n`
+            : templateSource(record, parsed.astro),
+        );
+        io.exit(0);
+        return;
+      }
+      const written = writeTemplate(options?.cwd ?? process.cwd(), record, parsed.target, {
+        astro: parsed.astro,
+        force: parsed.force,
+      });
+      io.stdout.write(`Wrote the ${record.title} template to ${written}.\n`);
       io.exit(0);
       return;
     }

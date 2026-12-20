@@ -81,6 +81,29 @@ describe('parseCliArgs', () => {
     });
   });
 
+  it('parses template: list, print and write forms', () => {
+    const base = { command: 'template', astro: false, force: false, json: false };
+    expect(parseCliArgs(['template'])).toEqual({ ...base, list: true });
+    expect(parseCliArgs(['template', '--list', '--json'])).toEqual({
+      ...base,
+      list: true,
+      json: true,
+    });
+    expect(parseCliArgs(['template', 'table-page'])).toEqual({
+      ...base,
+      list: false,
+      name: 'table-page',
+    });
+    expect(parseCliArgs(['template', 'app-shell', 'src/pages/', '--astro', '--force'])).toEqual({
+      ...base,
+      list: false,
+      name: 'app-shell',
+      target: 'src/pages/',
+      astro: true,
+      force: true,
+    });
+  });
+
   it('parses init', () => {
     expect(parseCliArgs(['init'])).toEqual({ command: 'init', agents: [] });
   });

@@ -1,0 +1,72 @@
+---
+/**
+ * App shell template. Import `@var-ui/core/styles.css` once in your layout and put the
+ * theme class on `<html>` (see https://var-ui.dev/docs/installation). Replace the nav
+ * items and the cards with your own pages.
+ */
+import {
+  AppShell,
+  Button,
+  Card,
+  Grid,
+  HStack,
+  Heading,
+  SideNav,
+  SideNavHeading,
+  SideNavItem,
+  SideNavSection,
+  Stack,
+  Text,
+  TopNav,
+  TopNavHeading,
+  TopNavItem,
+} from '@var-ui/astro';
+
+const projects = [
+  { id: 'atlas', name: 'Atlas', description: 'Customer portal rebuild', updated: '2 hours ago' },
+  { id: 'beacon', name: 'Beacon', description: 'Status page and alerts', updated: 'Yesterday' },
+  { id: 'compass', name: 'Compass', description: 'Internal search', updated: '3 days ago' },
+];
+---
+
+<AppShell contentPadding="lg">
+  <TopNav slot="topNav">
+    <TopNavHeading slot="heading" heading="Acme" headingHref="/" />
+    <TopNavItem label="Projects" href="/projects" selected />
+    <TopNavItem label="Reports" href="/reports" />
+    <TopNavItem label="Docs" href="/docs" />
+    <Button slot="end" size="sm">New project</Button>
+  </TopNav>
+  <SideNav slot="sideNav" collapsible>
+    <SideNavHeading slot="header" heading="Workspace" subheading="Acme Inc." />
+    <SideNavSection title="Projects">
+      <SideNavItem label="All projects" href="/projects" selected />
+      <SideNavItem label="Starred" href="/projects/starred" />
+      <SideNavItem label="Recent" href="/projects/recent" />
+    </SideNavSection>
+    <SideNavSection title="Workspace">
+      <SideNavItem label="Settings" href="/settings" />
+    </SideNavSection>
+  </SideNav>
+  <Stack gap="lg">
+    <HStack justify="between" wrap>
+      <Stack gap="xxs">
+        <Heading level={1}>Projects</Heading>
+        <Text tone="secondary">Everything your team is working on.</Text>
+      </Stack>
+      <Button tone="accent">New project</Button>
+    </HStack>
+    <Grid gap="md">
+      {
+        projects.map((project) => (
+          <Card
+            href={`/projects/${project.id}`}
+            title={project.name}
+            description={project.description}
+            hint={`Updated ${project.updated}`}
+          />
+        ))
+      }
+    </Grid>
+  </Stack>
+</AppShell>

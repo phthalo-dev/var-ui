@@ -1,0 +1,68 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DocsPageHeader from '@var-ui/docs/DocsPageHeader';
+import HighlightedCodeBlock from '../../components/HighlightedCodeBlock.astro';
+import { Link, Text, mergeProps } from '@var-ui/astro';
+import { getComponentEntry } from '../../lib/component-page';
+import { templateKinds } from '../../templates/registry';
+import { findTemplate, templateSource } from '../../templates/sources';
+import { templatePage } from '../../styles/templatePage';
+
+const template = findTemplate(Astro.params.slug);
+if (!template) {
+  return new Response(null, { status: 404, statusText: 'Not Found' });
+}
+
+// The Astro version when the reader picked Astro and the template has one; React otherwise.
+const framework = Astro.locals.framework === 'astro' && template.astro ? 'astro' : 'react';
+const source = templateSource(template.slug, framework) ?? '';
+const previewHref = `/templates/${template.slug}/preview?framework=${framework}`;
+const fileName = framework === 'astro' ? `${toPascal(template.slug)}.astro` : `${toPascal(template.slug)}.tsx`;
+const command = `npx @var-ui/cli template ${template.slug} src/pages/${fileName}${framework === 'astro' ? ' --astro' : ''}`;
+const components = template.components.map((slug) => ({ slug, name: getComponentEntry(slug)?.name ?? slug }));
+const page = templatePage();
+
+function toPascal(slug: string): string {
+  return slug.replace(/(^|-)([a-z])/g, (_, _dash: string, letter: string) => letter.toUpperCase());
+}
+---
+
+<BaseLayout title={`${template.title} template · Var UI`} showToc>
+  <DocsPageHeader title={template.title} eyebrow={templateKinds[template.kind]} lead={template.description} />
+  <article {...mergeProps(page.root, 'docs-article')}>
+    <section {...mergeProps(page.section)}>
+      <div {...mergeProps(page.toolbar)}>
+        <h2 id="preview">Preview</h2>
+        <Link href={previewHref} target="_blank">Open full page</Link>
+      </div>
+      <iframe {...mergeProps(page.frame)} src={previewHref} title={`${template.title} template preview`} loading="lazy"></iframe>
+    </section>
+    <section {...mergeProps(page.section)}>
+      <h2 id="scaffold">Scaffold</h2>
+      <HighlightedCodeBlock code={command} language="bash" variant="terminal" />
+      <Text tone="secondary">
+        Copies the template into your project. It imports only from the published Var UI packages, so
+        it runs as is once your app has the providers from Getting started.
+      </Text>
+    </section>
+    <section {...mergeProps(page.section)}>
+      <h2 id="source">Source</h2>
+      {
+        Astro.locals.framework !== framework ? (
+          <Text tone="secondary">This template has no {Astro.locals.framework === 'astro' ? 'Astro' : 'HTML'} version yet: the React source is shown.</Text>
+        ) : null
+      }
+      <HighlightedCodeBlock code={source} language={framework === 'astro' ? 'astro' : 'tsx'} filename={fileName} />
+    </section>
+    <section {...mergeProps(page.section)}>
+      <h2 id="components">Components</h2>
+      <ul {...mergeProps(page.components)}>
+        {components.map((entry) => (
+          <li><Link href={`/components/${entry.slug}`}>{entry.name}</Link></li>
+        ))}
+      </ul>
+    </section>
+  </article>
+</BaseLayout>
