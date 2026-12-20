@@ -187,6 +187,8 @@ export default defineConfig({
           'vp run --no-cache @var-ui/docs#check',
           'vp run --no-cache @var-ui/docs-components#check',
           'vp run --no-cache @var-ui/docs-site#check',
+          // Page templates: the React ones are type-checked by `vp check`, the Astro ones here.
+          'vp run --no-cache @var-ui/templates#check',
           'vp run --no-cache @var-ui/example-astro-app#check',
           'vp run --no-cache @var-ui/example-astro-app#build',
           'vp run --no-cache @var-ui/example-astro-docs#build',

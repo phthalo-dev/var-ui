@@ -9,6 +9,7 @@ import type {
   ComponentRecord,
   GuideRecord,
   PropRow,
+  TemplateRecord,
   TokenRecord,
 } from '../types';
 // @ts-expect-error TS5097: the Node generate entry resolves sibling imports with a .ts extension
@@ -116,7 +117,33 @@ export async function buildCatalog(paths: RepoPaths, version: string): Promise<C
     components,
     guides: await loadGuides(paths, transformMdx),
     tokens: await loadTokens(paths.repoRoot),
+    templates: await loadTemplates(paths.repoRoot),
   };
+}
+
+type TemplateManifestEntry = Omit<TemplateRecord, 'docsPath' | 'files' | 'components'> & {
+  components: readonly string[];
+  astro?: boolean;
+};
+
+/**
+ * Every page template in `packages/templates`, with its source, so `var-ui template` can copy one
+ * without the package installed. The manifest has no imports, so Node loads it from source.
+ */
+export async function loadTemplates(repoRoot: string): Promise<TemplateRecord[]> {
+  const root = join(repoRoot, 'packages/templates/src');
+  const { templates } = (await import(pathToFileURL(join(root, 'manifest.ts')).href)) as {
+    templates: readonly TemplateManifestEntry[];
+  };
+  return templates.map(({ astro, components, ...entry }) => ({
+    ...entry,
+    components: [...components],
+    docsPath: `/templates/${entry.name}`,
+    files: {
+      react: readFileSync(join(root, 'react', `${entry.name}.tsx`), 'utf8'),
+      ...(astro ? { astro: readFileSync(join(root, 'astro', `${entry.name}.astro`), 'utf8') } : {}),
+    },
+  }));
 }
 
 /**

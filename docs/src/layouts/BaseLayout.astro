@@ -8,6 +8,7 @@ import VarUiWordmark from '../components/VarUiWordmark.astro';
 import {
   componentSidebarSections,
   docsSidebarSections,
+  templatesSidebarSections,
   themingSidebarSections,
   topNav as topNavItems,
 } from '../data/navigation';
@@ -32,7 +33,9 @@ const framework = Astro.locals.framework;
 const currentPath = normalizeDocsPath(Astro.url.pathname);
 const sidebarSections = currentPath.startsWith('/components')
   ? componentSidebarSections
-  : currentPath.startsWith('/theming')
+  : currentPath.startsWith('/templates')
+    ? templatesSidebarSections
+    : currentPath.startsWith('/theming')
     ? themingSidebarSections
     : currentPath.startsWith('/docs')
       ? docsSidebarSections

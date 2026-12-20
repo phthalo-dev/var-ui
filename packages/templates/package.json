@@ -1,0 +1,37 @@
+{
+  "name": "@var-ui/templates",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Page templates for Var UI: the source the docs preview and `var-ui template` copies",
+  "type": "module",
+  "exports": {
+    "./manifest": "./src/manifest.ts",
+    "./react/*": "./src/react/*.tsx",
+    "./astro/*": "./src/astro/*.astro"
+  },
+  "scripts": {
+    "check": "astro check",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@internationalized/date": "catalog:",
+    "@var-ui/astro": "workspace:*",
+    "@var-ui/core": "workspace:*",
+    "@var-ui/icons": "workspace:*",
+    "@var-ui/react": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.9",
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "astro": "catalog:",
+    "jsdom": "^26.0.0",
+    "typescript": "catalog:",
+    "typestyles": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

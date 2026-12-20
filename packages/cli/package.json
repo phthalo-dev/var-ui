@@ -1,7 +1,7 @@
 {
   "name": "@var-ui/cli",
   "version": "0.14.0",
-  "description": "CLI for discovering Var UI components, guides, and agent docs",
+  "description": "CLI for discovering Var UI components, guides, page templates, and agent docs",
   "homepage": "https://github.com/phthalo-dev/var-ui/tree/main/packages/cli#readme",
   "bugs": "https://github.com/phthalo-dev/var-ui/issues",
   "license": "MIT",
@@ -37,6 +37,7 @@
   "devDependencies": {
     "@var-ui/core": "workspace:*",
     "@var-ui/docs": "workspace:*",
+    "@var-ui/templates": "workspace:*",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },

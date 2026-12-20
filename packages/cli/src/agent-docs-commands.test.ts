@@ -12,6 +12,9 @@ const placeholders: Record<string, string> = {
   '<query>': 'button',
   '<Name>': 'Button',
   '<id>': 'getting-started',
+  // `template <name> <path>` writes into the test's temporary cwd.
+  '<name>': 'dashboard',
+  '<path>': 'src/',
 };
 // `tokens <query>` searches token paths, not components.
 const tokenPlaceholders: Record<string, string> = { '<query>': 'space' };

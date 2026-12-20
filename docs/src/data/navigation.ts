@@ -1,5 +1,6 @@
 import { categoryLabels, componentRegistry, type ComponentCategory } from './components';
 import type { SidebarItem, SidebarSection } from '@var-ui/docs/utils';
+import { templatesSidebarSections } from './templates';
 
 export type { SidebarItem, SidebarSection };
 
@@ -8,6 +9,7 @@ export const githubUrl = 'https://github.com/phthalo-dev/var-ui';
 export const topNav = [
   { text: 'Docs', link: '/docs/getting-started', match: '/docs' },
   { text: 'Components', link: '/components', match: '/components' },
+  { text: 'Templates', link: '/templates', match: '/templates' },
   { text: 'Theming', link: '/theming', match: '/theming' },
   { text: 'Playground', link: '/playground', match: '/playground' },
 ] as const;
@@ -77,12 +79,15 @@ export const componentSidebarSections: readonly SidebarSection[] = componentCate
   }))
   .filter((section) => section.items.length > 0);
 
+export { templatesSidebarSections };
+
 export const themingSidebar = themingSidebarSections[0]?.items ?? [];
 
 export const playgroundSidebar = playgroundSidebarSections.flatMap((section) => section.items);
 
 export const sidebar = {
   '/components': componentSidebarSections,
+  '/templates': templatesSidebarSections,
   '/docs': docsSidebarSections,
   '/theming': themingSidebarSections,
   '/playground': playgroundSidebarSections,
