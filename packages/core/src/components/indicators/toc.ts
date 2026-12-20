@@ -1,8 +1,9 @@
+import { toc } from '../toc';
 /** CSS custom properties updated by `positionTocIndicator` on the TOC list element. */
 export const tocIndicatorCssVars = {
-  y: '--var-ui-toc-indicatory',
-  height: '--var-ui-toc-indicatorheight',
-  opacity: '--var-ui-toc-indicatoropacity',
+  y: toc.vars.indicatorY.name,
+  height: toc.vars.indicatorHeight.name,
+  opacity: toc.vars.indicatorOpacity.name,
 } as const;
 
 /** Position the shared TOC indicator to match the active link's row. */

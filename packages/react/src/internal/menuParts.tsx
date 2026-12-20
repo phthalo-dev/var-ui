@@ -425,7 +425,7 @@ function MenuItem({
       {checkable ? (
         // Shown by the recipe when the item is `aria-checked="true"`; kept in layout otherwise
         // so checked and unchecked rows align (same markup as the Astro Menu).
-        <span {...mergeProps(m.itemCheck)} data-var-ui-menu-item-check="" aria-hidden="true">
+        <span {...mergeProps(m.itemCheck)} aria-hidden="true">
           <Icon name="check" size="sm" />
         </span>
       ) : null}

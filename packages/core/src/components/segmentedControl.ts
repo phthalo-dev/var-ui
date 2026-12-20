@@ -7,6 +7,7 @@ import { forced } from '../internal/forcedColors';
 import { transitionOf } from '../internal/motion';
 import { controlSizeMetrics, controlSizeVariants } from '../internal/controlSize';
 import { controlSize, type ControlSize } from '../shared/variantAxes';
+import { SLIDING_INDICATOR_READY_ATTR } from './indicators/sliding';
 
 const segmentedSegmentPaddingInline: Record<ControlSize, string> = {
   sm: t.space.xs.var,
@@ -146,7 +147,7 @@ export const segmentedControl = typestyles.recipe({
             transform: `translateX(${vars.indicatorX.var})`,
           },
           // Slide only once placed (`observeSegmentedControlIndicator`), never on first paint.
-          '&[data-indicator-ready]::after': {
+          [`&[${SLIDING_INDICATOR_READY_ATTR}]::after`]: {
             transition: `${transitionOf(['transform', 'width'], 'medium', 'emphasized')}, ${transitionOf('opacity', 'fast')}`,
           },
           '& > *': {

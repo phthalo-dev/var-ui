@@ -72,11 +72,6 @@ export const list = typestyles.recipe({
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: vars.root.var,
-          '&[data-list-style="disc"]': { listStyle: 'disc', paddingInlineStart: t.space.lg.var },
-          '&[data-list-style="decimal"]': {
-            listStyle: 'decimal',
-            paddingInlineStart: t.space.lg.var,
-          },
         },
         header: {
           fontSize: t.fontSize.sm.var,
@@ -95,9 +90,6 @@ export const list = typestyles.recipe({
           '&[data-interactive]:hover': { backgroundColor: vars.hoverBg.var },
           '&[data-interactive]:active': { backgroundColor: vars.pressBg.var },
           '&[data-disabled]': { opacity: t.opacity.disabled.var, pointerEvents: 'none' },
-          '[data-has-dividers] >&:not(:last-child)': {
-            ...borderSide('block-end', vars.dividerColor.var),
-          },
         },
         label: {
           fontSize: t.fontSize.md.var,
@@ -147,8 +139,19 @@ export const list = typestyles.recipe({
             },
           },
         },
-        listStyle: { none: {}, disc: {}, decimal: {} },
-        hasDividers: { true: {}, false: {} },
+        listStyle: {
+          none: {},
+          disc: { root: { listStyle: 'disc', paddingInlineStart: t.space.lg.var } },
+          decimal: { root: { listStyle: 'decimal', paddingInlineStart: t.space.lg.var } },
+        },
+        hasDividers: {
+          true: {
+            item: {
+              '&:not(:last-child)': { ...borderSide('block-end', vars.dividerColor.var) },
+            },
+          },
+          false: {},
+        },
       },
     };
   },

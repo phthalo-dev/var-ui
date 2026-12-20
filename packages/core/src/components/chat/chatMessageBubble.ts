@@ -77,17 +77,7 @@ export const chatMessageBubble = typestyles.recipe({
         },
         appearance: {
           solid: { root: { ...atForcedColors(forced.boundary) } },
-          subtle: {
-            root: {
-              // User bubbles drop the solid accent fill for a subtle one so
-              // arbitrary inline content (links, markdown spans) stays
-              // readable; higher specificity than the sender var overrides.
-              '&[data-sender="user"]': {
-                [vars.senderBackground.name]: t.color.tone.accent.subtleBackground.var,
-                [vars.senderText.name]: t.color.text.primary.var,
-              },
-            },
-          },
+          subtle: {},
           ghost: {
             root: {
               backgroundColor: 'transparent',
@@ -120,6 +110,19 @@ export const chatMessageBubble = typestyles.recipe({
           },
         },
       },
+      compoundVariants: [
+        {
+          // User bubbles drop the solid accent fill for a subtle one so arbitrary inline
+          // content (links, markdown spans) stays readable.
+          variants: { appearance: 'subtle', sender: 'user' },
+          style: {
+            root: {
+              [vars.senderBackground.name]: t.color.tone.accent.subtleBackground.var,
+              [vars.senderText.name]: t.color.text.primary.var,
+            },
+          },
+        },
+      ],
     };
   },
 });

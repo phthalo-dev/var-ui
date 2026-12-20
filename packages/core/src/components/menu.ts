@@ -4,6 +4,7 @@ import { forced } from '../internal/forcedColors';
 import { atForcedColors } from '../theme/conditions';
 import { designTokens as t } from '../tokens';
 import { anchored, popupSurface } from '../shared/anchored';
+import { MENU_ROW_SELECTOR } from '../shared/menuNavigation';
 
 /**
  * Slot recipe with no variants. The `popover` slot is the `[popover]` element, anchor-positioned
@@ -143,9 +144,6 @@ export const menu = typestyles.recipe({
             paddingInline: t.space.xs.var,
             borderRadius: t.radius.sm.var,
           },
-          '& [data-var-ui-menu-item-check]': {
-            display: 'none',
-          },
           // `[class]` lifts it over the item's own focused fill (same specificity otherwise).
           '& > [aria-checked="true"][class], & > [data-selected][class]': {
             backgroundColor: vars.itemSelectedBackground.var,
@@ -200,14 +198,6 @@ export const menu = typestyles.recipe({
             cursor: 'not-allowed',
             ...atForcedColors(forced.disabled),
           },
-          // Radio-item check reveal (Astro renders the attr; hidden via
-          // `visibility` so checked and unchecked rows stay aligned).
-          '& [data-var-ui-menu-item-check]': {
-            visibility: 'hidden',
-          },
-          '&[aria-checked="true"] [data-var-ui-menu-item-check]': {
-            visibility: 'visible',
-          },
         },
         itemDanger: {
           color: vars.dangerForeground.var,
@@ -224,6 +214,15 @@ export const menu = typestyles.recipe({
           display: 'inline-flex',
           width: t.size.icon.md.var,
           flexShrink: 0,
+          // Hidden with `visibility` so checked and unchecked rows stay aligned.
+          visibility: 'hidden',
+          '[aria-checked="true"] &': {
+            visibility: 'visible',
+          },
+          // A row section's checked item fills like a selected segment instead.
+          [`${MENU_ROW_SELECTOR} &`]: {
+            display: 'none',
+          },
         },
         itemIcon: {
           display: 'inline-flex',

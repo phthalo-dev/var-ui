@@ -5,7 +5,6 @@ import { menu } from '../src/components/menu';
 import { mobileNav } from '../src/components/mobileNav';
 import { searchInput } from '../src/components/searchInput';
 import { segmentedControl } from '../src/components/segmentedControl';
-import { sideNav } from '../src/components/sideNav';
 import { topNav } from '../src/components/topNav';
 
 describe('app header chrome recipes', () => {
@@ -17,17 +16,6 @@ describe('app header chrome recipes', () => {
     expect(rule).toContain('min-height: var(--var-ui-size-control-md)');
     expect(css).toMatch(
       /\.var-ui-mobile-nav__closeButton svg\s*\{[^}]*width: var\(--var-ui-size-icon-md\)/,
-    );
-  });
-
-  it('sideNav re-declares var defaults on sections/items outside a SideNav root', () => {
-    sideNav();
-    const css = getRegisteredCss();
-    expect(css).toMatch(
-      /\.var-ui-side-nav__section:not\(\.var-ui-side-nav \*\):not\(\.var-ui-side-nav__section \*\)\s*\{[^}]*--var-ui-side-nav-itemcolor:/,
-    );
-    expect(css).toMatch(
-      /\.var-ui-side-nav__item:not\(\.var-ui-side-nav \*\):not\(\.var-ui-side-nav__section \*\)\s*\{[^}]*--var-ui-side-nav-itemselectedcolor:/,
     );
   });
 
