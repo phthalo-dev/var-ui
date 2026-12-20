@@ -187,6 +187,8 @@ export default defineConfig({
           'vp run --no-cache @var-ui/docs#check',
           'vp run --no-cache @var-ui/docs-components#check',
           'vp run --no-cache @var-ui/docs-site#check',
+          // Every docs demo rendering in Chromium, against a production build (#368 E1).
+          'vp run --no-cache @var-ui/docs-site#e2e',
           'vp run --no-cache @var-ui/example-astro-app#check',
           'vp run --no-cache @var-ui/example-astro-app#build',
           'vp run --no-cache @var-ui/example-astro-docs#build',

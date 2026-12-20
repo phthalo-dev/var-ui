@@ -11,6 +11,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "vp test run",
+    "e2e": "vp test run --config vitest.e2e.config.ts",
     "extract:props": "node --experimental-strip-types scripts/extract-props.ts"
   },
   "dependencies": {
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
+    "@astrojs/node": "catalog:",
     "@testing-library/react": "^16.1.0",
     "@testing-library/user-event": "^14.5.2",
     "@types/react": "catalog:",
@@ -42,6 +44,7 @@
     "@typestyles/vite": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "jsdom": "^26.0.0",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "vite": "npm:vite@^6.4.1",
     "zod": "^4.4.3"

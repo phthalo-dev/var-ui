@@ -16,6 +16,7 @@ import { CalendarPopover } from '../internal/CalendarBody';
 import { splitDataAttributes, type DateFieldBaseProps } from '../internal/dateFieldProps';
 import { mergeRacClassName } from '../internal/racClassName';
 import { useResolvedControlSize } from '../internal/controlSizeContext';
+import { plainDateSegment } from './dateSegmentText';
 
 type DatePickerRac<T extends DateValue> = RACDatePickerProps<T>;
 
@@ -94,7 +95,9 @@ export function DateTimeInput<T extends DateValue = DateValue>({
       <RacFieldFrame slots={dt} label={label} description={description} errorMessage={errorMessage}>
         <Group {...mergeProps(dt.group)}>
           <AriaDateInput {...dataProps} ref={ref}>
-            {(segment) => <DateSegment segment={segment} {...mergeProps(dt.segment)} />}
+            {(segment) => (
+              <DateSegment segment={plainDateSegment(segment)} {...mergeProps(dt.segment)} />
+            )}
           </AriaDateInput>
           <Button {...mergeProps(dt.trigger)}>
             <Icon name="chevronDown" size="sm" />

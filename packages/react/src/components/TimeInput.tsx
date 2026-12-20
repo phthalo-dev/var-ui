@@ -13,6 +13,7 @@ import { RacFieldFrame, racInvalid } from './FieldFrame';
 import { splitDataAttributes, type DateFieldBaseProps } from '../internal/dateFieldProps';
 import { mergeRacClassName } from '../internal/racClassName';
 import { useResolvedControlSize } from '../internal/controlSizeContext';
+import { plainDateSegment } from './dateSegmentText';
 
 type TimeFieldRac<T extends TimeValue> = RACTimeFieldProps<T>;
 
@@ -71,7 +72,9 @@ export function TimeInput<T extends TimeValue = TimeValue>({
       <RacFieldFrame slots={ti} label={label} description={description} errorMessage={errorMessage}>
         <Group {...mergeProps(ti.group)}>
           <AriaDateInput {...dataProps} ref={ref}>
-            {(segment) => <DateSegment segment={segment} {...mergeProps(ti.segment)} />}
+            {(segment) => (
+              <DateSegment segment={plainDateSegment(segment)} {...mergeProps(ti.segment)} />
+            )}
           </AriaDateInput>
         </Group>
       </RacFieldFrame>
